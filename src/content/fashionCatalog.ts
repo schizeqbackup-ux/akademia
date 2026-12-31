@@ -43,7 +43,55 @@ export const FASHION_SERIES_BY_ID: Record<FashionSeriesId, FashionSeriesMeta> = 
   FASHION_SERIES.map((s) => [s.id, s])
 ) as Record<FashionSeriesId, FashionSeriesMeta>;
 
+
+// Expanded color & style variants for v0.8.2 (multiplies shop & wardrobe variety)
+const EXTRA_VARIANTS: DressItemDef[] = [
+  ...(['pink', 'gold', 'sky', 'mint', 'violet', 'coral'] as const).map((tone, idx) => ({
+    id: `crown_var_${tone}`,
+    slot: 'head' as const,
+    series: 'royal' as const,
+    emoji: idx % 2 === 0 ? '👑' : '💎',
+    label: { pl: `Korona ${tone}`, en: `${tone} Crown`, nl: `${tone} Kroon` },
+    color: tone === 'gold' ? '#FACC15' : tone === 'pink' ? '#FF5CA8' : tone === 'sky' ? '#38BDF8' : tone === 'mint' ? '#34D399' : tone === 'violet' ? '#A855F7' : '#FB7185',
+  })),
+  ...(['rose', 'ice', 'berry', 'sun', 'aurora', 'midnight'] as const).map((tone, idx) => ({
+    id: `dress_var_${tone}`,
+    slot: 'dress' as const,
+    series: idx % 2 === 0 ? ('royal' as const) : ('magic' as const),
+    emoji: idx % 3 === 0 ? '👗' : idx % 3 === 1 ? '🧜‍♀️' : '🧚‍♀️',
+    label: { pl: `Kreacja ${tone}`, en: `${tone} Gown`, nl: `${tone} Jurk` },
+    color: tone === 'ice' ? '#7DD3FC' : tone === 'sun' ? '#FDE047' : tone === 'berry' ? '#E879F9' : '#F472B6',
+  })),
+  ...(['cloud', 'star', 'neon', 'galaxy', 'sakura', 'frost'] as const).map((tone, idx) => ({
+    id: `wings_var_${tone}`,
+    slot: 'wings' as const,
+    series: 'magic' as const,
+    emoji: idx % 2 === 0 ? '🪽' : '🦋',
+    label: { pl: `Skrzydła ${tone}`, en: `${tone} Wings`, nl: `${tone} Vleugels` },
+    color: tone === 'frost' ? '#93C5FD' : tone === 'galaxy' ? '#C084FC' : '#F9A8D4',
+  })),
+  ...(['candy', 'mint', 'peach', 'sky', 'lilac', 'lemon'] as const).map((tone, idx) => ({
+    id: `shoes_var_${tone}`,
+    slot: 'shoes' as const,
+    series: 'cozy' as const,
+    emoji: idx % 2 === 0 ? '🥿' : '👟',
+    label: { pl: `Buciki ${tone}`, en: `${tone} Shoes`, nl: `${tone} Schoenen` },
+    color: tone === 'mint' ? '#6EE7B7' : tone === 'lemon' ? '#FEF08A' : '#FDA4AF',
+  })),
+  ...(['rainbow', 'cotton', 'snow', 'sunset', 'berry', 'mint'] as const).map((tone, idx) => ({
+    id: `scene_var_${tone}`,
+    slot: 'scene' as const,
+    series: 'sweet' as const,
+    emoji: idx % 2 === 0 ? '🌈' : '🏔️',
+    label: { pl: `Scena ${tone}`, en: `${tone} Scene`, nl: `${tone} Scène` },
+    color: tone === 'snow' ? '#BAE6FD' : '#F5D0FE',
+  })),
+];
+
+export const generatedVariants_082 = EXTRA_VARIANTS.length;
+
 export const DRESS_ITEMS: DressItemDef[] = [
+  ...EXTRA_VARIANTS,
   // === EYES (6) ===
   { id: 'eyes-sparkle', slot: 'eyes', series: 'casual', starter: true, emoji: '✨', label: { pl: 'Błysk', en: 'Sparkle', nl: 'Glans' } },
   { id: 'eyes-happy', slot: 'eyes', series: 'casual', starter: true, emoji: '😊', label: { pl: 'Wesołe', en: 'Happy', nl: 'Blij' } },

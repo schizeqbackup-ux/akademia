@@ -166,7 +166,7 @@ export const AnimatedKitty: React.FC<Props> = ({
   const viewBox = headOnly ? '44 20 152 140' : '0 0 240 260';
 
   return (
-    <svg viewBox={viewBox} className={`${className} select-none`} fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg data-contrast-backdrop="true" viewBox={viewBox} className={`${className} select-none`} fill="none" xmlns="http://www.w3.org/2000/svg">
       {/* 1. SCENE BACKGROUND */}
       {showScene && !headOnly && <SceneBackground sceneId={outfit.scene} />}
       {headOnly && <circle cx="120" cy="96" r="70" fill={cat.visual.bg} />}

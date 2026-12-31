@@ -508,7 +508,7 @@ export default function App() {
             </div>
 
             {/* 3 Equal Creative Modules (Coloring, DressUp 2.0, Kitty Pet) */}
-            <div className="grid grid-cols-2 gap-3 md:gap-4 shrink-0">
+            <div className="grid grid-cols-2 gap-3 md:gap-4 shrink-0 [&>*]:min-w-0">
               {creativeModules.map((mod) => {
                 const Icon = mod.icon;
                 return (

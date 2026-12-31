@@ -1,4 +1,4 @@
-# Kocia Akademia ✨ (PWA 0.8.4 — edukacyjna przygoda i studio księżniczki-kotki)
+# Kocia Akademia ✨ (PWA 0.8.5 — edukacyjna przygoda i studio księżniczki-kotki)
 
 Kompletna aplikacja edukacyjno-kreatywna PWA dla 6-latki (`PL` / `EN` / `NL`) z trybem PC, klawiaturą fizyczną i pracą offline.
 
@@ -7,6 +7,12 @@ Kompletna aplikacja edukacyjno-kreatywna PWA dla 6-latki (`PL` / `EN` / `NL`) z 
 - Wektorowe miniatury ubrań zamiast emoji w garderobie.
 - Przebieranka została zaprojektowana jako kreatywna nagroda wokół edukacyjnych zadań.
 - Naprawione przypisanie rekwizytów do garderoby: część przedmiotów była zapisana pod nieobsługiwanym slotem i nie trafiała do właściwej kategorii.
+
+## Update 0.8.5 — Galeria kolorowanek
+- Galeria 74 kolorowanek SVG z wyszukiwaniem, kategoriami i oznaczeniem trudności.
+- Wypełnianie zamkniętych obszarów, paleta z własnym kolorem, cofanie/powtarzanie, automatyczny zapis lokalny, eksport PNG i druk.
+- Rysunki pochodzą z [pavelkukov/coloring-pages](https://github.com/pavelkukov/coloring-pages), na licencji CC BY-SA 4.0; wykaz źródeł i autorów jest w `public/coloring-pages/CREDITS.md`.
+- Algorytm wypełniania pochodzi z [codingdudecom/fabricjs-floodfill](https://github.com/codingdudecom/fabricjs-floodfill) (MIT); zachowano jego informację licencyjną w `public/coloring-pages/FLOOD-FILL-MIT.txt`.
 
 ## Co nowego w Update 0.7
 - **216 krótkich, dobranych słów w 12 kategoriach (`PL` / `EN` / `NL`)** + **ikony Microsoft Fluent Emoji 3D** z automatycznym cache PWA i wbudowanym zapasem offline.

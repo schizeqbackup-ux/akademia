@@ -63,6 +63,8 @@ export const AnimatedKitty: React.FC<Props> = ({ outfit, className = 'w-full h-f
 
       {/* Body, paws and shoes. */}
       {!headOnly && <g className={animate ? 'royal-kitty-breathe' : ''}>
+        {/* A short neck bridge keeps the head connected to the shoulders. */}
+        <path d="M146 220q34 24 68 0l11 66q-45 26-90 0z" fill={`url(#${uid}-fur)`} stroke={outline} strokeWidth="3" strokeLinejoin="round" />
         <path d="M132 274q48-23 96 0 31 28 34 87l-7 58H105l-7-58q3-59 34-87z" fill={`url(#${uid}-fur)`} {...strokeProps} />
         <path d="M125 374q-15 17-11 60 2 22 25 22 19 0 20-20v-54zM210 382v54q1 20 20 20 23 0 25-22 4-43-11-60z" fill={`url(#${uid}-fur)`} {...strokeProps} />
         <ellipse cx="137" cy="451" rx="24" ry="13" fill={outfit.shoes ? dressColor : '#f6e5ec'} stroke={outline} strokeWidth="3" />
@@ -83,7 +85,7 @@ export const AnimatedKitty: React.FC<Props> = ({ outfit, className = 'w-full h-f
         </g>}
         {outfit.neck && <g transform="translate(180 276)"><path d="M0 0q-20-19-30 0l30 11zM0 0q20-19 30 0L0 11z" fill={outfit.neck.includes('pearls') ? '#fff3d4' : '#f3a5cb'} stroke={outline} strokeWidth="2" /><circle cy="4" r="5" fill={`url(#${uid}-gold)`} /></g>}
         {/* Arms rest visibly above the outfit. */}
-        <path d="M126 290q-37 16-30 54 3 15 18 12 12-3 10-17l17-28M234 290q37 16 30 54-3 15-18 12-12-3-10-17l-17-28" fill={`url(#${uid}-fur)`} {...strokeProps} />
+        <path d="M130 286q-23 12-30 39-5 20 8 28 11 7 19-4 5-7 1-17l16-25M230 286q23 12 30 39 5 20-8 28-11 7-19-4-5-7-1-17l-16-25" fill={`url(#${uid}-fur)`} {...strokeProps} />
         <ellipse cx="111" cy="350" rx="14" ry="12" fill={fur} stroke={outline} strokeWidth="2.5" />
         <ellipse cx="249" cy="350" rx="14" ry="12" fill={fur} stroke={outline} strokeWidth="2.5" />
         {outfit.handheld?.includes('wand') && <g transform="translate(273 340) rotate(18)"><path d="M0 0v60" stroke={`url(#${uid}-gold)`} strokeWidth="5" strokeLinecap="round" /><path d="m0-16 4 11 12 1-9 7 3 12-10-7-10 7 3-12-9-7 12-1z" fill="#ffe6a2" stroke="#fff2c4" strokeWidth="2" /></g>}

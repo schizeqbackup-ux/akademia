@@ -1,11 +1,94 @@
 import React from 'react';
+import { Icon, addCollection } from '@iconify/react';
+import { icons as fluentEmojiFlat } from '@iconify-json/fluent-emoji-flat';
+import { DICTIONARY_BY_ID } from './dictionary';
 
-interface Props {
+// Register Microsoft Fluent Emoji Flat collection once for 100% offline rendering
+addCollection(fluentEmojiFlat);
+
+interface IllustrationProps {
   id: string;
   className?: string;
 }
 
-export const Illustration: React.FC<Props> = ({ id, className = 'w-24 h-24' }) => {
+const ColorDropletSvg: React.FC<{ hex: string; className: string }> = ({ hex, className }) => {
+  const isLight = hex.toUpperCase() === '#F8FAFC';
+  return (
+    <svg viewBox="0 0 120 120" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id={`gloss-${hex.replace('#', '')}`} cx="35%" cy="30%" r="65%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.65" />
+          <stop offset="45%" stopColor={hex} stopOpacity="1" />
+          <stop offset="100%" stopColor={hex} stopOpacity="1" />
+        </radialGradient>
+      </defs>
+      {/* Cute glossy paint splash / heart-drop */}
+      <circle cx="24" cy="30" r="9" fill={hex} stroke={isLight ? '#94A3B8' : '#FFFFFF'} strokeWidth="2.5" />
+      <circle cx="98" cy="36" r="7" fill={hex} stroke={isLight ? '#94A3B8' : '#FFFFFF'} strokeWidth="2.5" />
+      <circle cx="94" cy="92" r="8" fill={hex} stroke={isLight ? '#94A3B8' : '#FFFFFF'} strokeWidth="2.5" />
+      <path
+        d="M60 16 C60 16 94 52 94 74 C94 93 79 106 60 106 C41 106 26 93 26 74 C26 52 60 16 60 16 Z"
+        fill={`url(#gloss-${hex.replace('#', '')})`}
+        stroke={isLight ? '#94A3B8' : '#FFFFFF'}
+        strokeWidth="4"
+      />
+      <ellipse cx="47" cy="64" rx="7" ry="13" transform="rotate(-18 47 64)" fill="#FFFFFF" fillOpacity="0.5" />
+      <circle cx="44" cy="83" r="3.5" fill="#FFFFFF" fillOpacity="0.55" />
+    </svg>
+  );
+};
+
+
+const CustomSkirtSvg: React.FC<{ className: string }> = ({ className }) => (
+  <svg viewBox="0 0 120 120" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="38" y="22" width="44" height="12" rx="6" fill="#DB2777" stroke="#FCE7F3" strokeWidth="2.5" />
+    <path
+      d="M40 34 L80 34 L100 94 Q60 104 20 94 Z"
+      fill="#FF5CA8"
+      stroke="#FCE7F3"
+      strokeWidth="3"
+      strokeLinejoin="round"
+    />
+    <path d="M50 35 L40 95" stroke="#BE185D" strokeWidth="2.5" strokeLinecap="round" opacity="0.65" />
+    <path d="M60 35 L60 97" stroke="#BE185D" strokeWidth="2.5" strokeLinecap="round" opacity="0.65" />
+    <path d="M70 35 L80 95" stroke="#BE185D" strokeWidth="2.5" strokeLinecap="round" opacity="0.65" />
+    <circle cx="60" cy="28" r="3.5" fill="#FACC15" />
+  </svg>
+);
+
+export const Illustration: React.FC<IllustrationProps> = ({ id, className = 'w-32 h-32' }) => {
+  // 1. Dictionary words (100 words) -> Glossy Color Swatch OR Microsoft Fluent Emoji Flat (offline)
+  const dictWord = DICTIONARY_BY_ID[id];
+  if (dictWord) {
+    if (dictWord.fluentIcon === 'custom-skirt') {
+      return <CustomSkirtSvg className={className} />;
+    }
+    if (dictWord.fluentIcon === 'color-swatch' && dictWord.colorHex) {
+      return <ColorDropletSvg hex={dictWord.colorHex} className={className} />;
+    }
+    const availableIcons = fluentEmojiFlat.icons as Record<string, unknown>;
+    if (dictWord.fluentIcon && availableIcons && dictWord.fluentIcon in availableIcons) {
+      return (
+        <div className={`${className} flex items-center justify-center`}>
+          <Icon
+            icon={`fluent-emoji-flat:${dictWord.fluentIcon}`}
+            className="w-full h-full drop-shadow-md"
+          />
+        </div>
+      );
+    }
+    // Safe fallback to native emoji if a slug is ever unavailable
+    return (
+      <div
+        className={`${className} flex items-center justify-center text-5xl sm:text-6xl select-none`}
+        aria-hidden="true"
+      >
+        {dictWord.emoji}
+      </div>
+    );
+  }
+
+  // 2. Collectible Cards & Custom SVGs
   switch (id) {
     case 'cat':
     case 'card-kitty-princess':

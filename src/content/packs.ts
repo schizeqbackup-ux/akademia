@@ -1,53 +1,52 @@
-import { CollectibleCard, WordPack } from '../core/types';
+import {
+  CollectibleCard,
+  Locale,
+  WordCategoryId,
+  WordDifficulty,
+  WordPack,
+} from '../core/types';
+import { getWordsForPool, WORD_CATEGORIES } from './dictionary';
 
-export const WORD_PACKS: WordPack[] = [
-  {
-    id: 'pack-animals-1',
+export function buildWordPackForCategory(
+  categoryId: WordCategoryId,
+  locale: Locale,
+  maxLevel: WordDifficulty,
+  roundSize = 5
+): WordPack {
+  const meta = WORD_CATEGORIES.find((c) => c.id === categoryId) ?? WORD_CATEGORIES[0];
+  let pool = getWordsForPool(locale, maxLevel, categoryId);
+
+  // If Level 1 in a category has fewer than 3 words for this language (e.g. Polish colors),
+  // gracefully fall back to all words in that category so the pack is always playable!
+  if (pool.length < 3) {
+    pool = getWordsForPool(locale, 2, categoryId);
+  }
+
+  // Shuffle and pick up to roundSize words
+  const shuffled = [...pool];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  const chosen = shuffled.slice(0, Math.min(roundSize, shuffled.length));
+
+  return {
+    id: `pack-${categoryId}`,
     engine: 'word-scramble',
-    iconId: 'cat',
-    accent: 'pink',
-    title: {
-      pl: 'Słodkie Zwierzaki',
-      en: 'Cute Animals',
-      nl: 'Lieve Dieren',
-    },
-    subtitle: {
-      pl: 'Ułóż nazwy zwierzaków!',
-      en: 'Spell the animal names!',
-      nl: 'Spel de dierennamen!',
-    },
-    entries: [
-      { id: 'cat', illustrationId: 'cat', words: { pl: 'KOT', en: 'CAT', nl: 'KAT' } },
-      { id: 'dog', illustrationId: 'dog', words: { pl: 'PIES', en: 'DOG', nl: 'HOND' } },
-      { id: 'frog', illustrationId: 'frog', words: { pl: 'ŻABA', en: 'FROG', nl: 'KIKKER' } },
-      { id: 'rabbit', illustrationId: 'rabbit', words: { pl: 'KRÓLIK', en: 'RABBIT', nl: 'KONIJN' } },
-      { id: 'bear', illustrationId: 'bear', words: { pl: 'MIŚ', en: 'BEAR', nl: 'BEER' } },
-    ],
-  },
-  {
-    id: 'pack-royal-1',
-    engine: 'word-scramble',
-    iconId: 'crown',
-    accent: 'purple',
-    title: {
-      pl: 'Królewski Zamek',
-      en: 'Royal Castle',
-      nl: 'Koninklijk Kasteel',
-    },
-    subtitle: {
-      pl: 'Magiczne słowa księżniczki!',
-      en: 'Magical princess words!',
-      nl: 'Magische prinsessenwoorden!',
-    },
-    entries: [
-      { id: 'crown', illustrationId: 'crown', words: { pl: 'KORONA', en: 'CROWN', nl: 'KROON' } },
-      { id: 'castle', illustrationId: 'castle', words: { pl: 'ZAMEK', en: 'CASTLE', nl: 'KASTEEL' } },
-      { id: 'star', illustrationId: 'star', words: { pl: 'GWIAZDA', en: 'STAR', nl: 'STER' } },
-      { id: 'flower', illustrationId: 'flower', words: { pl: 'KWIAT', en: 'FLOWER', nl: 'BLOEM' } },
-      { id: 'heart', illustrationId: 'heart', words: { pl: 'SERCE', en: 'HEART', nl: 'HART' } },
-    ],
-  },
-];
+    iconId: meta.iconId,
+    accent: meta.accent,
+    title: meta.title,
+    subtitle: meta.subtitle,
+    entries: chosen.map((w) => ({
+      id: w.id,
+      illustrationId: w.illustrationId,
+      words: w.words,
+    })),
+  };
+}
+
+export const TOTAL_CATEGORY_PACKS = WORD_CATEGORIES.length;
 
 export const CARDS_CATALOG: CollectibleCard[] = [
   {

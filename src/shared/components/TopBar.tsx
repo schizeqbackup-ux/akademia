@@ -8,6 +8,7 @@ import { sfx } from '../utils/audio';
 interface TopBarProps {
   profile: PlayerProfile;
   onChangeLocale: (locale: Locale) => void;
+  onOpenChildProfile: () => void;
   onOpenParent: () => void;
 }
 
@@ -20,6 +21,7 @@ const FLAGS: { code: Locale; label: string; flag: string }[] = [
 export const TopBar: React.FC<TopBarProps> = ({
   profile,
   onChangeLocale,
+  onOpenChildProfile,
   onOpenParent,
 }) => {
   const t = UI_TEXT[profile.locale];
@@ -27,16 +29,25 @@ export const TopBar: React.FC<TopBarProps> = ({
   const pct = Math.min(100, Math.round((profile.xp / needed) * 100));
 
   return (
-    <header className="w-full px-3 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
-      {/* Level + XP */}
-      <div className="flex items-center gap-2 bg-plum-900/90 border border-white/10 rounded-2xl px-2.5 py-1.5">
+    <header className="no-print w-full px-3 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
+      {/* Clickable Child Profile Pill (Level + XP) */}
+      <button
+        type="button"
+        onClick={() => {
+          sfx.pop();
+          onOpenChildProfile();
+        }}
+        className="flex items-center gap-2 bg-plum-900/90 hover:bg-plum-800/90 border border-candy-pink/30 rounded-2xl px-2.5 py-1.5 active:scale-95 transition-transform"
+      >
         <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-candy-pink to-candy-purple flex items-center justify-center font-bold text-sm shadow-inner">
           {profile.level}
         </div>
-        <div className="flex flex-col min-w-[68px]">
+        <div className="flex flex-col min-w-[68px] text-left">
           <div className="flex items-center justify-between text-[11px] text-purple-200 font-semibold">
-            <span>{t.levelShort} {profile.level}</span>
-            <Sparkles className="w-3 h-3 text-candy-pink" />
+            <span className="truncate max-w-[64px]">
+              {profile.childName || `${t.levelShort} ${profile.level}`}
+            </span>
+            <Sparkles className="w-3 h-3 text-candy-pink shrink-0 ml-0.5" />
           </div>
           <div className="w-full h-2 bg-plum-950 rounded-full overflow-hidden mt-0.5">
             <div
@@ -45,7 +56,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             />
           </div>
         </div>
-      </div>
+      </button>
 
       {/* Stars */}
       <div className="flex items-center gap-1.5 bg-plum-900/90 border border-candy-gold/30 rounded-2xl px-3 py-1.5">
@@ -86,7 +97,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             onOpenParent();
           }}
           aria-label="Parent settings"
-          className="w-9 h-9 rounded-2xl bg-plum-900/90 border border-white/10 flex items-center justify-center text-purple-300/70 hover:text-white"
+          className="w-9 h-9 rounded-2xl bg-plum-900/90 border border-white/10 flex items-center justify-center text-purple-300/70 hover:text-white active:scale-95 transition-transform"
         >
           <Settings className="w-4 h-4" />
         </button>

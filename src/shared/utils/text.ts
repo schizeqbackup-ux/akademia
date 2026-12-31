@@ -3,7 +3,7 @@ export function stripDiacritics(input: string): string {
     .replace(/ł/g, 'l')
     .replace(/Ł/g, 'L')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+    .replace(/[\u0300-\u036f]/g, '');
 }
 
 export function normalizeForGame(input: string, ignoreDiacritics: boolean): string {

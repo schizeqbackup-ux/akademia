@@ -3,7 +3,7 @@ import { ArrowLeft, BookOpen, CheckCircle2, Sparkles, Star } from 'lucide-react'
 import { Locale, PlayerProfile } from '../../core/types';
 import { xpNeededForNextLevel } from '../../core/profileStore';
 import { UI_TEXT } from '../../core/i18n';
-import { CARDS_CATALOG, WORD_PACKS } from '../../content/packs';
+import { CARDS_CATALOG, TOTAL_CATEGORY_PACKS } from '../../content/packs';
 import { Illustration } from '../../content/illustrations';
 import { GameButton } from '../../shared/components/GameButton';
 
@@ -33,7 +33,6 @@ export const ChildProfile: React.FC<Props> = ({ profile, onBack }) => {
 
   return (
     <div className="flex flex-col h-full w-full max-w-md mx-auto px-4 pb-5 pt-1 overflow-y-auto no-scrollbar">
-      {/* Header */}
       <div className="flex items-center justify-between mb-4 shrink-0">
         <GameButton variant="dark" onClick={onBack} className="px-3 py-2">
           <ArrowLeft className="w-5 h-5" />
@@ -45,7 +44,6 @@ export const ChildProfile: React.FC<Props> = ({ profile, onBack }) => {
         <div className="w-11" />
       </div>
 
-      {/* Avatar & Level Hero */}
       <div className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/50 rounded-[2rem] p-5 flex flex-col items-center text-center shadow-xl mb-4">
         <div className="relative">
           <Illustration id="card-kitty-princess" className="w-28 h-28" />
@@ -58,7 +56,6 @@ export const ChildProfile: React.FC<Props> = ({ profile, onBack }) => {
           {profile.childName || t.defaultChildName}
         </h2>
 
-        {/* Chunky XP Bar */}
         <div className="w-full mt-3">
           <div className="flex justify-between text-xs font-bold text-purple-200 mb-1 px-1">
             <span>XP</span>
@@ -75,7 +72,6 @@ export const ChildProfile: React.FC<Props> = ({ profile, onBack }) => {
         </div>
       </div>
 
-      {/* Big Reward Tiles */}
       <div className="grid grid-cols-3 gap-2.5 mb-4">
         <div className="bg-plum-900/90 border-2 border-candy-gold/40 rounded-3xl p-3 flex flex-col items-center text-center">
           <Star className="w-7 h-7 text-candy-gold fill-candy-gold mb-1" />
@@ -94,13 +90,12 @@ export const ChildProfile: React.FC<Props> = ({ profile, onBack }) => {
         <div className="bg-plum-900/90 border-2 border-candy-mint/40 rounded-3xl p-3 flex flex-col items-center text-center">
           <CheckCircle2 className="w-7 h-7 text-candy-mint mb-1" />
           <span className="text-xl font-bold text-white">
-            {profile.completedPackIds.length}/{WORD_PACKS.length}
+            {profile.completedPackIds.length}/{TOTAL_CATEGORY_PACKS}
           </span>
           <span className="text-[11px] font-semibold text-purple-200">{t.statPacks}</span>
         </div>
       </div>
 
-      {/* Language Progress Bars */}
       <div className="bg-plum-900/90 border border-white/10 rounded-3xl p-4 space-y-3">
         <h3 className="text-sm font-bold uppercase tracking-wider text-purple-300">
           {t.myLanguages}

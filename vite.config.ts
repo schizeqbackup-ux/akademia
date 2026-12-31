@@ -8,10 +8,13 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+      workbox: {
+        maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
+      },
       manifest: {
         name: 'Kocia Akademia',
         short_name: 'KociaGra',
-        description: 'Magiczne zagadki, kotki i księżniczki (PL / EN / NL)',
+        description: 'Magiczne zagadki, krzyżówki, kotki i księżniczki (PL / EN / NL)',
         theme_color: '#130D1E',
         background_color: '#130D1E',
         display: 'standalone',

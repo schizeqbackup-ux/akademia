@@ -45,11 +45,37 @@
   100% { background-position: 0% 50%; }
 }
 
-/* Custom thin scrollbar for inner scroll areas */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Printable Crossword Sheet (@media print) */
+.print-only {
+  display: none;
+}
+
+@media print {
+  html,
+  body,
+  #root,
+  .app-shell,
+  main {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
 }

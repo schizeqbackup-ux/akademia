@@ -10,6 +10,8 @@ interface GameButtonProps {
   disabled?: boolean;
   className?: string;
   type?: 'button' | 'submit';
+  title?: string;
+  'aria-label'?: string;
 }
 
 const STYLES: Record<Variant, string> = {
@@ -27,10 +29,14 @@ export const GameButton: React.FC<GameButtonProps> = ({
   disabled = false,
   className = '',
   type = 'button',
+  title,
+  'aria-label': ariaLabel,
 }) => {
   return (
     <motion.button
       type={type}
+      title={title}
+      aria-label={ariaLabel}
       whileTap={disabled ? undefined : { scale: 0.94, y: 2 }}
       transition={{ type: 'spring', stiffness: 500, damping: 25 }}
       disabled={disabled}

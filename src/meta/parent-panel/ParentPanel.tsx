@@ -129,11 +129,15 @@ export const ParentPanel: React.FC<Props> = ({
       }
     };
     reader.readAsText(file);
+    e.target.value = '';
   };
 
   const moduleRows = useMemo(() => {
     const map: { id: string; label: string }[] = [
       { id: 'word-scramble', label: t.modWordScramble },
+      { id: 'crossword', label: t.modCrossword },
+      { id: 'math', label: t.modMath },
+      { id: 'rebus', label: t.modRebus },
       { id: 'album', label: t.modAlbum },
       { id: 'child-profile', label: t.modChildProfile },
       { id: 'home', label: t.modHome },
@@ -340,6 +344,46 @@ export const ParentPanel: React.FC<Props> = ({
               })}
             </div>
 
+            
+            {/* Math Breakdown */}
+            <div className="bg-plum-900/90 border border-white/10 rounded-2xl p-3.5 space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-purple-300">
+                {t.mathStatsTitle}
+              </h3>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { op: 'add', symbol: '+', label: t.mathModeAdd },
+                    { op: 'sub', symbol: '−', label: t.mathModeSub },
+                  ] as const
+                ).map((row) => {
+                  const st = profile.stats.mathByOp?.[row.op] ?? {
+                    solved: 0,
+                    mistakes: 0,
+                    hints: 0,
+                    skips: 0,
+                  };
+                  return (
+                    <div
+                      key={row.op}
+                      className="bg-plum-950/70 rounded-xl p-2.5 flex flex-col gap-0.5"
+                    >
+                      <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                        <span className="text-candy-pink">{row.symbol}</span>
+                        <span className="truncate">{row.label}</span>
+                      </div>
+                      <div className="text-base font-bold text-candy-mint">
+                        {st.solved} {t.statSolvedShort.toLowerCase()}
+                      </div>
+                      <div className="text-[10px] text-purple-300">
+                        {t.statMistakesShort}: {st.mistakes} • {t.statHintsShort}: {st.hints}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Module Popularity */}
             <div className="bg-plum-900/90 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
               <h3 className="text-xs font-bold uppercase tracking-wider text-purple-300">
@@ -408,6 +452,119 @@ export const ParentPanel: React.FC<Props> = ({
                 placeholder={t.childNamePlaceholder}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-plum-950 border border-white/15 text-sm font-semibold text-white outline-none focus:border-candy-pink"
               />
+            </div>
+
+            
+            {/* Word Difficulty Level (1 vs 1+2) */}
+            <div className="bg-plum-900/90 border border-white/10 rounded-2xl p-3.5 space-y-2">
+              <label className="block text-xs font-bold text-purple-200">
+                {t.wordLevelLabel}
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.pop();
+                    onUpdateProfile({ ...profile, maxWordLevel: 1 });
+                  }}
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all ${
+                    profile.maxWordLevel === 1
+                      ? 'bg-candy-pink text-white border-pink-300 shadow'
+                      : 'bg-plum-950 text-purple-300 border-white/10'
+                  }`}
+                >
+                  {t.wordLevel1}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.pop();
+                    onUpdateProfile({ ...profile, maxWordLevel: 2 });
+                  }}
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all ${
+                    profile.maxWordLevel === 2
+                      ? 'bg-candy-purple text-white border-purple-300 shadow'
+                      : 'bg-plum-950 text-purple-300 border-white/10'
+                  }`}
+                >
+                  {t.wordLevel2}
+                </button>
+              </div>
+            </div>
+
+            
+            {/* Math Difficulty Level (1..10 vs 1..18) */}
+            <div className="bg-plum-900/90 border border-white/10 rounded-2xl p-3.5 space-y-2">
+              <label className="block text-xs font-bold text-purple-200">
+                {t.mathLevelLabel}
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.pop();
+                    onUpdateProfile({ ...profile, mathLevel: 1 });
+                  }}
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all ${
+                    profile.mathLevel === 1
+                      ? 'bg-candy-pink text-white border-pink-300 shadow'
+                      : 'bg-plum-950 text-purple-300 border-white/10'
+                  }`}
+                >
+                  {t.mathLevel1}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.pop();
+                    onUpdateProfile({ ...profile, mathLevel: 2 });
+                  }}
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all ${
+                    profile.mathLevel === 2
+                      ? 'bg-candy-purple text-white border-purple-300 shadow'
+                      : 'bg-plum-950 text-purple-300 border-white/10'
+                  }`}
+                >
+                  {t.mathLevel2}
+                </button>
+              </div>
+            </div>
+
+            {/* Crossword Keyboard Mode */}
+            <div className="bg-plum-900/90 border border-white/10 rounded-2xl p-3.5 space-y-2">
+              <label className="block text-xs font-bold text-purple-200">
+                {t.crosswordKbLabel}
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.pop();
+                    onUpdateProfile({ ...profile, crosswordKeyboard: 'easy' });
+                  }}
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all ${
+                    profile.crosswordKeyboard === 'easy'
+                      ? 'bg-candy-pink text-white border-pink-300 shadow'
+                      : 'bg-plum-950 text-purple-300 border-white/10'
+                  }`}
+                >
+                  {t.crosswordKbEasy}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.pop();
+                    onUpdateProfile({ ...profile, crosswordKeyboard: 'full' });
+                  }}
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all ${
+                    profile.crosswordKeyboard === 'full'
+                      ? 'bg-candy-purple text-white border-purple-300 shadow'
+                      : 'bg-plum-950 text-purple-300 border-white/10'
+                  }`}
+                >
+                  {t.crosswordKbFull}
+                </button>
+              </div>
             </div>
 
             {/* Diacritics Toggle */}
@@ -530,9 +687,8 @@ export const ParentPanel: React.FC<Props> = ({
                     <GameButton
                       variant="pink"
                       onClick={() => {
-                        onReset();
                         setConfirmReset(false);
-                        onClose();
+                        onReset();
                       }}
                       className="py-2 text-xs"
                     >

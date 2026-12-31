@@ -74,7 +74,8 @@ export const CatBadgesScreen: React.FC<Props> = ({
         {CAT_BADGES.map((badge) => {
           const tier = (profile.catBadgeTiers?.[badge.id] ?? 0) as 0 | CardTier;
           const progress = getCatBadgeProgress(badge.id, profile);
-          const nextThreshold = tier < 4 ? badge.thresholds[tier] : badge.thresholds[3];
+          const nextIdx = (tier < 4 ? tier : 3) as 0 | 1 | 2 | 3;
+          const nextThreshold = badge.thresholds[nextIdx];
           const pct = Math.min(100, Math.round((progress / Math.max(1, nextThreshold)) * 100));
           const equipped = profile.activeAvatarId === badge.id;
 

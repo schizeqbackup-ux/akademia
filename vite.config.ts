@@ -10,11 +10,27 @@ export default defineConfig({
       includeAssets: ['apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
       workbox: {
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/npm\/@lobehub\/fluent-emoji-3d/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fluent-emoji-3d-cache',
+              expiration: {
+                maxEntries: 350,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+        ],
       },
       manifest: {
         name: 'Kocia Akademia',
         short_name: 'KociaGra',
-        description: 'Magiczne zagadki, krzyżówki, kotki i księżniczki (PL / EN / NL)',
+        description: 'Magiczne zagadki, krzyżówki, słownik, domek, kotki i księżniczki (PL / EN / NL)',
         theme_color: '#130D1E',
         background_color: '#130D1E',
         display: 'standalone',

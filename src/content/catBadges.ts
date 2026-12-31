@@ -2,8 +2,11 @@ import {
   BadgeUpgradeEvent,
   CardTier,
   CatBadgeDef,
+  Locale,
   PlayerProfile,
+  WordDifficulty,
 } from '../core/types';
+import { getLevelProgress } from './dictionary';
 
 export const TIER_STAR_REWARDS: Record<CardTier, number> = {
   1: 5,
@@ -30,8 +33,8 @@ export const CAT_BADGES: CatBadgeDef[] = [
   {
     id: 'cat-badge-explorer',
     name: { pl: 'Kotek Odkrywca', en: 'Explorer Cat', nl: 'Ontdekker Kat' },
-    taskLabel: { pl: 'Ukończone kategorie', en: 'Categories finished', nl: 'Categorieën klaar' },
-    thresholds: [1, 3, 6, 9],
+    taskLabel: { pl: 'Ukończone poziomy słów', en: 'Word levels mastered', nl: 'Woordniveaus klaar' },
+    thresholds: [1, 2, 4, 7],
     visual: { fur: '#CCFBF1', furShade: '#0D9488', earInner: '#FF5CA8', blush: '#F472B6', bg: '#1D253E', pattern: 'calico', eyes: 'sparkle', mouth: 'blep', accessory: 'bow', prop: 'sparkles' },
   },
   {
@@ -56,11 +59,11 @@ export const CAT_BADGES: CatBadgeDef[] = [
     visual: { fur: '#D8B4FE', furShade: '#7E22CE', earInner: '#34D399', blush: '#F472B6', bg: '#22123A', pattern: 'siamese', eyes: 'wink', mouth: 'cat', accessory: 'witch-hat', prop: 'wand' },
   },
   {
-    id: 'cat-badge-rebus',
-    name: { pl: 'Kotek Detektyw', en: 'Detective Cat', nl: 'Detective Kat' },
-    taskLabel: { pl: 'Rundy rebusów', en: 'Rebus rounds', nl: 'Rebus rondes' },
-    thresholds: [1, 4, 12, 30],
-    visual: { fur: '#FED7AA', furShade: '#C2410C', earInner: '#F472B6', blush: '#FB7185', bg: '#2E1A3B', pattern: 'tabby', eyes: 'smug', mouth: 'smile', accessory: 'none', prop: 'star-badge' },
+    id: 'cat-badge-level',
+    name: { pl: 'Kotek Mistrz', en: 'Master Cat', nl: 'Meester Kat' },
+    taskLabel: { pl: 'Poziom XP', en: 'XP Level', nl: 'XP Niveau' },
+    thresholds: [2, 5, 10, 20],
+    visual: { fur: '#FED7AA', furShade: '#C2410C', earInner: '#F472B6', blush: '#FB7185', bg: '#2E1A3B', pattern: 'tabby', eyes: 'smug', mouth: 'smile', accessory: 'crown', prop: 'star-badge' },
   },
   {
     id: 'cat-badge-clever',
@@ -113,16 +116,24 @@ export function getCatBadgeProgress(badgeId: string, profile: PlayerProfile): nu
       return pl + en + nl;
     case 'cat-badge-polyglot':
       return Math.min(pl, en, nl);
-    case 'cat-badge-explorer':
-      return profile.completedPackIds.length;
+    case 'cat-badge-explorer': {
+      let doneLevels = 0;
+      (['pl', 'en', 'nl'] as Locale[]).forEach((loc) => {
+        const mastered = profile.masteredWords?.[loc] ?? [];
+        ([1, 2, 3] as WordDifficulty[]).forEach((lvl) => {
+          if (getLevelProgress(loc, lvl, mastered).isComplete) doneLevels += 1;
+        });
+      });
+      return doneLevels;
+    }
     case 'cat-badge-crossword':
       return profile.crosswordsCompleted ?? 0;
     case 'cat-badge-add':
       return profile.stats.mathByOp?.add?.solved ?? 0;
     case 'cat-badge-sub':
       return profile.stats.mathByOp?.sub?.solved ?? 0;
-    case 'cat-badge-rebus':
-      return profile.rebusRoundsCompleted ?? 0;
+    case 'cat-badge-level':
+      return profile.level ?? 1;
     case 'cat-badge-clever':
       return profile.perfectRoundsCompleted ?? 0;
     case 'cat-badge-pl':

@@ -2,7 +2,7 @@ export type Locale = 'pl' | 'en' | 'nl';
 
 export type LocalizedText = Record<Locale, string>;
 
-export type WordDifficulty = 1 | 2;
+export type WordDifficulty = 1 | 2 | 3;
 
 export type MathDifficulty = 1 | 2;
 
@@ -19,14 +19,21 @@ export type WordCategoryId =
   | 'home'
   | 'clothes'
   | 'nature'
-  | 'toys';
+  | 'toys'
+  | 'body'
+  | 'school'
+  | 'music';
 
 export type TrackedModuleId =
   | 'home'
   | 'word-scramble'
   | 'crossword'
   | 'math'
-  | 'rebus'
+  | 'dictionary'
+  | 'coloring'
+  | 'dressup'
+  | 'dollhouse'
+  | 'pet'
   | 'princess-shop'
   | 'cat-badges'
   | 'child-profile';
@@ -85,26 +92,13 @@ export interface WordEntry {
 
 export interface WordPack {
   id: string;
+  level?: WordDifficulty;
   engine: 'word-scramble';
   iconId: string;
   accent: 'pink' | 'purple';
   title: LocalizedText;
   subtitle: LocalizedText;
   entries: WordEntry[];
-}
-
-export type RebusToken =
-  | { type: 'icon'; illustrationId: string; spokenWord: string }
-  | { type: 'text'; value: string }
-  | { type: 'minus'; letter: string }
-  | { type: 'swap'; from: string; to: string };
-
-export interface RebusItem {
-  id: string;
-  answer: string;
-  spokenAnswer: string;
-  tokens: RebusToken[];
-  resultIllustrationId?: string;
 }
 
 // 4 Pokémon-style overlay tiers: 1=Common, 2=Foil, 3=Gold, 4=Rainbow
@@ -285,7 +279,7 @@ export interface PlayerProfile {
   childName: string;
   locale: Locale;
   ignoreDiacritics: boolean;
-  maxWordLevel: WordDifficulty;
+  unlockAllWordLevels: boolean;
   mathLevel: MathDifficulty;
   crosswordKeyboard: CrosswordKeyboardMode;
   xp: number;
@@ -293,14 +287,16 @@ export interface PlayerProfile {
   stars: number;
   activeSkinId: string;
   activeAvatarId: string;
-  // Clean separated collections with 1..4 overlay tiers:
+  masteredWords: Record<Locale, string[]>;
   catBadgeTiers: Record<string, CardTier>;
   princessCardTiers: Record<string, CardTier>;
+  unlockedShopItems: string[];
+  coloringCompletedIds: string[];
+  petRewardClaimedAt: number;
   boostersOpened: number;
   completedPackIds: string[];
   crosswordsCompleted: number;
   mathRoundsCompleted: number;
-  rebusRoundsCompleted: number;
   perfectRoundsCompleted: number;
   equippedOutfit: Record<string, string>;
   dollhouseRooms: Record<string, string>;

@@ -13,6 +13,7 @@ import {
   Settings,
   Star,
   Upload,
+  HardDrive,
 } from 'lucide-react';
 import { Locale, PlayerProfile } from '../../core/types';
 import { migrateProfile } from '../../core/profileStore';
@@ -21,6 +22,13 @@ import { GameButton } from '../../shared/components/GameButton';
 import { FlagIcon } from '../../shared/components/FlagIcon';
 import { ContentBrowser } from './ContentBrowser';
 import { sfx } from '../../shared/utils/audio';
+import {
+  getLinkedBackupFileName,
+  linkPersistentBackupFile,
+  saveBackupToDevice,
+  supportsFileSystemAccess,
+  unlinkBackupFile,
+} from '../../shared/utils/backup';
 
 interface Props {
   profile: PlayerProfile;
@@ -64,6 +72,17 @@ export const ParentPanel: React.FC<Props> = ({
   const [notice, setNotice] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+  const pinTimerRef = useRef<number | null>(null);
+  const [linkedFileName, setLinkedFileName] = useState<string | null>(null);
+
+  useEffect(() => {
+    getLinkedBackupFileName().then(setLinkedFileName);
+    return () => {
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+      if (pinTimerRef.current !== null) window.clearTimeout(pinTimerRef.current);
+    };
+  }, []);
 
   // Physical keyboard support on PIN lock screen
   useEffect(() => {
@@ -98,7 +117,8 @@ export const ParentPanel: React.FC<Props> = ({
       } else {
         sfx.error();
         setPinError(true);
-        setTimeout(() => setPinInput(''), 400);
+        if (pinTimerRef.current !== null) window.clearTimeout(pinTimerRef.current);
+        pinTimerRef.current = window.setTimeout(() => setPinInput(''), 400);
       }
     }
   };
@@ -112,7 +132,8 @@ export const ParentPanel: React.FC<Props> = ({
 
   const showNotice = (msg: string) => {
     setNotice(msg);
-    setTimeout(() => setNotice(''), 2500);
+    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => setNotice(''), 2800);
   };
 
   const handleSavePin = () => {
@@ -122,17 +143,24 @@ export const ParentPanel: React.FC<Props> = ({
     showNotice(t.pinSaved);
   };
 
-  const handleExport = () => {
-    const blob = new Blob([JSON.stringify(profile, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `kocia-akademia-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleExport = async () => {
+    await saveBackupToDevice(profile, { forceDownload: true });
     showNotice(t.backupSaved);
+  };
+
+  const handleLinkFile = async () => {
+    const name = await linkPersistentBackupFile(profile);
+    if (name) {
+      sfx.success();
+      setLinkedFileName(name);
+      showNotice(t.backupSaved);
+    }
+  };
+
+  const handleUnlinkFile = async () => {
+    sfx.back();
+    await unlinkBackupFile();
+    setLinkedFileName(null);
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -143,11 +171,16 @@ export const ParentPanel: React.FC<Props> = ({
       try {
         const parsed = JSON.parse(String(reader.result)) as Partial<PlayerProfile>;
         if (parsed && typeof parsed.version === 'number') {
+          sfx.success();
           onUpdateProfile(migrateProfile(parsed));
           showNotice(t.backupLoaded);
+        } else {
+          sfx.error();
+          showNotice(t.backupInvalid);
         }
       } catch {
-        // Invalid JSON
+        sfx.error();
+        showNotice(t.backupInvalid);
       }
     };
     reader.readAsText(file);
@@ -159,7 +192,11 @@ export const ParentPanel: React.FC<Props> = ({
       { id: 'word-scramble', label: t.modWordScramble },
       { id: 'crossword', label: t.modCrossword },
       { id: 'math', label: t.modMath },
-      { id: 'rebus', label: t.modRebus },
+      { id: 'dictionary', label: t.modDictionary },
+      { id: 'coloring', label: t.soonColoring },
+      { id: 'dressup', label: t.soonDressup },
+      { id: 'dollhouse', label: t.soonDollhouse },
+      { id: 'pet', label: t.soonPet },
       { id: 'princess-shop', label: t.modPrincessShop },
       { id: 'cat-badges', label: t.modCatBadges },
       { id: 'child-profile', label: t.modChildProfile },
@@ -481,42 +518,41 @@ export const ParentPanel: React.FC<Props> = ({
             </div>
 
             
-            {/* Word Difficulty Level (1 vs 1+2) */}
+            {/* Pet Name */}
             <div className="bg-plum-900/90 border border-white/10 rounded-2xl p-3.5 space-y-2">
               <label className="block text-xs font-bold text-purple-200">
-                {t.wordLevelLabel}
+                {t.petNameLabel}
               </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    sfx.pop();
-                    onUpdateProfile({ ...profile, maxWordLevel: 1 });
-                  }}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all ${
-                    profile.maxWordLevel === 1
-                      ? 'bg-candy-pink text-white border-pink-300 shadow'
-                      : 'bg-plum-950 text-purple-300 border-white/10'
-                  }`}
-                >
-                  {t.wordLevel1}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sfx.pop();
-                    onUpdateProfile({ ...profile, maxWordLevel: 2 });
-                  }}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all ${
-                    profile.maxWordLevel === 2
-                      ? 'bg-candy-purple text-white border-purple-300 shadow'
-                      : 'bg-plum-950 text-purple-300 border-white/10'
-                  }`}
-                >
-                  {t.wordLevel2}
-                </button>
-              </div>
+              <input
+                type="text"
+                maxLength={20}
+                value={profile.pet?.name ?? 'Mruczka'}
+                onChange={(e) =>
+                  onUpdateProfile({
+                    ...profile,
+                    pet: { ...profile.pet, name: e.target.value },
+                  })
+                }
+                placeholder="Mruczka"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-plum-950 border border-white/15 text-sm font-semibold text-white outline-none focus:border-candy-pink"
+              />
             </div>
+
+            {/* Unlock all 3 word levels override */}
+            <label className="flex items-center justify-between gap-3 bg-plum-900/90 border border-white/10 p-3.5 rounded-2xl cursor-pointer">
+              <span className="text-sm text-purple-100">{t.unlockAllLevelsLabel}</span>
+              <input
+                type="checkbox"
+                checked={profile.unlockAllWordLevels}
+                onChange={(e) =>
+                  onUpdateProfile({
+                    ...profile,
+                    unlockAllWordLevels: e.target.checked,
+                  })
+                }
+                className="w-5 h-5 accent-candy-pink"
+              />
+            </label>
 
             
             {/* Math Difficulty Level (1..10 vs 1..18) */}
@@ -667,6 +703,28 @@ export const ParentPanel: React.FC<Props> = ({
                 onChange={handleImport}
                 className="hidden"
               />
+
+              {supportsFileSystemAccess() && (
+                <div className="pt-2 border-t border-white/10 space-y-1.5">
+                  <GameButton
+                    variant="dark"
+                    onClick={handleLinkFile}
+                    className="w-full py-2 text-xs text-purple-100"
+                  >
+                    <HardDrive className="w-4 h-4 text-candy-mint" />
+                    {linkedFileName ? `${t.linkedFileLabel}: ${linkedFileName}` : t.linkBackupFileBtn}
+                  </GameButton>
+                  {linkedFileName && (
+                    <button
+                      type="button"
+                      onClick={handleUnlinkFile}
+                      className="w-full text-[11px] text-purple-300 hover:text-rose-300 font-semibold py-0.5"
+                    >
+                      {t.unlinkBackupFileBtn}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Testing Tools */}

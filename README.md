@@ -1,14 +1,15 @@
-# Kocia Akademia ✨ (PWA Update 0.6 — Boostery Księżniczek + Kocie Odznaki 4-poziomowe)
+# Kocia Akademia ✨ (PWA Update 0.7 — Pełna Wersja: 8 Modułów, 216 Słów, 3 Poziomy, Tęcza XP)
 
-Modularna aplikacja edukacyjna PWA dla 6-latki (`PL` / `EN` / `NL`) z trybem PC + klawiaturą fizyczną.
+Kompletna aplikacja edukacyjno-kreatywna PWA dla 6-latki (`PL` / `EN` / `NL`) z trybem PC, klawiaturą fizyczną i pracą offline.
 
-## Co nowego w Update 0.6
-- **Rozdzielenie kolekcji i ekonomii:**
-  - **🐱 Kocie Odznaki (12 skalujących się osiągnięć):** zdobywane wyłącznie za postępy w grach (nie do kupienia). Każda odznaka awansuje przez 4 poziomy nakładek (**Zwykła → Foil → Gold → Rainbow**), dając dodatkowe gwiazdki (`+5`, `+10`, `+20`, `+35 ⭐`).
-  - **👑 Sklep z Boosterami Księżniczek (4 serie × 10 kart = 40 księżniczek, DiceBear 100% offline):** kupowane wyłącznie za Gwiazdki (**15 ⭐** za 1-kartowy booster).
-- **4 serie Boosterów (różne style wizualne):**
-  - *Różowy Pałac* (Lorelei), *Kraina Wróżek* (Adventurer), *Gwiezdna Magia* (Avataaars), *Kraina Syrenek* (Big Smile).
-- **Mechanika Boosterów i Animacja Odpakowywania:**
-  - Interaktywne rozrywanie foliowej saszetki (przeciągnięcie / kliknięcie / `Spacja` lub `Enter`) + obrót karty 3D z efektami Foil/Gold/Rainbow i konfetti.
-  - Duplikat ulepsza kartę o 1 poziom (`Zwykła → Foil → Gold → Rainbow`), a nowa karta ma ~8% szansy na **Szczęśliwy Bonus** (od razu Foil, Gold albo Rainbow!).
-- **Wspólny system awatarów:** dowolną zdobytą Księżniczkę lub Kocią Odznakę można ustawić jako awatar dziecka.
+## Co nowego w Update 0.7
+- **216 krótkich, dobranych słów w 12 kategoriach (`PL` / `EN` / `NL`)** + **ikony Microsoft Fluent Emoji 3D** z automatycznym cache PWA i wbudowanym zapasem offline.
+- **3 odblokowywane poziomy trudności** osobno dla każdego języka + **inteligentne powtórki** (każda 5-słowowa runda miesza 3–4 nowe słowa z 1–2 już znanymi bez zwiększania limitu do zaliczenia poziomu).
+- **Słownik obrazkowy (Tryb nauki):** wszedł w miejsce usuniętych Rebusów — prosta lista `ikona + słowo` w aktualnym języku z filtrami 12 kategorii i odsłuchem po kliknięciu.
+- **Animowana Tęcza XP (`RainbowXpBar`):** rysuje się od lewej do prawej w górnym pasku i Profilu Dziecka.
+- **Wszystkie 4 moduły kreatywne odblokowane:**
+  - **Kolorowanki SVG** (6 obrazków, 12 kolorów, gumka, druk A4, nagroda za ukończenie).
+  - **Ubieranka Kotka** (futerko, głowa, strój, dodatki, tło — podstawowe gratis + premium za Gwiazdki ⭐).
+  - **Koci Domek** (4 interaktywne pokoje: *Salon*, *Sypialnia*, *Kuchnia*, *Ogród*, klikalne lampy i meble).
+  - **Kotek Tamagotchi** (*Mruczka* — karmienie, mycie, zabawa, głaskanie i bonus szczęśliwego kotka).
+- **Kotek Mistrz** zastąpił odznakę rebusową (skaluje się za poziomy XP: `2 → 5 → 10 → 20`).

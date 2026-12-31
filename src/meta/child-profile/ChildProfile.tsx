@@ -7,6 +7,7 @@ import { UI_TEXT } from '../../core/i18n';
 import { CAT_BADGES } from '../../content/catBadges';
 import { PRINCESS_CARDS } from '../../content/princessCatalog';
 import { AvatarArt } from '../../shared/components/AvatarArt';
+import { RainbowXpBar } from '../../shared/components/RainbowXpBar';
 import { FlagIcon } from '../../shared/components/FlagIcon';
 import { GameButton } from '../../shared/components/GameButton';
 import { formatWordCount } from '../../shared/utils/text';
@@ -91,18 +92,13 @@ export const ChildProfile: React.FC<Props> = ({
               {profile.childName || t.defaultChildName}
             </h2>
 
-            <div className="w-full mt-3">
-              <div className="flex justify-between text-xs font-bold text-purple-200 mb-1 px-1">
+            <div className="w-full mt-2">
+              <RainbowXpBar pct={xpPct} variant="large" />
+              <div className="flex justify-center gap-2 text-xs font-bold text-purple-200 mt-1">
                 <span>XP</span>
-                <span>
+                <span className="text-candy-gold">
                   {profile.xp} / {needed}
                 </span>
-              </div>
-              <div className="w-full h-4 bg-plum-950 rounded-full overflow-hidden p-0.5 border border-white/10">
-                <div
-                  className="h-full bg-gradient-to-r from-candy-pink to-candy-purple rounded-full transition-all duration-500"
-                  style={{ width: `${xpPct}%` }}
-                />
               </div>
             </div>
           </div>

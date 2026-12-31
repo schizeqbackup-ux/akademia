@@ -1039,7 +1039,7 @@ export const CrosswordEngine: React.FC<Props> = ({
                   <span className="w-6 h-6 rounded-full border border-gray-800 flex items-center justify-center text-xs font-bold">
                     {w.number}
                   </span>
-                  <Illustration id={w.wordEntry.illustrationId} className="w-10 h-10" />
+                  <Illustration id={w.wordEntry.illustrationId} className="w-10 h-10" forceOffline />
                   <span className="text-xs text-gray-500">
                     ({w.answer.length} {t.lettersCount})
                   </span>
@@ -1058,7 +1058,7 @@ export const CrosswordEngine: React.FC<Props> = ({
                   <span className="w-6 h-6 rounded-full border border-gray-800 flex items-center justify-center text-xs font-bold">
                     {w.number}
                   </span>
-                  <Illustration id={w.wordEntry.illustrationId} className="w-10 h-10" />
+                  <Illustration id={w.wordEntry.illustrationId} className="w-10 h-10" forceOffline />
                   <span className="text-xs text-gray-500">
                     ({w.answer.length} {t.lettersCount})
                   </span>

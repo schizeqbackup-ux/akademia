@@ -11,15 +11,20 @@ import {
   Cat,
   CheckCircle2,
   Trophy,
+  Play,
+  Save,
+  Check,
 } from 'lucide-react';
 import {
   BadgeUpgradeEvent,
   BoosterRollResult,
   EngineResult,
   Locale,
+  PetState,
   PlayerProfile,
   PrincessSeriesId,
   TrackedModuleId,
+  WordDifficulty,
   WordPack,
 } from './core/types';
 import {
@@ -33,8 +38,12 @@ import {
   saveProfile,
 } from './core/profileStore';
 import { UI_TEXT } from './core/i18n';
-import { getWordsForPool, WORD_CATEGORIES } from './content/dictionary';
-import { buildWordPackForCategory } from './content/packs';
+import {
+  getLevelProgress,
+  getUnlockedWordLevel,
+  getUnlockedWordsPool,
+} from './content/dictionary';
+import { buildLevelWordPack } from './content/packs';
 import { CAT_BADGES, evaluateCatBadgeUpgrades } from './content/catBadges';
 import {
   BOOSTER_COST,
@@ -47,34 +56,46 @@ import { getTierLabel } from './shared/components/CardFrame';
 import { TopBar } from './shared/components/TopBar';
 import { GameButton } from './shared/components/GameButton';
 import { GameTileArtwork } from './shared/components/GameTileArtwork';
-import { Illustration } from './content/illustrations';
 import { WordScrambleEngine } from './engines/word-scramble/WordScrambleEngine';
 import { CrosswordEngine } from './engines/crossword/CrosswordEngine';
 import { MathEngine } from './engines/math/MathEngine';
-import { RebusEngine } from './engines/rebus/RebusEngine';
+import { DictionaryScreen } from './engines/dictionary/DictionaryScreen';
+import { ColoringEngine } from './engines/coloring/ColoringEngine';
+import { DressUpStudio } from './engines/dressup/DressUpStudio';
+import { DollhouseScreen } from './engines/dollhouse/DollhouseScreen';
+import { KittyPetScreen } from './engines/pet/KittyPetScreen';
 import { CatBadgesScreen } from './meta/cat-badges/CatBadgesScreen';
 import { PrincessShopScreen } from './meta/princess-shop/PrincessShopScreen';
 import { ChildProfile } from './meta/child-profile/ChildProfile';
 import { ParentPanel } from './meta/parent-panel/ParentPanel';
 import { sfx } from './shared/utils/audio';
+import { saveBackupToDevice } from './shared/utils/backup';
 
 type Screen =
   | 'home'
-  | 'scramble-categories'
+  | 'scramble-levels'
   | 'play-scramble'
   | 'play-crossword'
   | 'play-math'
-  | 'play-rebus'
+  | 'dictionary'
+  | 'coloring'
+  | 'dressup'
+  | 'dollhouse'
+  | 'pet'
   | 'princess-shop'
   | 'cat-badges'
   | 'child-profile'
   | 'parent';
 
 function screenToModule(screen: Screen): TrackedModuleId | null {
-  if (screen === 'play-scramble' || screen === 'scramble-categories') return 'word-scramble';
+  if (screen === 'play-scramble' || screen === 'scramble-levels') return 'word-scramble';
   if (screen === 'play-crossword') return 'crossword';
   if (screen === 'play-math') return 'math';
-  if (screen === 'play-rebus') return 'rebus';
+  if (screen === 'dictionary') return 'dictionary';
+  if (screen === 'coloring') return 'coloring';
+  if (screen === 'dressup') return 'dressup';
+  if (screen === 'dollhouse') return 'dollhouse';
+  if (screen === 'pet') return 'pet';
   if (screen === 'princess-shop') return 'princess-shop';
   if (screen === 'cat-badges') return 'cat-badges';
   if (screen === 'child-profile') return 'child-profile';
@@ -86,11 +107,14 @@ export default function App() {
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [screen, setScreen] = useState<Screen>('home');
   const [activePack, setActivePack] = useState<WordPack | null>(null);
+  const [activeWordLevel, setActiveWordLevel] = useState<WordDifficulty>(1);
   const [runKey, setRunKey] = useState(0);
   const [badgeToast, setBadgeToast] = useState<BadgeUpgradeEvent | null>(null);
+  const [justSavedBackup, setJustSavedBackup] = useState(false);
+  const saveFeedbackTimerRef = useRef<number | null>(null);
 
   const [rewardSummary, setRewardSummary] = useState<{
-    mode: 'scramble' | 'crossword' | 'math' | 'rebus';
+    mode: 'scramble' | 'crossword' | 'math';
     result: EngineResult;
     badgeUpgrade: BadgeUpgradeEvent | null;
   } | null>(null);
@@ -104,6 +128,7 @@ export default function App() {
     loadProfile().then(setProfile);
     return () => {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      if (saveFeedbackTimerRef.current) window.clearTimeout(saveFeedbackTimerRef.current);
     };
   }, []);
 
@@ -139,7 +164,7 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && screenRef.current === 'scramble-categories') {
+      if (e.key === 'Escape' && screenRef.current === 'scramble-levels') {
         sfx.back();
         setScreen('home');
       }
@@ -154,7 +179,6 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setBadgeToast(null), 4500);
   };
 
-  // Applies profile update AND evaluates 4-tier scaling Cat Badge upgrades (+stars!)
   const commitProfileWithBadges = (
     candidate: PlayerProfile,
     suppressToast = false
@@ -208,7 +232,8 @@ export default function App() {
 
   const wordStatsRef = profile?.stats.wordStats;
   const currentLocale = profile?.locale ?? 'pl';
-  const currentMaxWordLevel = profile?.maxWordLevel ?? 1;
+  const masteredForLocale = profile?.masteredWords?.[currentLocale] ?? [];
+  const unlockAllOverride = profile?.unlockAllWordLevels ?? false;
 
   const trickyWordIds = useMemo(() => {
     if (!wordStatsRef) return [];
@@ -220,12 +245,8 @@ export default function App() {
   }, [wordStatsRef, currentLocale]);
 
   const crosswordPool = useMemo(() => {
-    let pool = getWordsForPool(currentLocale, currentMaxWordLevel, 'all');
-    if (pool.length < 10) {
-      pool = getWordsForPool(currentLocale, 2, 'all');
-    }
-    return pool;
-  }, [currentLocale, currentMaxWordLevel]);
+    return getUnlockedWordsPool(currentLocale, masteredForLocale, unlockAllOverride, 'all');
+  }, [currentLocale, masteredForLocale, unlockAllOverride]);
 
   if (!profile) {
     return (
@@ -239,31 +260,39 @@ export default function App() {
   const t = UI_TEXT[locale];
   const princessCount = Object.keys(profile.princessCardTiers ?? {}).length;
   const badgeCount = Object.keys(profile.catBadgeTiers ?? {}).length;
+  const unlockedWordLevel = getUnlockedWordLevel(
+    locale,
+    profile.masteredWords?.[locale] ?? [],
+    profile.unlockAllWordLevels
+  );
+
+  const launchScrambleLevel = (lvl: WordDifficulty, sourceProfile: PlayerProfile = profile) => {
+    const pack = buildLevelWordPack(
+      lvl,
+      sourceProfile.locale,
+      sourceProfile.masteredWords?.[sourceProfile.locale] ?? [],
+      sourceProfile.stats.wordStats,
+      5
+    );
+    setActiveWordLevel(lvl);
+    setActivePack(pack);
+    setRunKey((k) => k + 1);
+    navigateTo('play-scramble');
+  };
 
   const handlePackComplete = (result: EngineResult) => {
     if (!activePack) return;
 
-    const alreadyDone = profile.completedPackIds.includes(activePack.id);
-    const awardedStars = alreadyDone
-      ? Math.max(2, Math.round(result.starsEarned * 0.6))
-      : result.starsEarned;
-
-    let updated = applyRewards(profile, result.xpEarned, awardedStars);
+    let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
     updated = recordWordEvents(updated, result.wordEvents);
     if (result.hintsUsed === 0) {
       updated = { ...updated, perfectRoundsCompleted: (updated.perfectRoundsCompleted ?? 0) + 1 };
-    }
-    if (!alreadyDone) {
-      updated = {
-        ...updated,
-        completedPackIds: [...updated.completedPackIds, activePack.id],
-      };
     }
 
     const committed = commitProfileWithBadges(updated);
     setRewardSummary({
       mode: 'scramble',
-      result: { ...result, starsEarned: awardedStars },
+      result,
       badgeUpgrade: committed.firstUpgrade,
     });
   };
@@ -304,24 +333,6 @@ export default function App() {
     });
   };
 
-  const handleRebusComplete = (result: EngineResult) => {
-    let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
-    updated = recordWordEvents(updated, result.wordEvents);
-    updated = {
-      ...updated,
-      rebusRoundsCompleted: (updated.rebusRoundsCompleted ?? 0) + 1,
-      perfectRoundsCompleted:
-        (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
-    };
-
-    const committed = commitProfileWithBadges(updated);
-    setRewardSummary({
-      mode: 'rebus',
-      result,
-      badgeUpgrade: committed.firstUpgrade,
-    });
-  };
-
   const handleBuyBooster = (seriesId: PrincessSeriesId): BoosterRollResult | null => {
     if (profile.stars < BOOSTER_COST) return null;
     const roll = rollBoosterCard(seriesId, profile.princessCardTiers ?? {});
@@ -337,16 +348,93 @@ export default function App() {
       },
     };
 
-    // Also checks if "Królowa Kolekcji" cat badge just upgraded!
     commitProfileWithBadges(updated);
     return roll;
   };
 
-  const comingSoonModules = [
-    { id: 'coloring', label: t.soonColoring, icon: Palette },
-    { id: 'dressup', label: t.soonDressup, icon: Crown },
-    { id: 'dollhouse', label: t.soonDollhouse, icon: Home },
-    { id: 'pet', label: t.soonPet, icon: Cat },
+  const handleFinishColoring = (pageId: string) => {
+    const already = (profile.coloringCompletedIds ?? []).includes(pageId);
+    let updated = applyRewards(profile, already ? 10 : 25, already ? 2 : 6);
+    if (!already) {
+      updated = {
+        ...updated,
+        coloringCompletedIds: [...(updated.coloringCompletedIds ?? []), pageId],
+      };
+    }
+    commitProfileWithBadges(updated);
+  };
+
+  const handleEquipOutfit = (slot: string, itemId: string) => {
+    updateProfile({
+      ...profile,
+      equippedOutfit: { ...(profile.equippedOutfit ?? {}), [slot]: itemId },
+    });
+  };
+
+  const handleBuyOutfitItem = (itemId: string, cost: number, slot: string): boolean => {
+    if (profile.stars < cost) return false;
+    updateProfile({
+      ...profile,
+      stars: profile.stars - cost,
+      unlockedShopItems: Array.from(new Set([...(profile.unlockedShopItems ?? []), itemId])),
+      equippedOutfit: { ...(profile.equippedOutfit ?? {}), [slot]: itemId },
+    });
+    return true;
+  };
+
+  const handlePlaceDollhouse = (roomKey: string, itemId: string) => {
+    updateProfile({
+      ...profile,
+      dollhouseRooms: { ...(profile.dollhouseRooms ?? {}), [roomKey]: itemId },
+    });
+  };
+
+  const handleBuyDollhouseItem = (itemId: string, cost: number, roomKey: string): boolean => {
+    if (profile.stars < cost) return false;
+    updateProfile({
+      ...profile,
+      stars: profile.stars - cost,
+      unlockedShopItems: Array.from(new Set([...(profile.unlockedShopItems ?? []), itemId])),
+      dollhouseRooms: { ...(profile.dollhouseRooms ?? {}), [roomKey]: itemId },
+    });
+    return true;
+  };
+
+  const handleChildQuickSave = async () => {
+    await saveBackupToDevice(profile);
+    sfx.success();
+    setJustSavedBackup(true);
+    if (saveFeedbackTimerRef.current) window.clearTimeout(saveFeedbackTimerRef.current);
+    saveFeedbackTimerRef.current = window.setTimeout(() => {
+      setJustSavedBackup(false);
+    }, 2200);
+  };
+
+  const handleUpdatePet = (nextPet: PetState, claimBonus: boolean) => {
+    let updated: PlayerProfile = {
+      ...profile,
+      pet: nextPet,
+      petRewardClaimedAt: claimBonus ? Date.now() : profile.petRewardClaimedAt,
+    };
+    if (claimBonus) {
+      updated = applyRewards(updated, 15, 4);
+      commitProfileWithBadges(updated);
+    } else {
+      updateProfile(updated);
+    }
+  };
+
+  const creativeModules: {
+    id: Screen;
+    label: string;
+    icon: typeof Palette;
+    border: string;
+    iconColor: string;
+  }[] = [
+    { id: 'coloring', label: t.soonColoring, icon: Palette, border: 'border-candy-pink/55', iconColor: 'text-candy-pink' },
+    { id: 'dressup', label: t.soonDressup, icon: Crown, border: 'border-candy-gold/55', iconColor: 'text-candy-gold' },
+    { id: 'dollhouse', label: t.soonDollhouse, icon: Home, border: 'border-candy-mint/55', iconColor: 'text-candy-mint' },
+    { id: 'pet', label: t.soonPet, icon: Cat, border: 'border-candy-purple/60', iconColor: 'text-purple-300' },
   ];
 
   return (
@@ -394,16 +482,16 @@ export default function App() {
       )}
 
       <main className="flex-1 overflow-hidden relative">
-        {/* MENU 2.0 (Responsive Mobile 2x2 / PC 4-in-a-row) */}
+        {/* MENU 2.0: 4 Learning Tiles + 4 Playable Creative Tiles */}
         {screen === 'home' && (
           <div className="h-full w-full max-w-md md:max-w-4xl lg:max-w-5xl mx-auto px-4 md:px-6 pb-4 md:pb-6 pt-1 flex flex-col justify-between overflow-y-auto no-scrollbar">
-            {/* Compact Hero: Title + 2 Separated Collection Buttons (Princesses Shop vs Cat Badges) */}
+            {/* Compact Hero: Title + Princesses Shop + Cat Badges + Avatar */}
             <div className="relative bg-gradient-to-br from-plum-800 via-plum-900 to-plum-950 border-2 border-candy-pink/45 rounded-[2rem] px-4 py-3 flex items-center justify-between gap-3 shadow-xl shrink-0">
               <div className="min-w-0">
                 <h1 className="text-xl sm:text-2xl font-bold text-white leading-tight">
                   {t.appTitle}
                 </h1>
-                <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                <div className="flex flex-wrap items-center gap-2 mt-2">
                   <GameButton
                     variant="gold"
                     onClick={() => {
@@ -427,6 +515,24 @@ export default function App() {
                     <Trophy className="w-4 h-4" />
                     {t.btnCatBadges} ({badgeCount}/{CAT_BADGES.length})
                   </GameButton>
+
+                  <GameButton
+                    variant={justSavedBackup ? 'mint' : 'dark'}
+                    onClick={handleChildQuickSave}
+                    className="px-3 py-2 text-xs sm:text-sm"
+                  >
+                    {justSavedBackup ? (
+                      <>
+                        <Check className="w-4 h-4 stroke-[3]" />
+                        {t.btnSavedDone}
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4 text-candy-mint" />
+                        {t.btnSaveGame}
+                      </>
+                    )}
+                  </GameButton>
                 </div>
               </div>
 
@@ -444,19 +550,19 @@ export default function App() {
               </motion.button>
             </div>
 
-            {/* 4 Big Visual Game Tiles */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5 my-3 md:my-5 flex-1 max-h-[390px] md:max-h-[280px]">
+            {/* 4 Big Visual Learning Tiles (2x2 mobile, 4-in-a-row PC) */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 my-2.5 md:my-4 flex-1 max-h-[360px] md:max-h-[260px]">
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.95 }}
                 onClick={() => {
                   sfx.pop();
-                  navigateTo('scramble-categories');
+                  navigateTo('scramble-levels');
                 }}
                 className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/60 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
               >
-                <GameTileArtwork game="words" className="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32" />
-                <span className="text-lg md:text-xl font-bold text-white">{t.tileWords}</span>
+                <GameTileArtwork game="words" className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28" />
+                <span className="text-base md:text-lg font-bold text-white">{t.tileWords}</span>
               </motion.button>
 
               <motion.button
@@ -469,8 +575,8 @@ export default function App() {
                 }}
                 className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-gold/60 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
               >
-                <GameTileArtwork game="crossword" className="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32" />
-                <span className="text-lg md:text-xl font-bold text-white">{t.tileCrossword}</span>
+                <GameTileArtwork game="crossword" className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28" />
+                <span className="text-base md:text-lg font-bold text-white">{t.tileCrossword}</span>
               </motion.button>
 
               <motion.button
@@ -483,8 +589,8 @@ export default function App() {
                 }}
                 className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-mint/55 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
               >
-                <GameTileArtwork game="math" className="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32" />
-                <span className="text-lg md:text-xl font-bold text-white">{t.tileMath}</span>
+                <GameTileArtwork game="math" className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28" />
+                <span className="text-base md:text-lg font-bold text-white">{t.tileMath}</span>
               </motion.button>
 
               <motion.button
@@ -492,37 +598,39 @@ export default function App() {
                 whileTap={{ scale: 0.95 }}
                 onClick={() => {
                   sfx.pop();
-                  setRunKey((k) => k + 1);
-                  navigateTo('play-rebus');
+                  navigateTo('dictionary');
                 }}
                 className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-purple/60 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
               >
-                <GameTileArtwork game="rebus" className="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32" />
-                <span className="text-lg md:text-xl font-bold text-white">{t.tileRebus}</span>
+                <GameTileArtwork game="dictionary" className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28" />
+                <span className="text-base md:text-lg font-bold text-white">{t.tileDictionary}</span>
               </motion.button>
             </div>
 
-            {/* Compact 1-Row Coming Soon Bar */}
+            {/* 4 Playable Creative & Fun Modules! */}
             <div className="shrink-0">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-purple-300/60 mb-1.5 px-1">
-                {t.soonTitle}
+              <div className="text-[11px] font-bold uppercase tracking-wider text-purple-300/80 mb-1.5 px-1">
+                ✨ {t.creativeSectionTitle}
               </div>
-              <div className="grid grid-cols-4 gap-2">
-                {comingSoonModules.map((mod) => {
+              <div className="grid grid-cols-4 gap-2 md:gap-4">
+                {creativeModules.map((mod) => {
                   const Icon = mod.icon;
                   return (
-                    <div
+                    <motion.button
                       key={mod.id}
-                      className="bg-plum-900/55 border border-white/5 rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center text-center opacity-60"
+                      type="button"
+                      whileTap={{ scale: 0.93 }}
+                      onClick={() => {
+                        sfx.pop();
+                        navigateTo(mod.id);
+                      }}
+                      className={`bg-gradient-to-b from-plum-800 to-plum-900 border-2 ${mod.border} rounded-2xl md:rounded-3xl py-2.5 md:py-4 px-1 flex flex-col items-center justify-center text-center shadow-lg hover:brightness-110 transition-all`}
                     >
-                      <div className="relative mb-1">
-                        <Icon className="w-5 h-5 text-purple-300" />
-                        <Lock className="w-2.5 h-2.5 text-candy-pink absolute -top-1 -right-1.5" />
-                      </div>
-                      <span className="text-[10px] font-bold text-purple-100 truncate w-full">
+                      <Icon className={`w-6 h-6 md:w-8 md:h-8 ${mod.iconColor} mb-1`} />
+                      <span className="text-[11px] md:text-sm font-bold text-white truncate w-full px-1">
                         {mod.label}
                       </span>
-                    </div>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -530,10 +638,10 @@ export default function App() {
           </div>
         )}
 
-        {/* VISUAL CATEGORY PICKER FOR WORD SCRAMBLE */}
-        {screen === 'scramble-categories' && (
+        {/* 3 SEQUENTIAL WORD SCRAMBLE LEVELS */}
+        {screen === 'scramble-levels' && (
           <div className="h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 pt-1 flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between mb-3 shrink-0">
+            <div className="flex items-center justify-between mb-4 shrink-0">
               <GameButton
                 variant="dark"
                 onClick={() => {
@@ -544,43 +652,93 @@ export default function App() {
               >
                 <ArrowLeft className="w-5 h-5" />
               </GameButton>
-              <h1 className="text-xl font-bold text-white">{t.categoriesTitle}</h1>
+              <h1 className="text-xl md:text-2xl font-bold text-white">{t.levelsTitle}</h1>
               <div className="w-11" />
             </div>
 
-            <div className="grid grid-cols-3 md:grid-cols-5 gap-2.5 md:gap-4 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
-              {WORD_CATEGORIES.map((cat) => {
-                const packId = `pack-${cat.id}`;
-                const done = profile.completedPackIds.includes(packId);
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 md:gap-5 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
+              {([1, 2, 3] as WordDifficulty[]).map((lvl) => {
+                const prog = getLevelProgress(locale, lvl, profile.masteredWords?.[locale] ?? []);
+                const isUnlocked = lvl <= unlockedWordLevel;
+                const accent =
+                  lvl === 1
+                    ? 'border-candy-pink/60'
+                    : lvl === 2
+                    ? 'border-candy-purple/65'
+                    : 'border-candy-gold/65';
+                const emoji = lvl === 1 ? '🐱' : lvl === 2 ? '👑' : '🌟';
+
                 return (
                   <motion.button
-                    key={cat.id}
+                    key={lvl}
                     type="button"
-                    whileTap={{ scale: 0.93 }}
+                    whileTap={isUnlocked ? { scale: 0.96 } : undefined}
+                    disabled={!isUnlocked}
                     onClick={() => {
                       sfx.pop();
-                      const pack = buildWordPackForCategory(
-                        cat.id,
-                        locale,
-                        profile.maxWordLevel,
-                        5
-                      );
-                      setActivePack(pack);
-                      navigateTo('play-scramble');
+                      launchScrambleLevel(lvl);
                     }}
-                    className={`relative rounded-3xl p-3 flex flex-col items-center justify-center text-center border-2 shadow-lg aspect-square ${
-                      cat.accent === 'pink'
-                        ? 'bg-gradient-to-b from-plum-800 to-plum-900 border-candy-pink/50'
-                        : 'bg-gradient-to-b from-plum-800 to-plum-900 border-candy-purple/50'
+                    className={`relative rounded-[2rem] p-5 flex flex-col items-center justify-between text-center border-2 shadow-xl transition-all ${
+                      isUnlocked
+                        ? `bg-gradient-to-b from-plum-800 to-plum-900 ${accent}`
+                        : 'bg-plum-950/70 border-white/10 opacity-60 cursor-not-allowed'
                     }`}
                   >
-                    {done && (
-                      <CheckCircle2 className="w-5 h-5 text-candy-mint absolute top-2 right-2" />
+                    <div className="w-16 h-16 rounded-2xl bg-plum-950/80 border border-white/10 flex items-center justify-center text-4xl mb-2">
+                      {isUnlocked ? emoji : <Lock className="w-8 h-8 text-purple-400" />}
+                    </div>
+
+                    <div className="text-xl font-extrabold text-white">
+                      {t.levelCardTitle} {lvl}
+                    </div>
+
+                    {prog.isComplete ? (
+                      <div className="inline-flex items-center gap-1 text-xs font-bold text-candy-mint mt-1">
+                        <CheckCircle2 className="w-4 h-4" />
+                        {t.levelCompletedBadge}
+                      </div>
+                    ) : !isUnlocked ? (
+                      <div className="text-xs font-semibold text-purple-300 mt-1">
+                        {t.levelLockedHint}
+                      </div>
+                    ) : (
+                      <div className="text-xs font-semibold text-purple-200 mt-1">
+                        {prog.mastered} / {prog.total} {t.levelMasteredWords}
+                      </div>
                     )}
-                    <Illustration id={cat.iconId} className="w-14 h-14 mb-1.5" />
-                    <span className="text-xs font-bold text-white leading-tight line-clamp-2">
-                      {cat.title[locale]}
-                    </span>
+
+                    {/* Progress bar */}
+                    <div className="w-full h-2.5 bg-plum-950 rounded-full overflow-hidden mt-3 mb-4">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          prog.isComplete
+                            ? 'bg-candy-mint'
+                            : lvl === 1
+                            ? 'bg-candy-pink'
+                            : lvl === 2
+                            ? 'bg-candy-purple'
+                            : 'bg-candy-gold'
+                        }`}
+                        style={{ width: `${prog.pct}%` }}
+                      />
+                    </div>
+
+                    <div
+                      className={`w-full py-2.5 rounded-2xl font-bold text-sm flex items-center justify-center gap-1.5 ${
+                        isUnlocked
+                          ? 'bg-candy-pink text-white shadow'
+                          : 'bg-plum-900 text-purple-400'
+                      }`}
+                    >
+                      {isUnlocked ? (
+                        <>
+                          <Play className="w-4 h-4 fill-current" />
+                          {t.play}
+                        </>
+                      ) : (
+                        <Lock className="w-4 h-4" />
+                      )}
+                    </div>
                   </motion.button>
                 );
               })}
@@ -590,6 +748,7 @@ export default function App() {
 
         {screen === 'play-scramble' && activePack && (
           <WordScrambleEngine
+            key={`${activePack.id}-${runKey}`}
             pack={activePack}
             locale={locale}
             ignoreDiacritics={profile.ignoreDiacritics}
@@ -597,7 +756,7 @@ export default function App() {
             onExit={() => {
               sfx.back();
               setActivePack(null);
-              navigateTo('scramble-categories');
+              navigateTo('scramble-levels');
             }}
           />
         )}
@@ -632,12 +791,56 @@ export default function App() {
           />
         )}
 
-        {screen === 'play-rebus' && (
-          <RebusEngine
-            key={runKey}
+        {screen === 'dictionary' && (
+          <DictionaryScreen
             locale={locale}
-            ignoreDiacritics={profile.ignoreDiacritics}
-            onComplete={handleRebusComplete}
+            onBack={() => {
+              sfx.back();
+              navigateTo('home');
+            }}
+          />
+        )}
+
+        {screen === 'coloring' && (
+          <ColoringEngine
+            locale={locale}
+            completedIds={profile.coloringCompletedIds ?? []}
+            onFinishPage={handleFinishColoring}
+            onExit={() => {
+              sfx.back();
+              navigateTo('home');
+            }}
+          />
+        )}
+
+        {screen === 'dressup' && (
+          <DressUpStudio
+            profile={profile}
+            onEquip={handleEquipOutfit}
+            onBuyItem={handleBuyOutfitItem}
+            onExit={() => {
+              sfx.back();
+              navigateTo('home');
+            }}
+          />
+        )}
+
+        {screen === 'dollhouse' && (
+          <DollhouseScreen
+            profile={profile}
+            onPlaceItem={handlePlaceDollhouse}
+            onBuyItem={handleBuyDollhouseItem}
+            onExit={() => {
+              sfx.back();
+              navigateTo('home');
+            }}
+          />
+        )}
+
+        {screen === 'pet' && (
+          <KittyPetScreen
+            profile={profile}
+            onUpdatePet={handleUpdatePet}
             onExit={() => {
               sfx.back();
               navigateTo('home');
@@ -759,6 +962,20 @@ export default function App() {
                   </GameButton>
                 )}
 
+                {rewardSummary.mode === 'scramble' && (
+                  <GameButton
+                    variant="purple"
+                    onClick={() => {
+                      sfx.pop();
+                      setRewardSummary(null);
+                      launchScrambleLevel(activeWordLevel, profile);
+                    }}
+                    className="w-full py-2.5 text-base"
+                  >
+                    {t.playAgainWords}
+                  </GameButton>
+                )}
+
                 {rewardSummary.mode === 'crossword' && (
                   <GameButton
                     variant="purple"
@@ -787,20 +1004,6 @@ export default function App() {
                   </GameButton>
                 )}
 
-                {rewardSummary.mode === 'rebus' && (
-                  <GameButton
-                    variant="purple"
-                    onClick={() => {
-                      sfx.pop();
-                      setRewardSummary(null);
-                      setRunKey((k) => k + 1);
-                    }}
-                    className="w-full py-2.5 text-base"
-                  >
-                    {t.playAgainRebus}
-                  </GameButton>
-                )}
-
                 <GameButton
                   variant="pink"
                   onClick={() => {
@@ -808,7 +1011,7 @@ export default function App() {
                     setRewardSummary(null);
                     setActivePack(null);
                     navigateTo(
-                      rewardSummary.mode === 'scramble' ? 'scramble-categories' : 'home'
+                      rewardSummary.mode === 'scramble' ? 'scramble-levels' : 'home'
                     );
                   }}
                   className="w-full py-2.5 text-base"

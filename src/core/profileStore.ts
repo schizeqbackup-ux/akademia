@@ -10,7 +10,12 @@ import {
   TrackedModuleId,
   WordAttemptRecord,
 } from './types';
-import { CAT_BADGE_BY_ID, CAT_BADGES, computeTargetTier, getCatBadgeProgress } from '../content/catBadges';
+import {
+  CAT_BADGE_BY_ID,
+  CAT_BADGES,
+  computeTargetTier,
+  getCatBadgeProgress,
+} from '../content/catBadges';
 import { PRINCESS_BY_ID } from '../content/princessCatalog';
 
 const PROFILE_KEY = 'kocia_akademia_profile_v1';
@@ -46,7 +51,11 @@ export function createEmptyStats(): PlayerStats {
       'word-scramble': { visits: 0, activeSeconds: 0 },
       crossword: { visits: 0, activeSeconds: 0 },
       math: { visits: 0, activeSeconds: 0 },
-      rebus: { visits: 0, activeSeconds: 0 },
+      dictionary: { visits: 0, activeSeconds: 0 },
+      coloring: { visits: 0, activeSeconds: 0 },
+      dressup: { visits: 0, activeSeconds: 0 },
+      dollhouse: { visits: 0, activeSeconds: 0 },
+      pet: { visits: 0, activeSeconds: 0 },
       'princess-shop': { visits: 0, activeSeconds: 0 },
       'cat-badges': { visits: 0, activeSeconds: 0 },
       'child-profile': { visits: 0, activeSeconds: 0 },
@@ -64,12 +73,12 @@ export function createEmptyStats(): PlayerStats {
 export function createDefaultProfile(): PlayerProfile {
   const now = Date.now();
   return {
-    version: 6,
+    version: 7,
     parentPin: '1234',
     childName: '',
     locale: 'pl',
     ignoreDiacritics: true,
-    maxWordLevel: 1,
+    unlockAllWordLevels: false,
     mathLevel: 1,
     crosswordKeyboard: 'easy',
     xp: 0,
@@ -77,16 +86,42 @@ export function createDefaultProfile(): PlayerProfile {
     stars: 15,
     activeSkinId: 'royal-pink',
     activeAvatarId: 'cat-badge-words',
+    masteredWords: { pl: [], en: [], nl: [] },
     catBadgeTiers: {},
     princessCardTiers: {},
+    unlockedShopItems: [],
+    coloringCompletedIds: [],
+    petRewardClaimedAt: 0,
     boostersOpened: 0,
     completedPackIds: [],
     crosswordsCompleted: 0,
     mathRoundsCompleted: 0,
-    rebusRoundsCompleted: 0,
     perfectRoundsCompleted: 0,
-    equippedOutfit: {},
-    dollhouseRooms: {},
+    equippedOutfit: {
+      fur: 'fur-pink',
+      head: 'head-crown',
+      outfit: 'outfit-pink-dress',
+      accessory: 'acc-none',
+      scene: 'scene-palace',
+    },
+    dollhouseRooms: {
+      living_wall: 'wall-pink',
+      living_main: 'furn-sofa-pink',
+      living_light: 'light-star',
+      living_decor: 'decor-cat-tree',
+      bedroom_wall: 'wall-lavender',
+      bedroom_main: 'furn-bed-royal',
+      bedroom_light: 'light-moon',
+      bedroom_decor: 'decor-plush',
+      kitchen_wall: 'wall-mint',
+      kitchen_main: 'furn-table-cake',
+      kitchen_light: 'light-heart',
+      kitchen_decor: 'decor-tea',
+      garden_wall: 'wall-sky',
+      garden_main: 'furn-fountain',
+      garden_light: 'light-lantern',
+      garden_decor: 'decor-flowers',
+    },
     pet: {
       name: 'Mruczka',
       speciesId: 'kitty-pink',
@@ -191,6 +226,11 @@ export function recordWordEvents(
 
   const byLocale = { ...profile.stats.byLocale };
   const wordStats = { ...profile.stats.wordStats };
+  const masteredWords: Record<Locale, string[]> = {
+    pl: [...(profile.masteredWords?.pl ?? [])],
+    en: [...(profile.masteredWords?.en ?? [])],
+    nl: [...(profile.masteredWords?.nl ?? [])],
+  };
 
   for (const ev of events) {
     const loc = byLocale[ev.locale] ?? emptyLocaleStats();
@@ -219,10 +259,15 @@ export function recordWordEvents(
       mistakes: prevWord.mistakes + ev.mistakes,
       skips: prevWord.skips + (ev.skipped ? 1 : 0),
     };
+
+    if (ev.solved && !ev.skipped && !masteredWords[ev.locale].includes(ev.wordId)) {
+      masteredWords[ev.locale].push(ev.wordId);
+    }
   }
 
   return {
     ...profile,
+    masteredWords,
     stats: {
       ...profile.stats,
       byLocale,
@@ -296,6 +341,18 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     },
   };
 
+  // Backfill masteredWords from stats.wordStats when migrating from v1-v6
+  const masteredWords: Record<Locale, string[]> = {
+    pl: Array.isArray(raw.masteredWords?.pl) ? [...raw.masteredWords!.pl] : [],
+    en: Array.isArray(raw.masteredWords?.en) ? [...raw.masteredWords!.en] : [],
+    nl: Array.isArray(raw.masteredWords?.nl) ? [...raw.masteredWords!.nl] : [],
+  };
+  for (const ws of Object.values(mergedStats.wordStats)) {
+    if (ws.solved > 0 && !masteredWords[ws.locale].includes(ws.wordId)) {
+      masteredWords[ws.locale].push(ws.wordId);
+    }
+  }
+
   const validAvatar =
     raw.activeAvatarId &&
     (raw.activeAvatarId in CAT_BADGE_BY_ID || raw.activeAvatarId in PRINCESS_BY_ID)
@@ -314,31 +371,34 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
   const migrated: PlayerProfile = {
     ...base,
     ...raw,
-    version: 6,
+    version: 7,
     parentPin: raw.parentPin && raw.parentPin.length === 4 ? raw.parentPin : '1234',
     childName: typeof raw.childName === 'string' ? raw.childName : '',
-    maxWordLevel: raw.maxWordLevel === 2 ? 2 : 1,
+    unlockAllWordLevels: Boolean(raw.unlockAllWordLevels),
     mathLevel: raw.mathLevel === 2 ? 2 : 1,
     crosswordKeyboard: raw.crosswordKeyboard === 'full' ? 'full' : 'easy',
     activeAvatarId: validAvatar,
+    masteredWords,
     catBadgeTiers,
     princessCardTiers,
+    unlockedShopItems: Array.isArray(raw.unlockedShopItems) ? raw.unlockedShopItems : [],
+    coloringCompletedIds: Array.isArray(raw.coloringCompletedIds) ? raw.coloringCompletedIds : [],
+    petRewardClaimedAt: typeof raw.petRewardClaimedAt === 'number' ? raw.petRewardClaimedAt : 0,
     boostersOpened: typeof raw.boostersOpened === 'number' ? raw.boostersOpened : 0,
     crosswordsCompleted: typeof raw.crosswordsCompleted === 'number' ? raw.crosswordsCompleted : 0,
     mathRoundsCompleted: typeof raw.mathRoundsCompleted === 'number' ? raw.mathRoundsCompleted : 0,
-    rebusRoundsCompleted: typeof raw.rebusRoundsCompleted === 'number' ? raw.rebusRoundsCompleted : 0,
     perfectRoundsCompleted: typeof raw.perfectRoundsCompleted === 'number' ? raw.perfectRoundsCompleted : 0,
+    equippedOutfit: { ...base.equippedOutfit, ...(raw.equippedOutfit ?? {}) },
+    dollhouseRooms: { ...base.dollhouseRooms, ...(raw.dollhouseRooms ?? {}) },
+    pet: { ...base.pet, ...(raw.pet ?? {}) },
     stats: mergedStats,
   };
 
-  // Sync earned Cat Badges retroactively from existing stats when upgrading from v1–v5
-  if ((raw.version ?? 0) < 6) {
-    for (const badge of CAT_BADGES) {
-      const progress = getCatBadgeProgress(badge.id, migrated);
-      const targetTier = computeTargetTier(progress, badge.thresholds);
-      if (targetTier > (migrated.catBadgeTiers[badge.id] ?? 0)) {
-        migrated.catBadgeTiers[badge.id] = targetTier as CardTier;
-      }
+  for (const badge of CAT_BADGES) {
+    const progress = getCatBadgeProgress(badge.id, migrated);
+    const targetTier = computeTargetTier(progress, badge.thresholds);
+    if (targetTier > (migrated.catBadgeTiers[badge.id] ?? 0)) {
+      migrated.catBadgeTiers[badge.id] = targetTier as CardTier;
     }
   }
 

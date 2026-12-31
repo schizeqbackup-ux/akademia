@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface Props {
-  game: 'words' | 'crossword' | 'math' | 'rebus';
+  game: 'words' | 'crossword' | 'math' | 'dictionary';
   className?: string;
 }
 
@@ -80,21 +80,25 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
     );
   }
 
-  // Rebus
+  // Dictionary (Picture Book + Speaker)
   return (
     <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
       <circle cx="60" cy="60" r="44" fill="#8B5CF6" fillOpacity="0.2" />
-      {/* Sun icon */}
-      <circle cx="32" cy="52" r="15" fill="#FACC15" />
-      <path d="M32 29 V33 M32 71 V75 M9 52 H13 M51 52 H55 M16 36 L19 39 M45 65 L48 68 M48 36 L45 39 M19 65 L16 68" stroke="#FACC15" strokeWidth="3" strokeLinecap="round" />
-      {/* Plus */}
-      <path d="M58 52 H68 M63 47 V57" stroke="#FF5CA8" strokeWidth="4" strokeLinecap="round" />
-      {/* Syllable pill */}
-      <rect x="74" y="36" width="34" height="32" rx="10" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2" />
-      <text x="91" y="58" textAnchor="middle" fill="#FFFFFF" fontSize="16" fontWeight="800" fontFamily="Fredoka, sans-serif">EK</text>
-      {/* Sparkle badge */}
-      <rect x="34" y="80" width="52" height="22" rx="11" fill="#34D399" />
-      <text x="60" y="96" textAnchor="middle" fill="#130D1E" fontSize="14" fontWeight="800" fontFamily="Fredoka, sans-serif">= ? ✨</text>
+      {/* Open Book */}
+      <path d="M18 36 Q38 30 58 38 V92 Q38 84 18 90 Z" fill="#FDF2F8" stroke="#8B5CF6" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M102 36 Q82 30 62 38 V92 Q82 84 102 90 Z" fill="#F5F3FF" stroke="#8B5CF6" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M60 38 V92" stroke="#6D28D9" strokeWidth="3" />
+      {/* Cute apple picture on left page */}
+      <circle cx="38" cy="60" r="11" fill="#FF5CA8" />
+      <path d="M38 49 Q41 44 45 46" stroke="#22C55E" strokeWidth="2.8" strokeLinecap="round" />
+      {/* Clean text lines on right page */}
+      <rect x="70" y="50" width="22" height="5" rx="2.5" fill="#8B5CF6" />
+      <rect x="70" y="61" width="18" height="4.5" rx="2.2" fill="#C084FC" />
+      <rect x="70" y="71" width="20" height="4.5" rx="2.2" fill="#C084FC" />
+      {/* Sound wave badge */}
+      <circle cx="92" cy="30" r="13" fill="#FACC15" stroke="#FFFFFF" strokeWidth="2" />
+      <path d="M87 28 H90 L94 24 V36 L90 32 H87 Z" fill="#130D1E" />
+      <path d="M97 27 Q100 30 97 33" stroke="#130D1E" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 };

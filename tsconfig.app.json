@@ -25,6 +25,8 @@
   ],
   "exclude": [
     "src/content/catsCatalog.ts",
+    "src/content/rebusPacks.ts",
+    "src/engines/rebus/RebusEngine.tsx",
     "src/meta/card-album/CardAlbum.tsx",
     "src/shared/components/ParentModal.tsx"
   ]

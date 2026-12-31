@@ -3,6 +3,7 @@ import { Settings, Star, Volume2, VolumeX } from 'lucide-react';
 import { Locale, PlayerProfile } from '../../core/types';
 import { xpNeededForNextLevel } from '../../core/profileStore';
 import { AvatarArt } from './AvatarArt';
+import { RainbowXpBar } from './RainbowXpBar';
 import { FlagIcon } from './FlagIcon';
 import { UI_TEXT } from '../../core/i18n';
 import { isAudioMuted, setAudioMuted, sfx } from '../utils/audio';
@@ -53,16 +54,11 @@ export const TopBar: React.FC<TopBarProps> = ({
             {profile.level}
           </span>
         </div>
-        <div className="flex flex-col min-w-[58px] md:min-w-[96px] text-left">
-          <span className="text-[11px] md:text-xs text-purple-100 font-bold truncate max-w-[66px] md:max-w-[120px] leading-tight">
+        <div className="flex flex-col items-start min-w-[72px] md:min-w-[96px] text-left">
+          <span className="text-[11px] md:text-xs text-purple-100 font-bold truncate max-w-[78px] md:max-w-[120px] leading-none">
             {profile.childName || `${t.levelShort} ${profile.level}`}
           </span>
-          <div className="w-full h-1.5 md:h-2 bg-plum-950 rounded-full overflow-hidden mt-1">
-            <div
-              className="h-full bg-gradient-to-r from-candy-pink to-candy-purple rounded-full transition-all duration-500"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
+          <RainbowXpBar pct={pct} variant="compact" className="-mt-0.5" />
         </div>
       </button>
 

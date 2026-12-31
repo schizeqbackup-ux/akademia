@@ -48,10 +48,10 @@ export const RainbowXpBar: React.FC<RainbowXpBarProps> = ({
             <g key={b.color}>
               <path
                 d={d}
-                stroke="#4C2E70"
+                stroke="#7C4DB8"
                 strokeWidth={b.w}
                 strokeLinecap="round"
-                opacity={0.55}
+                opacity={0.72}
               />
               <path
                 d={d}
@@ -97,10 +97,10 @@ export const RainbowXpBar: React.FC<RainbowXpBarProps> = ({
           <g key={b.color}>
             <path
               d={d}
-              stroke="#4C2E70"
+              stroke="#7C4DB8"
               strokeWidth={b.w}
               strokeLinecap="round"
-              opacity={0.55}
+              opacity={0.72}
             />
             <path
               d={d}

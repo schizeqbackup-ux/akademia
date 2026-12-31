@@ -35,6 +35,7 @@
     "src/meta/cat-badges/CatBadgesScreen.tsx",
     "src/meta/princess-shop/PrincessShopScreen.tsx",
     "src/meta/princess-shop/BoosterUnboxModal.tsx",
-    "src/shared/components/ParentModal.tsx"
+    "src/shared/components/ParentModal.tsx",
+    "src/engines/pet/KittyPetScreen.tsx"
   ]
 }

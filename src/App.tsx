@@ -22,7 +22,6 @@ import {
   EquippedOutfit,
   FashionSeriesId,
   Locale,
-  PetState,
   PlayerProfile,
   TrackedModuleId,
   WordDifficulty,
@@ -60,7 +59,6 @@ import { MathEngine } from './engines/math/MathEngine';
 import { DictionaryScreen } from './engines/dictionary/DictionaryScreen';
 import { ColoringEngine } from './engines/coloring/ColoringEngine';
 import { DressUpStudio } from './engines/dressup/DressUpStudio';
-import { KittyPetScreen } from './engines/pet/KittyPetScreen';
 import { CatAlbumScreen } from './meta/cat-album/CatAlbumScreen';
 import { FashionShopScreen } from './meta/fashion-shop/FashionShopScreen';
 import { ChildProfile } from './meta/child-profile/ChildProfile';
@@ -77,7 +75,6 @@ type Screen =
   | 'dictionary'
   | 'coloring'
   | 'dressup'
-  | 'pet'
   | 'cat-album'
   | 'fashion-shop'
   | 'child-profile'
@@ -90,7 +87,6 @@ function screenToModule(screen: Screen): TrackedModuleId | null {
   if (screen === 'dictionary') return 'dictionary';
   if (screen === 'coloring') return 'coloring';
   if (screen === 'dressup') return 'dressup';
-  if (screen === 'pet') return 'pet';
   if (screen === 'cat-album') return 'cat-album';
   if (screen === 'fashion-shop') return 'fashion-shop';
   if (screen === 'child-profile') return 'child-profile';
@@ -349,16 +345,13 @@ export default function App() {
     }, 2200);
   };
 
-  const handleUpdatePet = (nextPet: PetState, claimBonus: boolean) => {
-    let updated: PlayerProfile = {
+  const handleUnlockSingleItem = (itemId: string, cost: number) => {
+    if (profile.stars < cost) return;
+    updateProfile({
       ...profile,
-      pet: nextPet,
-      petRewardClaimedAt: claimBonus ? Date.now() : profile.petRewardClaimedAt,
-    };
-    if (claimBonus) {
-      updated = applyRewards(updated, 15, 4);
-    }
-    updateProfile(updated);
+      stars: profile.stars - cost,
+      unlockedFashionIds: Array.from(new Set([...(profile.unlockedFashionIds ?? []), itemId])),
+    });
   };
 
   const creativeModules: {
@@ -370,7 +363,6 @@ export default function App() {
   }[] = [
     { id: 'coloring', label: t.soonColoring, icon: Palette, border: 'border-candy-pink/55', iconColor: 'text-candy-pink' },
     { id: 'dressup', label: t.soonDressup, icon: Shirt, border: 'border-candy-gold/55', iconColor: 'text-candy-gold' },
-    { id: 'pet', label: t.soonPet, icon: Cat, border: 'border-candy-purple/60', iconColor: 'text-purple-300' },
   ];
 
   return (
@@ -388,7 +380,7 @@ export default function App() {
       <main className="flex-1 overflow-hidden relative">
         {/* HOME MENU: 4 Learning Tiles + 3 Creative Tiles */}
         {screen === 'home' && (
-          <div className="h-full w-full max-w-md md:max-w-5xl mx-auto px-4 md:px-6 pb-4 md:pb-6 pt-1 flex flex-col justify-between overflow-y-auto no-scrollbar">
+          <div className="h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 md:pb-5 pt-2 flex flex-col justify-center gap-3.5 overflow-y-auto no-scrollbar">
             {/* Compact Hero: Cat Album + Fashion Boosters + Icon Save + Avatar */}
             <div className="relative bg-gradient-to-br from-plum-800 via-plum-900 to-plum-950 border-2 border-candy-pink/45 rounded-[2rem] px-4 py-3 flex items-center justify-between gap-3 shadow-xl shrink-0">
               <div className="min-w-0">
@@ -516,7 +508,7 @@ export default function App() {
             </div>
 
             {/* 3 Equal Creative Modules (Coloring, DressUp 2.0, Kitty Pet) */}
-            <div className="grid grid-cols-3 gap-2.5 md:gap-4 shrink-0">
+            <div className="grid grid-cols-2 gap-3 md:gap-4 shrink-0">
               {creativeModules.map((mod) => {
                 const Icon = mod.icon;
                 return (
@@ -717,16 +709,7 @@ export default function App() {
           />
         )}
 
-        {screen === 'pet' && (
-          <KittyPetScreen
-            profile={profile}
-            onUpdatePet={handleUpdatePet}
-            onExit={() => {
-              sfx.back();
-              navigateTo('home');
-            }}
-          />
-        )}
+
 
         {screen === 'cat-album' && (
           <CatAlbumScreen
@@ -747,6 +730,8 @@ export default function App() {
           <FashionShopScreen
             profile={profile}
             onBuyFashionBooster={handleBuyFashionBooster}
+            onUnlockSingleItem={handleUnlockSingleItem}
+            onChangeOutfit={handleChangeOutfit}
             onGoDressUp={() => navigateTo('dressup')}
             onBack={() => {
               sfx.back();

@@ -17,10 +17,8 @@ import {
 } from '../../core/types';
 import {
   CAT_CARDS,
-  CAT_SERIES,
   CAT_SERIES_BY_ID,
-  getCatSeriesCards,
-  isCatSeriesMaxed,
+  rollCatBooster,
 } from '../../content/catAlbum';
 import { NeocatArt } from '../../content/NeocatArt';
 import {
@@ -52,9 +50,9 @@ export const CatAlbumScreen: React.FC<Props> = ({
   const t = UI_TEXT[locale];
   const tiers = profile.catCardTiers ?? {};
 
-  const [activeSeries, setActiveSeries] = useState<CatSeriesId>('royal');
   const [selectedCard, setSelectedCard] = useState<CatCardDef | null>(null);
   const [unboxResult, setUnboxResult] = useState<CatBoosterRollResult | null>(null);
+  const [petTapKey, setPetTapKey] = useState(0);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -68,18 +66,27 @@ export const CatAlbumScreen: React.FC<Props> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedCard, unboxResult, onBack]);
 
-  const seriesMeta = CAT_SERIES_BY_ID[activeSeries];
-  const cards = getCatSeriesCards(activeSeries);
-  const seriesMaxed = isCatSeriesMaxed(activeSeries, tiers);
   const ownedTotal = Object.keys(tiers).length;
   const boosters = profile.catBoosters ?? 0;
+  const allMaxed = CAT_CARDS.every((c) => (tiers[c.id] ?? 0) >= 4);
+
+  const pickSeriesWithSpace = (): CatSeriesId => {
+    const seriesOrder: CatSeriesId[] = ['royal', 'sweet', 'magic', 'cozy'];
+    for (const s of seriesOrder) {
+      if (rollCatBooster(s, tiers) !== null) return s;
+    }
+    return 'royal';
+  };
+
+  const activeSeriesForModal = unboxResult?.card.series ?? pickSeriesWithSpace();
+  const seriesMeta = CAT_SERIES_BY_ID[activeSeriesForModal];
 
   const handleOpenBooster = () => {
-    if (boosters <= 0 || seriesMaxed) {
+    if (boosters <= 0 || allMaxed) {
       sfx.error();
       return;
     }
-    const res = onOpenCatBooster(activeSeries);
+    const res = onOpenCatBooster(pickSeriesWithSpace());
     if (res) {
       sfx.pop();
       setUnboxResult(res);
@@ -89,7 +96,7 @@ export const CatAlbumScreen: React.FC<Props> = ({
   return (
     <div className="flex flex-col h-full w-full max-w-md md:max-w-5xl mx-auto px-4 md:px-6 pb-4 pt-1 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between mb-2.5 shrink-0">
+      <div className="flex items-center justify-between mb-3 shrink-0">
         <GameButton variant="dark" onClick={onBack} className="px-3 py-2">
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
@@ -109,41 +116,16 @@ export const CatAlbumScreen: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* 4 Series Tabs */}
-      <div className="grid grid-cols-4 gap-1.5 mb-2.5 shrink-0">
-        {CAT_SERIES.map((s) => {
-          const active = activeSeries === s.id;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => {
-                sfx.pop();
-                setActiveSeries(s.id);
-              }}
-              className={`py-2 px-1 rounded-2xl text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-1 border-2 transition-all ${
-                active
-                  ? `bg-gradient-to-r ${s.packGradient} text-white border-white/70 shadow`
-                  : 'bg-plum-900/90 text-purple-200 border-white/10'
-              }`}
-            >
-              <span className="text-base">{s.emoji}</span>
-              <span className="truncate">{s.title[locale]}</span>
-            </button>
-          );
-        })}
-      </div>
-
       {/* Open Cat Booster CTA */}
       <div className="mb-3 shrink-0">
         <GameButton
-          variant={boosters > 0 && !seriesMaxed ? 'gold' : 'dark'}
-          disabled={boosters <= 0 || seriesMaxed}
+          variant={boosters > 0 && !allMaxed ? 'gold' : 'dark'}
+          disabled={boosters <= 0 || allMaxed}
           onClick={handleOpenBooster}
           className="w-full py-3 text-base"
         >
           <Gift className="w-5 h-5" />
-          {seriesMaxed
+          {allMaxed
             ? t.seriesAllRainbow
             : boosters > 0
             ? `${t.buyBoosterBtn} (🎁 ${boosters})`
@@ -151,9 +133,9 @@ export const CatAlbumScreen: React.FC<Props> = ({
         </GameButton>
       </div>
 
-      {/* 8 Cats Grid */}
+      {/* Continuous 32-Cat Grid (no artificial category tabs!) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
-        {cards.map((card) => {
+        {CAT_CARDS.map((card) => {
           const tier = tiers[card.id];
           const owned = Boolean(tier);
 
@@ -200,7 +182,7 @@ export const CatAlbumScreen: React.FC<Props> = ({
         })}
       </div>
 
-      {/* Inspect Cat Card Modal */}
+      {/* Animated Inspect Cat Card Modal */}
       <AnimatePresence>
         {selectedCard && tiers[selectedCard.id] && (
           <motion.div
@@ -211,9 +193,10 @@ export const CatAlbumScreen: React.FC<Props> = ({
             className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-5"
           >
             <motion.div
-              initial={{ scale: 0.85 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.85 }}
+              initial={{ scale: 0.82, y: 24 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.85, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 280, damping: 20 }}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-xs relative"
             >
@@ -227,11 +210,25 @@ export const CatAlbumScreen: React.FC<Props> = ({
 
               <CardFrame tier={tiers[selectedCard.id]} locale={locale} className="w-full">
                 <div className="relative z-10 p-6 flex flex-col items-center text-center">
-                  <NeocatArt
-                    visual={selectedCard.visual}
-                    isGoldRing={tiers[selectedCard.id] >= 3}
-                    className="w-32 h-32"
-                  />
+                  <motion.button
+                    type="button"
+                    key={petTapKey}
+                    onClick={() => {
+                      sfx.success();
+                      setPetTapKey((k) => k + 1);
+                    }}
+                    animate={{ y: [0, -6, 0], scale: [1, 1.06, 1] }}
+                    transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                    className="relative cursor-pointer focus:outline-none"
+                  >
+                    <NeocatArt
+                      visual={selectedCard.visual}
+                      isGoldRing={tiers[selectedCard.id] >= 3}
+                      className="w-32 h-32"
+                    />
+                    <Sparkles className="w-5 h-5 text-candy-gold absolute -top-1 -right-2 animate-pulse" />
+                  </motion.button>
+
                   <h2 className="text-2xl font-bold text-white mt-3">
                     {selectedCard.name[locale]}
                   </h2>
@@ -244,8 +241,9 @@ export const CatAlbumScreen: React.FC<Props> = ({
                       variant="pink"
                       onClick={() => {
                         sfx.pop();
+                        const id = selectedCard.id;
                         setSelectedCard(null);
-                        onDressCat(selectedCard.id);
+                        onDressCat(id);
                       }}
                       className="w-full py-2.5 text-sm"
                     >
@@ -285,7 +283,7 @@ export const CatAlbumScreen: React.FC<Props> = ({
             }}
             catResult={unboxResult}
             locale={locale}
-            canOpenAnother={(profile.catBoosters ?? 0) > 0 && !isCatSeriesMaxed(activeSeries, profile.catCardTiers ?? {})}
+            canOpenAnother={(profile.catBoosters ?? 0) > 0 && !allMaxed}
             onOpenAnother={handleOpenBooster}
             onClose={() => setUnboxResult(null)}
           />

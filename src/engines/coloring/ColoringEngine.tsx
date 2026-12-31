@@ -123,7 +123,7 @@ const ColorWheel: React.FC<{
 
   return (
     <div
-      className="relative w-44 h-44 md:w-52 md:h-52 mx-auto select-none touch-none cursor-crosshair"
+      className="relative w-32 h-32 sm:w-40 sm:h-40 md:w-52 md:h-52 mx-auto select-none touch-none cursor-crosshair"
       onPointerDown={(e) => {
         draggingRef.current = true;
         (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
@@ -305,7 +305,7 @@ export const ColoringEngine: React.FC<Props> = ({
       <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-center min-h-0">
         {/* Big Coloring Canvas */}
         <div className="md:col-span-7 flex-1 flex items-center justify-center min-h-0 my-1">
-          <div className="bg-white rounded-[2rem] p-3 md:p-4 shadow-2xl border-4 border-candy-purple/50 w-full max-w-[350px] md:max-w-[500px] aspect-square flex items-center justify-center">
+          <div className="bg-white rounded-[2rem] p-3 md:p-4 shadow-2xl border-4 border-candy-purple/50 h-full max-h-[34vh] md:max-h-[500px] aspect-square max-w-full flex items-center justify-center">
             <svg viewBox="0 0 240 240" className="w-full h-full cursor-pointer select-none" xmlns="http://www.w3.org/2000/svg">
               <rect x="4" y="4" width="232" height="232" rx="26" fill={getFill('bg')} stroke={stroke} strokeWidth="3" onClick={() => paintRegion('bg')} />
 

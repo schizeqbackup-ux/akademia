@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Check, Gift, Lock, Shirt, Star } from 'lucide-react';
+import { ArrowLeft, Check, Gift, Lock, Shirt, Sparkles, Star, X } from 'lucide-react';
 import {
   DressItemDef,
+  EquippedOutfit,
   FashionSeriesId,
   PlayerProfile,
 } from '../../core/types';
@@ -12,6 +13,7 @@ import {
   FASHION_SERIES,
   FASHION_SERIES_BY_ID,
   getFashionSeriesCounts,
+  isDressItemOwned,
 } from '../../content/fashionCatalog';
 import { UI_TEXT } from '../../core/i18n';
 import { GameButton } from '../../shared/components/GameButton';
@@ -21,45 +23,54 @@ import { sfx } from '../../shared/utils/audio';
 interface Props {
   profile: PlayerProfile;
   onBuyFashionBooster: (seriesId: FashionSeriesId) => DressItemDef | null;
+  onUnlockSingleItem: (itemId: string, cost: number) => void;
+  onChangeOutfit: (next: EquippedOutfit) => void;
   onGoDressUp: () => void;
   onBack: () => void;
 }
 
+const ITEM_PRICE = 15;
+
 export const FashionShopScreen: React.FC<Props> = ({
   profile,
   onBuyFashionBooster,
+  onUnlockSingleItem,
+  onChangeOutfit,
   onGoDressUp,
   onBack,
 }) => {
   const locale = profile.locale;
   const t = UI_TEXT[locale];
   const unlocked = profile.unlockedFashionIds ?? [];
+  const outfit = profile.equippedOutfit;
 
   const [activeSeries, setActiveSeries] = useState<FashionSeriesId>('royal');
   const [unboxItem, setUnboxItem] = useState<DressItemDef | null>(null);
+  const [previewItem, setPreviewItem] = useState<DressItemDef | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !unboxItem) {
         e.preventDefault();
-        onBack();
+        if (previewItem) setPreviewItem(null);
+        else onBack();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [unboxItem, onBack]);
+  }, [previewItem, unboxItem, onBack]);
 
   const seriesMeta = FASHION_SERIES_BY_ID[activeSeries];
   const counts = getFashionSeriesCounts(activeSeries, unlocked);
   const seriesComplete = counts.owned >= counts.total;
-  const canAfford = profile.stars >= FASHION_BOOSTER_COST;
+  const canAffordBooster = profile.stars >= FASHION_BOOSTER_COST;
 
   const seriesItems = DRESS_ITEMS.filter(
     (i) => i.series === activeSeries && !i.starter
   );
 
-  const handleBuy = () => {
-    if (!canAfford || seriesComplete) {
+  const handleBuyBooster = () => {
+    if (!canAffordBooster || seriesComplete) {
       sfx.error();
       return;
     }
@@ -68,6 +79,25 @@ export const FashionShopScreen: React.FC<Props> = ({
       sfx.pop();
       setUnboxItem(item);
     }
+  };
+
+  const handleEquipToggle = (item: DressItemDef) => {
+    const next: EquippedOutfit = { ...outfit };
+    if (item.slot === 'eyes' || item.slot === 'mouth' || item.slot === 'scene') {
+      next[item.slot] = item.id;
+    } else if (item.slot === 'dress') {
+      next.dress = next.dress === item.id ? '' : item.id;
+      if (next.dress) {
+        next.top = '';
+        next.bottom = '';
+      }
+    } else if (item.slot === 'top' || item.slot === 'bottom') {
+      next[item.slot] = next[item.slot] === item.id ? '' : item.id;
+      if (next[item.slot]) next.dress = '';
+    } else {
+      next[item.slot] = next[item.slot] === item.id ? '' : item.id;
+    }
+    onChangeOutfit(next);
   };
 
   return (
@@ -100,8 +130,8 @@ export const FashionShopScreen: React.FC<Props> = ({
         </GameButton>
       </div>
 
-      {/* 4 Series Tabs */}
-      <div className="grid grid-cols-4 gap-1.5 mb-2.5 shrink-0">
+      {/* 4 Series Tabs with generous breathing room */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2.5 shrink-0">
         {FASHION_SERIES.map((s) => {
           const active = activeSeries === s.id;
           return (
@@ -112,25 +142,25 @@ export const FashionShopScreen: React.FC<Props> = ({
                 sfx.pop();
                 setActiveSeries(s.id);
               }}
-              className={`py-2 px-1 rounded-2xl text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-1 border-2 transition-all ${
+              className={`py-2.5 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 border-2 transition-all ${
                 active
-                  ? `bg-gradient-to-r ${s.packGradient} text-white border-white/70 shadow`
+                  ? `bg-gradient-to-r ${s.packGradient} text-white border-white/75 shadow`
                   : 'bg-plum-900/90 text-purple-200 border-white/10'
               }`}
             >
-              <span className="text-base">{s.emoji}</span>
+              <span className="text-lg shrink-0">{s.emoji}</span>
               <span className="truncate">{s.title[locale]}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Buy Fashion Booster CTA (15⭐, 0 duplicates!) */}
+      {/* Buy Fashion Booster CTA */}
       <div className="mb-3 shrink-0">
         <GameButton
-          variant={canAfford && !seriesComplete ? 'gold' : 'dark'}
-          disabled={!canAfford || seriesComplete}
-          onClick={handleBuy}
+          variant={canAffordBooster && !seriesComplete ? 'gold' : 'dark'}
+          disabled={!canAffordBooster || seriesComplete}
+          onClick={handleBuyBooster}
           className="w-full py-3 text-base"
         >
           <Gift className="w-5 h-5" />
@@ -145,36 +175,130 @@ export const FashionShopScreen: React.FC<Props> = ({
         </GameButton>
       </div>
 
-      {/* Series Preview Grid */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
+      {/* Series Grid (tapping opens preview popup instead of instant buy!) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
         {seriesItems.map((item) => {
-          const owned = unlocked.includes(item.id);
+          const owned = isDressItemOwned(item.id, unlocked);
+          const equipped = outfit[item.slot] === item.id;
           return (
-            <div
+            <motion.button
               key={item.id}
-              className={`relative rounded-3xl p-3 flex flex-col items-center justify-center gap-1.5 border-2 ${
-                owned
-                  ? 'bg-plum-900/90 border-candy-mint/55 shadow'
-                  : 'bg-plum-950/60 border-white/10 opacity-55'
+              type="button"
+              whileTap={{ scale: 0.95 }}
+              onClick={() => {
+                sfx.pop();
+                setPreviewItem(item);
+              }}
+              className={`relative rounded-3xl p-3.5 flex flex-col items-center justify-center gap-1.5 border-2 transition-all ${
+                equipped
+                  ? 'bg-candy-purple/45 border-candy-mint shadow-lg'
+                  : owned
+                  ? 'bg-plum-900/90 border-candy-mint/45 shadow'
+                  : 'bg-plum-950/75 border-white/10 hover:border-candy-gold/50'
               }`}
             >
-              {owned ? (
-                <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center">
+              {equipped ? (
+                <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center">
                   <Check className="w-3 h-3 stroke-[3]" />
                 </div>
-              ) : (
-                <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/50 text-purple-300 flex items-center justify-center">
+              ) : !owned ? (
+                <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-black/55 text-candy-gold flex items-center justify-center">
                   <Lock className="w-3 h-3" />
                 </div>
-              )}
-              <span className="text-4xl">{owned ? item.emoji : '🎁'}</span>
+              ) : null}
+
+              <span className="text-4xl">{item.emoji}</span>
               <span className="text-xs font-bold text-white truncate w-full text-center">
-                {owned ? item.label[locale] : '???'}
+                {item.label[locale]}
               </span>
-            </div>
+              {!owned && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-candy-gold bg-plum-950/90 px-2 py-0.5 rounded-full">
+                  {ITEM_PRICE} <Star className="w-3 h-3 fill-current" />
+                </span>
+              )}
+            </motion.button>
           );
         })}
       </div>
+
+      {/* Item Preview Popup (Buy or Equip/Unequip) */}
+      <AnimatePresence>
+        {previewItem && (() => {
+          const owned = isDressItemOwned(previewItem.id, unlocked);
+          const equipped = outfit[previewItem.slot] === previewItem.id;
+          const canBuy = profile.stars >= ITEM_PRICE;
+
+          return (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setPreviewItem(null)}
+              className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-5"
+            >
+              <motion.div
+                initial={{ scale: 0.85, y: 20 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.85, opacity: 0 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-xs bg-gradient-to-b from-plum-800 to-plum-950 border-4 border-candy-gold/70 rounded-[2rem] p-6 text-center shadow-2xl relative"
+              >
+                <button
+                  type="button"
+                  onClick={() => setPreviewItem(null)}
+                  className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-plum-900 border border-white/20 text-white flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                <motion.div
+                  animate={{ scale: [1, 1.08, 1] }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                  className="w-28 h-28 mx-auto rounded-3xl bg-plum-950/85 border-2 border-candy-pink/60 flex items-center justify-center text-6xl shadow-inner"
+                >
+                  {previewItem.emoji}
+                </motion.div>
+
+                <h2 className="text-2xl font-bold text-white mt-4">
+                  {previewItem.label[locale]}
+                </h2>
+
+                <div className="mt-5 space-y-2">
+                  {owned ? (
+                    <GameButton
+                      variant={equipped ? 'dark' : 'mint'}
+                      onClick={() => {
+                        sfx.success();
+                        handleEquipToggle(previewItem);
+                        setPreviewItem(null);
+                      }}
+                      className="w-full py-3 text-base"
+                    >
+                      <Sparkles className="w-5 h-5" />
+                      {equipped ? '✕' : '✓'}
+                    </GameButton>
+                  ) : (
+                    <GameButton
+                      variant={canBuy ? 'gold' : 'dark'}
+                      disabled={!canBuy}
+                      onClick={() => {
+                        sfx.fanfare();
+                        onUnlockSingleItem(previewItem.id, ITEM_PRICE);
+                        handleEquipToggle(previewItem);
+                        setPreviewItem(null);
+                      }}
+                      className="w-full py-3 text-base"
+                    >
+                      <Star className="w-5 h-5 fill-current" />
+                      {ITEM_PRICE}
+                    </GameButton>
+                  )}
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
 
       {/* Fashion Booster Unboxing Modal */}
       <AnimatePresence>
@@ -193,7 +317,7 @@ export const FashionShopScreen: React.FC<Props> = ({
                 getFashionSeriesCounts(activeSeries, profile.unlockedFashionIds ?? []).total
             }
             anotherCostLabel={String(FASHION_BOOSTER_COST)}
-            onOpenAnother={handleBuy}
+            onOpenAnother={handleBuyBooster}
             onClose={() => setUnboxItem(null)}
           />
         )}

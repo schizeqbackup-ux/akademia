@@ -44,51 +44,131 @@ export const FASHION_SERIES_BY_ID: Record<FashionSeriesId, FashionSeriesMeta> = 
 ) as Record<FashionSeriesId, FashionSeriesMeta>;
 
 
-// Expanded color & style variants for v0.8.2 (multiplies shop & wardrobe variety)
-const EXTRA_VARIANTS: DressItemDef[] = [
-  ...(['pink', 'gold', 'sky', 'mint', 'violet', 'coral'] as const).map((tone, idx) => ({
-    id: `crown_var_${tone}`,
-    slot: 'head' as const,
-    series: 'royal' as FashionSeriesId,
-    emoji: idx % 2 === 0 ? '👑' : '💎',
-    label: { pl: `Korona ${tone}`, en: `${tone} Crown`, nl: `${tone} Kroon` },
-    color: tone === 'gold' ? '#FACC15' : tone === 'pink' ? '#FF5CA8' : tone === 'sky' ? '#38BDF8' : tone === 'mint' ? '#34D399' : tone === 'violet' ? '#A855F7' : '#FB7185',
+// Expanded color & style variants for v0.8.3 (large wardrobe/shop pool)
+const EXTRA_VARIANTS_LIST: DressItemDef[] = [
+  // Head (16 items)
+  ...([
+    ['crown_gold', '👑', 'Korona Złota', 'Gold Crown', 'Gouden Kroon', '#FACC15', 'royal'],
+    ['crown_rose', '👑', 'Korona Różana', 'Rose Crown', 'Rozenkroon', '#FB7185', 'royal'],
+    ['crown_ice', '💎', 'Tiara Lodowa', 'Ice Tiara', 'IJstiara', '#38BDF8', 'royal'],
+    ['crown_violet', '👑', 'Korona Fioletowa', 'Violet Crown', 'Paarse Kroon', '#A855F7', 'royal'],
+    ['tiara_star', '✨', 'Diadem Gwiazd', 'Star Diadem', 'Sterrendiadeem', '#FDE047', 'magic'],
+    ['ears_cat_pink', '🐱', 'Uszka Różowe', 'Pink Cat Ears', 'Roze Kattenoren', '#FF5CA8', 'casual'],
+    ['ears_cat_mint', '🐾', 'Uszka Miętowe', 'Mint Cat Ears', 'Munt Kattenoren', '#34D399', 'casual'],
+    ['ears_bunny', '🐰', 'Uszka Króliczka', 'Bunny Ears', 'Konijnenoren', '#F9A8D4', 'casual'],
+    ['hat_wizard', '🧙', 'Kapelusz Maga', 'Wizard Hat', 'Tovenaarshoed', '#7C3AED', 'magic'],
+    ['hat_beret_red', '🎨', 'Beret Malarza', 'Artist Beret', 'Kunstenaarsbaret', '#EF4444', 'casual'],
+    ['hat_snow', '❄️', 'Czapka Śnieżna', 'Snow Beanie', 'Sneeuwmuts', '#BAE6FD', 'scenes'],
+    ['bow_neon', '🎀', 'Kokarda Neon', 'Neon Bow', 'Neonstrik', '#EC4899', 'magic'],
+    ['halo_sun', '🌞', 'Aureola Słońca', 'Sun Halo', 'Zonhalo', '#FBBF24', 'magic'],
+    ['band_berry', '🍓', 'Opaska Jagodowa', 'Berry Band', 'Bessenband', '#DB2777', 'casual'],
+    ['band_galaxy', '🪐', 'Opaska Galaktyka', 'Galaxy Band', 'Melkwegband', '#6366F1', 'magic'],
+    ['visor_cyber', '🕶️', 'Daszek Retro', 'Retro Visor', 'Retro Vizier', '#22D3EE', 'casual'],
+  ] as const).map(([id, emoji, pl, en, nl, color, series]) => ({
+    id, slot: 'head' as const, series: series as FashionSeriesId, emoji,
+    label: { pl, en, nl }, color,
   })),
-  ...(['rose', 'ice', 'berry', 'sun', 'aurora', 'midnight'] as const).map((tone, idx) => ({
-    id: `dress_var_${tone}`,
-    slot: 'dress' as const,
-    series: 'magic' as FashionSeriesId,
-    emoji: idx % 3 === 0 ? '👗' : idx % 3 === 1 ? '🧜‍♀️' : '🧚‍♀️',
-    label: { pl: `Kreacja ${tone}`, en: `${tone} Gown`, nl: `${tone} Jurk` },
-    color: tone === 'ice' ? '#7DD3FC' : tone === 'sun' ? '#FDE047' : tone === 'berry' ? '#E879F9' : '#F472B6',
+
+  // Dresses (14 items)
+  ...([
+    ['dress_ball_pink', '👗', 'Suknia Balowa Róż', 'Pink Ballgown', 'Roze Baljurk', '#F472B6', 'royal'],
+    ['dress_ball_gold', '💃', 'Suknia Złota', 'Gold Gown', 'Gouden Jurk', '#FACC15', 'royal'],
+    ['dress_ice_queen', '❄️', 'Suknia Szronu', 'Frost Gown', 'Vorstjurk', '#7DD3FC', 'scenes'],
+    ['dress_mermaid_aqua', '🧜‍♀️', 'Syrenka Turkus', 'Aqua Mermaid', 'Turquoise Zeemeermin', '#2DD4BF', 'magic'],
+    ['dress_mermaid_plum', '🧜', 'Syrenka Śliwka', 'Plum Mermaid', 'Pruimen Zeemeermin', '#C084FC', 'magic'],
+    ['dress_fairy_mint', '🧚‍♀️', 'Suknia Wróżki Mięta', 'Mint Fairy Dress', 'Muntfee Jurk', '#6EE7B7', 'magic'],
+    ['dress_starlight', '✨', 'Suknia Gwiezdna', 'Starlight Dress', 'Sterrenjurk', '#818CF8', 'magic'],
+    ['dress_polka', ' polka' in 'x' ? '🎀' : '🩺', 'Sukienka Grochy', 'Polka Dress', 'Stippenjurk', '#FB7185', 'casual'],
+    ['dress_autumn', '🍂', 'Suknia Jesienna', 'Autumn Dress', 'Herfstjurk', '#EA580C', 'scenes'],
+    ['dress_sakura', '🌸', 'Suknia Sakura', 'Sakura Dress', 'Sakurajurk', '#FDA4AF', 'scenes'],
+    ['dress_galaxy', '🌌', 'Suknia Kosmos', 'Cosmos Dress', 'Kosmosjurk', '#4F46E5', 'magic'],
+    ['dress_lemon', '🍋', 'Sukienka Cytryna', 'Lemon Dress', 'Citroenjurk', '#FEF08A', 'casual'],
+    ['dress_velvet_red', '🌹', 'Aksamitna Czerwień', 'Velvet Red Gown', 'Fluwelen Rode Jurk', '#E11D48', 'royal'],
+    ['dress_cloud', '☁️', 'Suknia Chmurka', 'Cloud Dress', 'Wolkjesjurk', '#E0F2FE', 'scenes'],
+  ] as const).map(([id, emoji, pl, en, nl, color, series]) => ({
+    id, slot: 'dress' as const, series: series as FashionSeriesId, emoji,
+    label: { pl, en, nl }, color,
   })),
-  ...(['cloud', 'star', 'neon', 'galaxy', 'sakura', 'frost'] as const).map((tone, idx) => ({
-    id: `wings_var_${tone}`,
-    slot: 'wings' as const,
-    series: 'casual' as FashionSeriesId,
-    emoji: idx % 2 === 0 ? '🪽' : '🦋',
-    label: { pl: `Skrzydła ${tone}`, en: `${tone} Wings`, nl: `${tone} Vleugels` },
-    color: tone === 'frost' ? '#93C5FD' : tone === 'galaxy' ? '#C084FC' : '#F9A8D4',
+
+  // Tops & Bottoms (12 items)
+  ...([
+    ['top_hoodie_mint', '🧥', 'Bluza Miętowa', 'Mint Hoodie', 'Munt Hoodie', '#34D399', 'casual'],
+    ['top_sweater_cream', '🧶', 'Sweter Kremowy', 'Cream Sweater', 'Crème Trui', '#FDE68A', 'casual'],
+    ['top_jacket_sky', '🦺', 'Kurtka Błękit', 'Sky Jacket', 'Lichtblauwe Jas', '#38BDF8', 'casual'],
+    ['top_vest_berry', '👚', 'Kamizelka Jagoda', 'Berry Vest', 'Bessenvest', '#C026D3', 'royal'],
+    ['top_tee_coral', '👕', 'Koszulka Koral', 'Coral Tee', 'Koraalshirt', '#FB7185', 'casual'],
+    ['top_cape_gold', '🦸', 'Peleryna Złota', 'Gold Cape', 'Gouden Cape', '#EAB308', 'royal'],
+    ['bot_skirt_plaid', '🩳', 'Spódniczka Kratka', 'Plaid Skirt', 'Ruitjesrok', '#F43F5E', 'casual'],
+    ['bot_jeans_sky', '👖', 'Spodnie Jeans', 'Sky Jeans', 'Blauwe Jeans', '#60A5FA', 'casual'],
+    ['bot_tutu_pink', '🩰', 'Tiul Różowy', 'Pink Tutu', 'Roze Tutu', '#F9A8D4', 'royal'],
+    ['bot_leggings_neon', '🧘', 'Leginsy Neon', 'Neon Leggings', 'Neon Legging', '#A3E635', 'magic'],
+    ['bot_shorts_mint', '🩳', 'Spodenki Mięta', 'Mint Shorts', 'Muntbroekje', '#5EEAD4', 'casual'],
+    ['bot_snow_pants', '⛷️', 'Spodnie Śnieżne', 'Snow Pants', 'Sneeuwbroek', '#CBD5E1', 'scenes'],
+  ] as const).map(([id, emoji, pl, en, nl, color, series]) => ({
+    id, slot: id.startsWith('top_') ? ('top' as const) : ('bottom' as const),
+    series: series as FashionSeriesId, emoji, label: { pl, en, nl }, color,
   })),
-  ...(['candy', 'mint', 'peach', 'sky', 'lilac', 'lemon'] as const).map((tone, idx) => ({
-    id: `shoes_var_${tone}`,
-    slot: 'shoes' as const,
-    series: 'royal' as FashionSeriesId,
-    emoji: idx % 2 === 0 ? '🥿' : '👟',
-    label: { pl: `Buciki ${tone}`, en: `${tone} Shoes`, nl: `${tone} Schoenen` },
-    color: tone === 'mint' ? '#6EE7B7' : tone === 'lemon' ? '#FEF08A' : '#FDA4AF',
+
+  // Wings (10 items)
+  ...([
+    ['wings_angel_snow', '🪽', 'Skrzydła Anioła', 'Angel Wings', 'Engelenvleugels', '#F8FAFC', 'magic'],
+    ['wings_butterfly_pink', '🦋', 'Motyl Róż', 'Pink Butterfly', 'Roze Vlinder', '#F472B6', 'magic'],
+    ['wings_butterfly_blue', '🦋', 'Motyl Błękit', 'Blue Butterfly', 'Blauwe Vlinder', '#38BDF8', 'magic'],
+    ['wings_dragon_gold', '🐉', 'Smocze Złoto', 'Gold Dragon', 'Gouden Draak', '#FACC15', 'royal'],
+    ['wings_fairy_mint', '🧚', 'Wróżka Mięta', 'Mint Fairy', 'Muntfee', '#34D399', 'magic'],
+    ['wings_nebula', '🌌', 'Mgławica', 'Nebula Wings', 'Nevelvleugels', '#A855F7', 'magic'],
+    ['wings_sunset', '🌅', 'Zachód Słońca', 'Sunset Wings', 'Zonsondergang', '#FB923C', 'scenes'],
+    ['wings_frost', '❄️', 'Szronowe', 'Frost Wings', 'Vorstvleugels', '#7DD3FC', 'scenes'],
+    ['wings_cherry', '🌸', 'Wiśniowe', 'Cherry Wings', 'Kersenvleugels', '#FB7185', 'casual'],
+    ['wings_prism', '🌈', 'Pryzmatyczne', 'Prism Wings', 'Prismavleugels', '#EC4899', 'magic'],
+  ] as const).map(([id, emoji, pl, en, nl, color, series]) => ({
+    id, slot: 'wings' as const, series: series as FashionSeriesId, emoji,
+    label: { pl, en, nl }, color,
   })),
-  ...(['rainbow', 'cotton', 'snow', 'sunset', 'berry', 'mint'] as const).map((tone, idx) => ({
-    id: `scene_var_${tone}`,
-    slot: 'scene' as const,
-    series: 'royal' as FashionSeriesId,
-    emoji: idx % 2 === 0 ? '🌈' : '🏔️',
-    label: { pl: `Scena ${tone}`, en: `${tone} Scene`, nl: `${tone} Scène` },
-    color: tone === 'snow' ? '#BAE6FD' : '#F5D0FE',
+
+  // Shoes (10 items)
+  ...([
+    ['shoes_ballet_pink', '🩰', 'Baletki Róż', 'Pink Ballet', 'Roze Balletschoenen', '#F9A8D4', 'royal'],
+    ['shoes_sneakers_red', '👟', 'Trampki Czerwień', 'Red Sneakers', 'Rode Sneakers', '#EF4444', 'casual'],
+    ['shoes_boots_snow', '🥾', 'Śniegowce', 'Snow Boots', 'Sneeuwlaarzen', '#93C5FD', 'scenes'],
+    ['shoes_slippers_cat', '🐾', 'Kapcie Łapki', 'Paw Slippers', 'Pootpantoffels', '#FDBA74', 'casual'],
+    ['shoes_heels_gold', '👠', 'Szpilki Złoto', 'Gold Heels', 'Gouden Hakken', '#FACC15', 'royal'],
+    ['shoes_roller_mint', '🛼', 'Wrotki Mięta', 'Mint Skates', 'Munt Rolschaatsen', '#34D399', 'casual'],
+    ['shoes_loafers_plum', '👞', 'Mokasyny Śliwka', 'Plum Loafers', 'Pruimen Loafers', '#A855F7', 'royal'],
+    ['shoes_sandals_sun', '🩴', 'Klapki Słońce', 'Sun Sandals', 'Zonsandalen', '#FDE047', 'scenes'],
+    ['shoes_boots_frost', '👢', 'Kozaki Lodowe', 'Frost Boots', 'IJspolarzen', '#38BDF8', 'scenes'],
+    ['shoes_glow_neon', '⚡', 'Neonowe Buty', 'Neon Shoes', 'Neonschoenen', '#22D3EE', 'magic'],
+  ] as const).map(([id, emoji, pl, en, nl, color, series]) => ({
+    id, slot: 'shoes' as const, series: series as FashionSeriesId, emoji,
+    label: { pl, en, nl }, color,
+  })),
+
+  // Eyewear & Hand Props & Scenes (14 items)
+  ...([
+    ['glasses_heart', '🕶️', 'Okulary Serca', 'Heart Glasses', 'Hartjesbril', '#FF5CA8', 'casual'],
+    ['glasses_star', '🤓', 'Okulary Gwiazdy', 'Star Glasses', 'Sterrenbril', '#FACC15', 'magic'],
+    ['glasses_round', '👓', 'Okrągłe Optyki', 'Round Glasses', 'Ronde Bril', '#94A3B8', 'casual'],
+    ['prop_wand_star', '🪄', 'Różdżka Gwiazd', 'Star Wand', 'Sterrenstaf', '#FDE047', 'magic'],
+    ['prop_icecream', '🍨', 'Lody Pucharek', 'Ice Cream', 'IJscoupe', '#F472B6', 'casual'],
+    ['prop_mic', '🎤', 'Mikrofon', 'Microphone', 'Microfoon', '#A855F7', 'casual'],
+    ['prop_bouquet', '💐', 'Bukiet Kwiatów', 'Flower Bouquet', 'Bloemenboeket', '#FB7185', 'royal'],
+    ['prop_cupcake', '🧁', 'Babeczka', 'Cupcake', 'Cupcake', '#F9A8D4', 'casual'],
+    ['scene_snow_peaks', '🏔️', 'Góry Śnieżne', 'Snow Peaks', 'Sneeuwbergen', '#7DD3FC', 'scenes'],
+    ['scene_rainbow_sky', '🌈', 'Tęczowe Niebo', 'Rainbow Sky', 'Regenbooglucht', '#F472B6', 'scenes'],
+    ['scene_castle_night', '🏰', 'Zamek Nocą', 'Night Castle', 'Nachtkasteel', '#6366F1', 'royal'],
+    ['scene_sakura_park', '🌸', 'Park Wiśni', 'Sakura Park', 'Sakurapark', '#FDA4AF', 'scenes'],
+    ['scene_candy_land', '🍭', 'Kraina Słodyczy', 'Candy Land', 'Snoepjesland', '#EC4899', 'magic'],
+    ['scene_aurora_camp', '🏕️', 'Zorza Polarna', 'Aurora Camp', 'Noorderlicht', '#2DD4BF', 'scenes'],
+  ] as const).map(([id, emoji, pl, en, nl, color, series]) => ({
+    id,
+    slot: id.startsWith('glasses_') ? ('glasses' as const) : id.startsWith('prop_') ? ('hand' as const) : ('scene' as const),
+    series: series as FashionSeriesId, emoji, label: { pl, en, nl }, color,
   })),
 ];
 
+const EXTRA_VARIANTS: DressItemDef[] = EXTRA_VARIANTS_LIST;
 export const generatedVariants_082 = EXTRA_VARIANTS.length;
+
 
 export const DRESS_ITEMS: DressItemDef[] = [
   ...(EXTRA_VARIANTS as DressItemDef[]),

@@ -367,7 +367,7 @@ export default function App() {
 
   return (
     <div className="app-shell h-full w-full bg-magic-radial flex flex-col overflow-hidden relative">
-      {screen !== 'parent' && (
+      {screen !== 'parent' && screen !== 'dressup' && (
         <TopBar
           profile={profile}
           onChangeLocale={(loc) => updateProfile({ ...profile, locale: loc })}

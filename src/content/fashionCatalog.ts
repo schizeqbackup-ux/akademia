@@ -78,7 +78,7 @@ const EXTRA_VARIANTS_LIST: DressItemDef[] = [
     ['dress_mermaid_plum', '🧜', 'Syrenka Śliwka', 'Plum Mermaid', 'Pruimen Zeemeermin', '#C084FC', 'magic'],
     ['dress_fairy_mint', '🧚‍♀️', 'Suknia Wróżki Mięta', 'Mint Fairy Dress', 'Muntfee Jurk', '#6EE7B7', 'magic'],
     ['dress_starlight', '✨', 'Suknia Gwiezdna', 'Starlight Dress', 'Sterrenjurk', '#818CF8', 'magic'],
-    ['dress_polka', ' polka' in 'x' ? '🎀' : '🩺', 'Sukienka Grochy', 'Polka Dress', 'Stippenjurk', '#FB7185', 'casual'],
+    ['dress_polka', '🎀', 'Sukienka Grochy', 'Polka Dress', 'Stippenjurk', '#FB7185', 'casual'],
     ['dress_autumn', '🍂', 'Suknia Jesienna', 'Autumn Dress', 'Herfstjurk', '#EA580C', 'scenes'],
     ['dress_sakura', '🌸', 'Suknia Sakura', 'Sakura Dress', 'Sakurajurk', '#FDA4AF', 'scenes'],
     ['dress_galaxy', '🌌', 'Suknia Kosmos', 'Cosmos Dress', 'Kosmosjurk', '#4F46E5', 'magic'],
@@ -161,7 +161,7 @@ const EXTRA_VARIANTS_LIST: DressItemDef[] = [
     ['scene_aurora_camp', '🏕️', 'Zorza Polarna', 'Aurora Camp', 'Noorderlicht', '#2DD4BF', 'scenes'],
   ] as const).map(([id, emoji, pl, en, nl, color, series]) => ({
     id,
-    slot: id.startsWith('glasses_') ? ('glasses' as const) : id.startsWith('prop_') ? ('hand' as const) : ('scene' as const),
+    slot: id.startsWith('glasses_') ? ('glasses' as const) : id.startsWith('prop_') ? ('handheld' as const) : ('scene' as const),
     series: series as FashionSeriesId, emoji, label: { pl, en, nl }, color,
   })),
 ];

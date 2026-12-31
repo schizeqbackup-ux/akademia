@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { EquippedOutfit } from '../../core/types';
 import { CAT_CARD_BY_ID } from '../../content/catAlbum';
+import { DRESS_ITEMS } from '../../content/fashionCatalog';
 
 interface Props {
   outfit: EquippedOutfit;
@@ -10,636 +11,105 @@ interface Props {
   animate?: boolean;
 }
 
-const SceneBackground: React.FC<{ sceneId: string }> = ({ sceneId }) => {
-  if (sceneId === 'scene-meadow') {
-    return (
-      <g>
-        <rect width="240" height="260" fill="#38BDF8" />
-        <circle cx="44" cy="44" r="22" fill="#FDE047" />
-        <g fill="#FFFFFF" opacity="0.9" className="kitty-float">
-          <circle cx="170" cy="42" r="14" />
-          <circle cx="186" cy="40" r="17" />
-          <circle cx="204" cy="44" r="13" />
-        </g>
-        <path d="M0 195 Q60 175 120 192 Q180 208 240 188 V260 H0 Z" fill="#4ADE80" />
-        <path d="M0 212 Q120 198 240 214 V260 H0 Z" fill="#22C55E" />
-        {/* Tiny meadow flowers */}
-        <circle cx="34" cy="224" r="5" fill="#FF5CA8" />
-        <circle cx="34" cy="224" r="2" fill="#FACC15" />
-        <circle cx="206" cy="222" r="5.5" fill="#F472B6" />
-        <circle cx="206" cy="222" r="2.2" fill="#FACC15" />
-        <circle cx="62" cy="238" r="4.5" fill="#FFFFFF" />
-        <circle cx="62" cy="238" r="2" fill="#FACC15" />
-      </g>
-    );
-  }
-  if (sceneId === 'scene-cosmos') {
-    return (
-      <g>
-        <defs>
-          <linearGradient id="cosBg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0F172A" />
-            <stop offset="60%" stopColor="#312E81" />
-            <stop offset="100%" stopColor="#4C1D95" />
-          </linearGradient>
-        </defs>
-        <rect width="240" height="260" fill="url(#cosBg)" />
-        {/* Ringed planet */}
-        <g transform="translate(192 50) rotate(-18)">
-          <ellipse cx="0" cy="0" rx="28" ry="8" fill="none" stroke="#F472B6" strokeWidth="3.5" />
-          <circle cx="0" cy="0" r="16" fill="#FACC15" />
-        </g>
-        {/* Crescent moon */}
-        <path d="M44 30 A16 16 0 1 0 58 52 A13 13 0 1 1 44 30 Z" fill="#FEF08A" />
-        {/* Stars */}
-        <circle cx="88" cy="30" r="2.5" fill="#FFF" />
-        <circle cx="140" cy="24" r="2" fill="#FDE047" />
-        <circle cx="30" cy="112" r="2.5" fill="#38BDF8" />
-        <circle cx="214" cy="128" r="2.5" fill="#F9A8D4" />
-        <ellipse cx="120" cy="246" rx="115" ry="24" fill="#1E1B4B" />
-      </g>
-    );
-  }
-  if (sceneId === 'scene-beach') {
-    return (
-      <g>
-        <rect width="240" height="165" fill="#7DD3FC" />
-        <circle cx="196" cy="44" r="20" fill="#FACC15" />
-        <rect y="160" width="240" height="44" fill="#0EA5E9" />
-        <path d="M0 198 Q120 184 240 198 V260 H0 Z" fill="#FDE68A" />
-        {/* Palm tree left */}
-        <path d="M22 210 Q32 145 42 96" stroke="#92400E" strokeWidth="9" strokeLinecap="round" fill="none" />
-        <path d="M42 96 Q14 82 4 102" stroke="#22C55E" strokeWidth="8" strokeLinecap="round" fill="none" />
-        <path d="M42 96 Q68 80 80 100" stroke="#22C55E" strokeWidth="8" strokeLinecap="round" fill="none" />
-        <path d="M42 96 Q38 66 58 64" stroke="#4ADE80" strokeWidth="7" strokeLinecap="round" fill="none" />
-      </g>
-    );
-  }
-  if (sceneId === 'scene-ice') {
-    return (
-      <g>
-        <defs>
-          <linearGradient id="iceBg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0C4A6E" />
-            <stop offset="55%" stopColor="#38BDF8" />
-            <stop offset="100%" stopColor="#E0F2FE" />
-          </linearGradient>
-        </defs>
-        <rect width="240" height="260" fill="url(#iceBg)" />
-        <path d="M0 200 L44 126 L88 200 Z" fill="#BAE6FD" opacity="0.7" />
-        <path d="M156 200 L204 118 L244 200 Z" fill="#BAE6FD" opacity="0.7" />
-        <path d="M0 204 Q120 190 240 204 V260 H0 Z" fill="#F0F9FF" />
-        <circle cx="42" cy="46" r="4" fill="#FFF" opacity="0.85" />
-        <circle cx="192" cy="64" r="5" fill="#FFF" opacity="0.85" />
-        <circle cx="122" cy="30" r="3.5" fill="#FFF" opacity="0.85" />
-      </g>
-    );
-  }
-  if (sceneId === 'scene-clouds') {
-    return (
-      <g>
-        <defs>
-          <linearGradient id="clBg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#F472B6" />
-            <stop offset="50%" stopColor="#C084FC" />
-            <stop offset="100%" stopColor="#93C5FD" />
-          </linearGradient>
-        </defs>
-        <rect width="240" height="260" fill="url(#clBg)" />
-        {/* Soft Rainbow */}
-        <path d="M20 180 A100 100 0 0 1 220 180" stroke="#FF5CA8" strokeWidth="10" fill="none" opacity="0.6" />
-        <path d="M30 180 A90 90 0 0 1 210 180" stroke="#FACC15" strokeWidth="10" fill="none" opacity="0.6" />
-        <path d="M40 180 A80 80 0 0 1 200 180" stroke="#34D399" strokeWidth="10" fill="none" opacity="0.6" />
-        <path d="M50 180 A70 70 0 0 1 190 180" stroke="#38BDF8" strokeWidth="10" fill="none" opacity="0.6" />
-        {/* Fluffy Cloud Floor */}
-        <g fill="#FFFFFF" opacity="0.95">
-          <circle cx="30" cy="238" r="34" />
-          <circle cx="80" cy="232" r="38" />
-          <circle cx="136" cy="236" r="40" />
-          <circle cx="194" cy="232" r="36" />
-          <circle cx="234" cy="240" r="30" />
-        </g>
-      </g>
-    );
-  }
-  // Default: Palace
-  return (
-    <g>
-      <defs>
-        <linearGradient id="palBg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#4C1D95" />
-          <stop offset="65%" stopColor="#701A75" />
-          <stop offset="100%" stopColor="#3B0764" />
-        </linearGradient>
-      </defs>
-      <rect width="240" height="260" fill="url(#palBg)" />
-      {/* Castle silhouettes */}
-      <g fill="#581C87" opacity="0.65">
-        <rect x="20" y="110" width="32" height="100" />
-        <path d="M16 110 L36 74 L56 110 Z" />
-        <rect x="188" y="110" width="32" height="100" />
-        <path d="M184 110 L204 74 L224 110 Z" />
-        <rect x="52" y="142" width="136" height="68" />
-      </g>
-      {/* Royal carpet floor */}
-      <path d="M0 206 H240 V260 H0 Z" fill="#2E1065" />
-      <path d="M84 206 L156 206 L180 260 L60 260 Z" fill="#EC4899" opacity="0.6" />
-      <circle cx="38" cy="40" r="3" fill="#FACC15" opacity="0.8" />
-      <circle cx="204" cy="44" r="3" fill="#F9A8D4" opacity="0.8" />
-    </g>
-  );
-};
+const Star: React.FC<{ x: number; y: number; r?: number; color?: string }> = ({ x, y, r = 9, color = '#fff2b0' }) => (
+  <path d={`M${x} ${y-r} Q${x+2} ${y-2} ${x+r} ${y} Q${x+2} ${y+2} ${x} ${y+r} Q${x-2} ${y+2} ${x-r} ${y} Q${x-2} ${y-2} ${x} ${y-r}`} fill={color} />
+);
 
-export const AnimatedKitty: React.FC<Props> = ({
-  outfit,
-  className = 'w-full h-full',
-  showScene = true,
-  headOnly = false,
-  animate = true,
-}) => {
+export const AnimatedKitty: React.FC<Props> = ({ outfit, className = 'w-full h-full', showScene = true, headOnly = false, animate = true }) => {
+  const uid = useId().replace(/:/g, '');
   const cat = CAT_CARD_BY_ID[outfit.catId] ?? CAT_CARD_BY_ID['cat-royal-1'];
   const { fur, furShade, earInner, blush, pattern } = cat.visual;
-  const isDarkFur = fur === '#312E81' || fur === '#1E1B4B';
-  const ink = isDarkFur ? '#FDF2F8' : '#1E1033';
-  const stroke = '#2E1065';
-
-  const viewBox = headOnly ? '44 20 152 140' : '0 0 240 260';
+  const ink = '#292035';
+  const outline = '#4d315e';
+  const garment = DRESS_ITEMS.find(item => item.id === (outfit.dress || outfit.top || outfit.bottom));
+  const dressColor = garment?.color ?? (garment?.series === 'magic' ? '#9a76df' : garment?.series === 'royal' ? '#e66fa6' : '#7963ad');
+  const sceneId = outfit.scene || 'scene-palace';
+  const fullBox = '0 0 360 480';
+  const viewBox = headOnly ? '56 38 248 230' : fullBox;
+  const strokeProps = { stroke: outline, strokeWidth: 3, strokeLinejoin: 'round' as const };
 
   return (
-    <svg data-contrast-backdrop="true" viewBox={viewBox} className={`${className} select-none`} fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* 1. SCENE BACKGROUND */}
-      {showScene && !headOnly && <SceneBackground sceneId={outfit.scene} />}
-      {headOnly && <circle cx="120" cy="96" r="70" fill={cat.visual.bg} />}
+    <svg data-contrast-backdrop="true" viewBox={viewBox} className={`${className} select-none`} fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Księżniczka-kotka w wybranym stroju">
+      <defs>
+        <linearGradient id={`${uid}-fur`} x1="100" y1="70" x2="260" y2="380" gradientUnits="userSpaceOnUse"><stop stopColor={fur} /><stop offset="1" stopColor={furShade} /></linearGradient>
+        <linearGradient id={`${uid}-dress`} x1="120" y1="250" x2="250" y2="430" gradientUnits="userSpaceOnUse"><stop stopColor={dressColor} /><stop offset="1" stopColor={furShade === '#F472B6' ? '#8f4da4' : '#3f2a58'} /></linearGradient>
+        <linearGradient id={`${uid}-gold`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff0ad" /><stop offset=".48" stopColor="#dca94d" /><stop offset="1" stopColor="#fff1bb" /></linearGradient>
+        <linearGradient id={`${uid}-scene`} x1="180" y1="0" x2="180" y2="480" gradientUnits="userSpaceOnUse"><stop stopColor={sceneId === 'scene-cosmos' ? '#20213f' : sceneId === 'scene-ice' ? '#8bb2d0' : sceneId === 'scene-meadow' ? '#89a9a0' : '#47345b'} /><stop offset="1" stopColor={sceneId === 'scene-cosmos' ? '#563d70' : sceneId === 'scene-ice' ? '#e5c4db' : sceneId === 'scene-meadow' ? '#d5b9c9' : '#c284a9'} /></linearGradient>
+        <radialGradient id={`${uid}-glow`} cx="0" cy="0" r="1" gradientTransform="matrix(0 240 -190 0 180 130)" gradientUnits="userSpaceOnUse"><stop stopColor="#f6c6e8" stopOpacity=".48" /><stop offset="1" stopColor="#f6c6e8" stopOpacity="0" /></radialGradient>
+        <filter id={`${uid}-shadow`} x="-40%" y="-30%" width="180%" height="190%"><feGaussianBlur stdDeviation="8" /></filter>
+      </defs>
 
-      {/* 2. WINGS BEHIND BODY */}
-      {!headOnly && outfit.wings === 'wings-butterfly' && (
-        <g>
-          <g className={animate ? 'kitty-wing-l' : ''}>
-            <path d="M104 156 C56 106 16 124 38 164 C50 184 82 178 104 168 Z" fill="#F472B6" stroke="#FFF" strokeWidth="3" />
-            <circle cx="56" cy="148" r="9" fill="#FACC15" opacity="0.85" />
-            <path d="M104 168 C68 176 46 204 66 218 C82 226 98 202 104 182 Z" fill="#C084FC" stroke="#FFF" strokeWidth="2.5" />
-          </g>
-          <g className={animate ? 'kitty-wing-r' : ''}>
-            <path d="M136 156 C184 106 224 124 202 164 C190 184 158 178 136 168 Z" fill="#F472B6" stroke="#FFF" strokeWidth="3" />
-            <circle cx="184" cy="148" r="9" fill="#FACC15" opacity="0.85" />
-            <path d="M136 168 C172 176 194 204 174 218 C158 226 142 202 136 182 Z" fill="#C084FC" stroke="#FFF" strokeWidth="2.5" />
-          </g>
-        </g>
-      )}
-      {!headOnly && outfit.wings === 'wings-angel' && (
-        <g>
-          <path className={animate ? 'kitty-wing-l' : ''} d="M104 154 C60 112 24 134 36 172 C46 196 80 192 104 174 Z" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="3" />
-          <path className={animate ? 'kitty-wing-r' : ''} d="M136 154 C180 112 216 134 204 172 C194 196 160 192 136 174 Z" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="3" />
-        </g>
-      )}
-      {!headOnly && outfit.wings === 'wings-fairy' && (
-        <g opacity="0.88">
-          <path className={animate ? 'kitty-wing-l' : ''} d="M104 156 C52 114 26 142 46 174 C60 192 86 180 104 170 Z" fill="#67E8F9" stroke="#FFFFFF" strokeWidth="2.5" />
-          <path className={animate ? 'kitty-wing-r' : ''} d="M136 156 C188 114 214 142 194 174 C180 192 154 180 136 170 Z" fill="#67E8F9" stroke="#FFFFFF" strokeWidth="2.5" />
-        </g>
-      )}
+      {!headOnly && showScene && <g>
+        <rect width="360" height="480" fill={`url(#${uid}-scene)`} />
+        <rect width="360" height="480" fill={`url(#${uid}-glow)`} />
+        {sceneId === 'scene-palace' && <g opacity=".55" fill="#342640"><path d="M22 257V149h44v108h-9v-53H31v53zM12 149l32-52 32 52zM286 257V149h44v108h-9v-53h-26v53zM276 149l32-52 32 52z" /><path d="M64 258V199q0-42 45-42h142q45 0 45 42v59z" /><path d="M51 201h258v10H51z" opacity=".55" /></g>}
+        {sceneId === 'scene-cosmos' && <g><circle cx="289" cy="94" r="27" fill="#f7d8f1" opacity=".8" /><ellipse cx="289" cy="94" rx="48" ry="13" stroke="#e9b5da" strokeWidth="3" transform="rotate(-19 289 94)" /><Star x={69} y={112} r={8} /><Star x={286} y={186} r={5} /><Star x={90} y={232} r={4} /></g>}
+        {sceneId === 'scene-ice' && <g fill="#f4dff2" opacity=".45"><path d="m0 296 70-128 67 128z" /><path d="m206 290 80-156 74 156z" /></g>}
+        {sceneId === 'scene-meadow' && <g fill="#c5a5bb" opacity=".75"><path d="M0 308q81-63 176 0t184-5v177H0z" /><circle cx="55" cy="296" r="9" fill="#f5cbde" /><circle cx="298" cy="304" r="9" fill="#efd29d" /></g>}
+        {sceneId === 'scene-beach' && <g><path d="M0 310q100-26 180 0t180 0v170H0z" fill="#d5bbbd" /><path d="M0 330q87-26 180 0t180 0" stroke="#b6c8cf" strokeWidth="10" opacity=".7" /></g>}
+        {sceneId === 'scene-clouds' && <g fill="#f7e1ef" opacity=".72"><path d="M0 333q46-52 88 0 51-76 99-2 42-49 90 1 43-62 83 1v147H0z" /></g>}
+        <path d="M0 420q88-20 180 0t180 0v60H0z" fill="#2a2033" opacity=".38" />
+        <path d="M155 420h50l22 60h-94z" fill="#e9afca" opacity=".37" />
+        <ellipse cx="180" cy="423" rx="108" ry="20" fill="#1c1623" opacity=".28" filter={`url(#${uid}-shadow)`} />
+      </g>}
 
-      {/* 3. ANIMATED WAG TAIL */}
-      {!headOnly && (
-        <path
-          className={animate ? 'kitty-tail' : ''}
-          d="M148 194 Q188 184 186 154 Q185 142 176 142"
-          stroke={fur}
-          strokeWidth="14"
-          strokeLinecap="round"
-        />
-      )}
+      {/* Wings, tail and silhouette sit behind clothing. */}
+      {!headOnly && outfit.wings && <g opacity=".88" {...strokeProps}>
+        <path d="M123 256q-69-83-99-31-16 29 38 61 39 22 62 3z" fill={outfit.wings === 'wings-angel' ? '#fff7ed' : '#d8b8ec'} />
+        <path d="M237 256q69-83 99-31 16 29-38 61-39 22-62 3z" fill={outfit.wings === 'wings-angel' ? '#fff7ed' : '#d8b8ec'} />
+        <path d="M125 264q-49-33-71 7 28 31 70 17zM235 264q49-33 71 7-28 31-70 17z" fill="#e8b7d9" />
+      </g>}
+      {!headOnly && <path d="M248 350q64 18 70-27 4-25-19-33" {...strokeProps} stroke={`url(#${uid}-fur)`} strokeWidth="24" strokeLinecap="round" className={animate ? 'royal-kitty-tail' : ''} />}
 
-      {/* 4. BREATHING BODY + LEGS + ARMS + HEAD GROUP */}
-      <g className={animate && !headOnly ? 'kitty-breathe' : ''}>
-        {!headOnly && (
-          <g>
-            {/* LEGS / FEET */}
-            <rect x="94" y="196" width="18" height="32" rx="9" fill={fur} stroke={stroke} strokeWidth="3" />
-            <rect x="128" y="196" width="18" height="32" rx="9" fill={fur} stroke={stroke} strokeWidth="3" />
+      {/* Body, paws and shoes. */}
+      {!headOnly && <g className={animate ? 'royal-kitty-breathe' : ''}>
+        <path d="M132 274q48-23 96 0 31 28 34 87l-7 58H105l-7-58q3-59 34-87z" fill={`url(#${uid}-fur)`} {...strokeProps} />
+        <path d="M125 374q-15 17-11 60 2 22 25 22 19 0 20-20v-54zM210 382v54q1 20 20 20 23 0 25-22 4-43-11-60z" fill={`url(#${uid}-fur)`} {...strokeProps} />
+        <ellipse cx="137" cy="451" rx="24" ry="13" fill={outfit.shoes ? dressColor : '#f6e5ec'} stroke={outline} strokeWidth="3" />
+        <ellipse cx="223" cy="451" rx="24" ry="13" fill={outfit.shoes ? dressColor : '#f6e5ec'} stroke={outline} strokeWidth="3" />
+        {outfit.shoes && <g fill="none" stroke="#fff0f5" strokeWidth="2.3"><path d="M119 450q18 8 36 0M205 450q18 8 36 0" /></g>}
 
-            {/* SHOES */}
-            {outfit.shoes === 'shoes-ballet' && (
-              <g>
-                <ellipse cx="103" cy="226" rx="12" ry="7" fill="#FF5CA8" stroke="#FCE7F3" strokeWidth="2" />
-                <ellipse cx="137" cy="226" rx="12" ry="7" fill="#FF5CA8" stroke="#FCE7F3" strokeWidth="2" />
-              </g>
-            )}
-            {outfit.shoes === 'shoes-sneakers' && (
-              <g>
-                <rect x="90" y="218" width="24" height="14" rx="7" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="2.2" />
-                <rect x="126" y="218" width="24" height="14" rx="7" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="2.2" />
-              </g>
-            )}
-            {outfit.shoes === 'shoes-boots' && (
-              <g>
-                <rect x="92" y="206" width="22" height="26" rx="8" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2.2" />
-                <rect x="126" y="206" width="22" height="26" rx="8" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2.2" />
-              </g>
-            )}
-            {outfit.shoes === 'shoes-slippers' && (
-              <g>
-                <ellipse cx="103" cy="226" rx="13" ry="8" fill="#FDE047" stroke="#CA8A04" strokeWidth="2" />
-                <ellipse cx="137" cy="226" rx="13" ry="8" fill="#FDE047" stroke="#CA8A04" strokeWidth="2" />
-              </g>
-            )}
+        {/* Dress / top / skirt. */}
+        {outfit.dress ? <g>
+          {outfit.dress.includes('mermaid') ? <><path d="M130 270q50 14 100 0l-7 91q-4 38-42 49-38-11-42-49z" fill={`url(#${uid}-dress)`} {...strokeProps} /><path d="M139 408q-11 19-30 23 27 16 72-3 45 19 72 3-19-4-30-23" fill={dressColor} {...strokeProps} /></> : <path d="M130 270q50 14 100 0l8 69q25 22 43 76-71 30-152 0 18-54 43-76z" fill={`url(#${uid}-dress)`} {...strokeProps} />}
+          <path d="M136 276q44 17 88 0" stroke="#fff5f1" strokeWidth="4" opacity=".88" />
+          <path d="M130 414q50 16 100 0" stroke="#fff1f6" strokeWidth="4" opacity=".85" />
+          <path d="M180 292v35" stroke={`url(#${uid}-gold)`} strokeWidth="3" opacity=".9" />
+          <path d="M180 313l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill={`url(#${uid}-gold)`} />
+        </g> : <g>
+          {outfit.bottom && <path d="M113 345h134l24 58q-91 28-182 0z" fill={dressColor} {...strokeProps} />}
+          {outfit.top && <path d="M132 274q48-19 96 0l12 69q-60 19-120 0z" fill={`url(#${uid}-dress)`} {...strokeProps} />}
+          {outfit.top && <path d="M145 284q35 13 70 0" stroke="#fff4f6" strokeWidth="4" />}
+        </g>}
+        {outfit.neck && <g transform="translate(180 276)"><path d="M0 0q-20-19-30 0l30 11zM0 0q20-19 30 0L0 11z" fill={outfit.neck.includes('pearls') ? '#fff3d4' : '#f3a5cb'} stroke={outline} strokeWidth="2" /><circle cy="4" r="5" fill={`url(#${uid}-gold)`} /></g>}
+        {/* Arms rest visibly above the outfit. */}
+        <path d="M126 290q-37 16-30 54 3 15 18 12 12-3 10-17l17-28M234 290q37 16 30 54-3 15-18 12-12-3-10-17l-17-28" fill={`url(#${uid}-fur)`} {...strokeProps} />
+        <ellipse cx="111" cy="350" rx="14" ry="12" fill={fur} stroke={outline} strokeWidth="2.5" />
+        <ellipse cx="249" cy="350" rx="14" ry="12" fill={fur} stroke={outline} strokeWidth="2.5" />
+        {outfit.handheld?.includes('wand') && <g transform="translate(273 340) rotate(18)"><path d="M0 0v60" stroke={`url(#${uid}-gold)`} strokeWidth="5" strokeLinecap="round" /><path d="m0-16 4 11 12 1-9 7 3 12-10-7-10 7 3-12-9-7 12-1z" fill="#ffe6a2" stroke="#fff2c4" strokeWidth="2" /></g>}
+        {outfit.handheld && !outfit.handheld.includes('wand') && <g transform="translate(274 352)"><path d="M-16-3q0-17 16-17t16 17v24h-32z" fill="#d992b9" stroke={outline} strokeWidth="2.5" /><path d="M-9-10q0-12 9-12t9 12" stroke="#f8e4ed" strokeWidth="3" /></g>}
+      </g>}
 
-            {/* TORSO */}
-            <rect x="90" y="140" width="60" height="66" rx="26" fill={fur} stroke={stroke} strokeWidth="3.2" />
-
-            {/* BOTTOMS (only if no full dress) */}
-            {!outfit.dress && outfit.bottom === 'bot-tutu' && (
-              <path d="M72 192 Q90 176 108 190 Q120 176 132 190 Q150 176 168 192 Q146 214 120 210 Q94 214 72 192 Z" fill="#F9A8D4" stroke="#FFFFFF" strokeWidth="2.5" />
-            )}
-            {!outfit.dress && outfit.bottom === 'bot-jeans' && (
-              <path d="M90 182 H150 V206 H124 V196 H116 V206 H90 Z" fill="#3B82F6" stroke="#DBEAFE" strokeWidth="2.5" strokeLinejoin="round" />
-            )}
-            {!outfit.dress && outfit.bottom === 'bot-star-skirt' && (
-              <path d="M88 180 H152 L166 210 Q120 218 74 210 Z" fill="#8B5CF6" stroke="#FACC15" strokeWidth="2.5" />
-            )}
-            {!outfit.dress && outfit.bottom === 'bot-rainbow-skirt' && (
-              <g>
-                <defs>
-                  <linearGradient id="rbSkirt" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#FF5CA8" />
-                    <stop offset="35%" stopColor="#FACC15" />
-                    <stop offset="70%" stopColor="#34D399" />
-                    <stop offset="100%" stopColor="#38BDF8" />
-                  </linearGradient>
-                </defs>
-                <path d="M88 180 H152 L166 210 Q120 218 74 210 Z" fill="url(#rbSkirt)" stroke="#FFFFFF" strokeWidth="2.5" />
-              </g>
-            )}
-
-            {/* TOPS (only if no full dress) */}
-            {!outfit.dress && outfit.top === 'top-heart-tee' && (
-              <g>
-                <rect x="88" y="144" width="64" height="42" rx="16" fill="#FF5CA8" stroke="#FCE7F3" strokeWidth="2.5" />
-                <circle cx="120" cy="166" r="7" fill="#FACC15" />
-              </g>
-            )}
-            {!outfit.dress && outfit.top === 'top-mint-hoodie' && (
-              <g>
-                <rect x="86" y="144" width="68" height="44" rx="16" fill="#34D399" stroke="#D1FAE5" strokeWidth="2.5" />
-                <rect x="104" y="170" width="32" height="12" rx="6" fill="#10B981" />
-              </g>
-            )}
-            {!outfit.dress && outfit.top === 'top-star-sweater' && (
-              <g>
-                <rect x="86" y="144" width="68" height="44" rx="16" fill="#7C3AED" stroke="#DDD6FE" strokeWidth="2.5" />
-                <path d="M120 154 L123 162 L131 163 L125 168 L127 176 L120 171 L113 176 L115 168 L109 163 L117 162 Z" fill="#FACC15" />
-              </g>
-            )}
-            {!outfit.dress && outfit.top === 'top-royal-vest' && (
-              <g>
-                <rect x="88" y="144" width="64" height="42" rx="14" fill="#F43F5E" stroke="#FACC15" strokeWidth="2.5" />
-                <path d="M120 144 V186" stroke="#FACC15" strokeWidth="2.5" />
-              </g>
-            )}
-
-            {/* FULL DRESSES */}
-            {outfit.dress === 'dress-pink-ball' && (
-              <g>
-                <path d="M88 144 H152 L176 216 Q120 228 64 216 Z" fill="#FF5CA8" stroke="#FCE7F3" strokeWidth="3" strokeLinejoin="round" />
-                <path d="M94 146 Q120 162 146 146" stroke="#FACC15" strokeWidth="3.5" fill="none" />
-              </g>
-            )}
-            {outfit.dress === 'dress-purple-cape' && (
-              <g>
-                <path d="M80 144 H160 L180 218 Q120 226 60 218 Z" fill="#7C3AED" stroke="#DDD6FE" strokeWidth="3" />
-                <path d="M96 146 H144 L154 216 H86 Z" fill="#C084FC" />
-                <circle cx="120" cy="152" r="6" fill="#FACC15" />
-              </g>
-            )}
-            {outfit.dress === 'dress-ice' && (
-              <g>
-                <path d="M88 144 H152 L178 218 Q120 230 62 218 Z" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="3" />
-                <path d="M100 166 L120 198 L140 166" stroke="#FFFFFF" strokeWidth="3" fill="none" />
-              </g>
-            )}
-            {outfit.dress === 'dress-mermaid' && (
-              <g>
-                <rect x="90" y="144" width="60" height="36" rx="14" fill="#F472B6" stroke="#FCE7F3" strokeWidth="2.5" />
-                <path d="M90 176 H150 L142 222 Q120 232 98 222 Z" fill="#2DD4BF" stroke="#CCFBF1" strokeWidth="2.8" />
-                <path d="M98 220 L74 238 Q106 238 120 226 Q134 238 166 238 L142 220 Z" fill="#14B8A6" stroke="#CCFBF1" strokeWidth="2.5" />
-              </g>
-            )}
-            {outfit.dress === 'dress-rainbow' && (
-              <g>
-                <defs>
-                  <linearGradient id="rbFull" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#FF5CA8" />
-                    <stop offset="33%" stopColor="#FACC15" />
-                    <stop offset="66%" stopColor="#34D399" />
-                    <stop offset="100%" stopColor="#8B5CF6" />
-                  </linearGradient>
-                </defs>
-                <path d="M88 144 H152 L176 216 Q120 228 64 216 Z" fill="url(#rbFull)" stroke="#FFFFFF" strokeWidth="3" />
-              </g>
-            )}
-            {outfit.dress === 'dress-gold-queen' && (
-              <g>
-                <path d="M88 144 H152 L178 218 Q120 230 62 218 Z" fill="#FACC15" stroke="#FEF9C3" strokeWidth="3" />
-                <circle cx="120" cy="164" r="7" fill="#FF5CA8" />
-              </g>
-            )}
-            {outfit.dress === 'dress-pajama' && (
-              <g>
-                <rect x="86" y="144" width="68" height="66" rx="18" fill="#818CF8" stroke="#E0E7FF" strokeWidth="2.8" />
-                <circle cx="106" cy="168" r="4" fill="#FDE047" />
-                <circle cx="136" cy="186" r="4.5" fill="#FDE047" />
-                <circle cx="114" cy="196" r="3.5" fill="#FDE047" />
-              </g>
-            )}
-
-            {/* NECK ACCESSORY */}
-            {outfit.neck === 'neck-bowtie' && (
-              <g transform="translate(120 146)">
-                <path d="M0 0 L-16 -9 L-14 9 Z" fill="#FF5CA8" stroke="#FFF" strokeWidth="1.8" />
-                <path d="M0 0 L16 -9 L14 9 Z" fill="#FF5CA8" stroke="#FFF" strokeWidth="1.8" />
-                <circle cx="0" cy="0" r="4.5" fill="#FACC15" />
-              </g>
-            )}
-            {outfit.neck === 'neck-pearls' && (
-              <g fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1">
-                <circle cx="102" cy="146" r="4" />
-                <circle cx="111" cy="150" r="4" />
-                <circle cx="120" cy="152" r="4.5" />
-                <circle cx="129" cy="150" r="4" />
-                <circle cx="138" cy="146" r="4" />
-              </g>
-            )}
-            {outfit.neck === 'neck-scarf' && (
-              <g>
-                <rect x="92" y="140" width="56" height="14" rx="7" fill="#F43F5E" stroke="#FFE4E6" strokeWidth="2" />
-                <rect x="130" y="148" width="14" height="28" rx="6" fill="#F43F5E" stroke="#FFE4E6" strokeWidth="2" />
-              </g>
-            )}
-
-            {/* LEFT & RIGHT ARMS / PAWS! */}
-            <path d="M90 156 Q66 164 68 182" stroke={fur} strokeWidth="15" strokeLinecap="round" />
-            <path d="M90 156 Q66 164 68 182" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.25" />
-            <path d="M150 156 Q174 164 172 182" stroke={fur} strokeWidth="15" strokeLinecap="round" />
-            <path d="M150 156 Q174 164 172 182" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.25" />
-
-            {/* HANDHELD ITEM IN RIGHT PAW */}
-            {outfit.handheld === 'hand-wand' && (
-              <g transform="translate(178 176) rotate(-18)">
-                <rect x="-2.5" y="-6" width="5" height="44" rx="2.5" fill="#FDE047" stroke="#CA8A04" strokeWidth="1.5" />
-                <path d="M0 -22 L4 -11 L16 -10 L6 -3 L9 8 L0 1 L-9 8 L-6 -3 L-16 -10 L-4 -11 Z" fill="#FACC15" stroke="#FFF" strokeWidth="1.8" />
-              </g>
-            )}
-            {outfit.handheld === 'hand-bag' && (
-              <g transform="translate(174 186)">
-                <path d="M-8 -4 A8 8 0 0 1 8 -4" stroke="#FACC15" strokeWidth="3" fill="none" />
-                <rect x="-14" y="-4" width="28" height="22" rx="6" fill="#FF5CA8" stroke="#FCE7F3" strokeWidth="2" />
-                <circle cx="0" cy="6" r="3.5" fill="#FACC15" />
-              </g>
-            )}
-            {outfit.handheld === 'hand-icecream' && (
-              <g transform="translate(178 178)">
-                <path d="M-9 2 L9 2 L0 24 Z" fill="#FDBA74" stroke="#B45309" strokeWidth="1.8" />
-                <circle cx="0" cy="-4" r="11" fill="#F9A8D4" stroke="#FFF" strokeWidth="1.8" />
-                <circle cx="0" cy="-14" r="3.5" fill="#EF4444" />
-              </g>
-            )}
-            {outfit.handheld === 'hand-teddy' && (
-              <g transform="translate(178 182)">
-                <circle cx="-8" cy="-12" r="5" fill="#B45309" />
-                <circle cx="8" cy="-12" r="5" fill="#B45309" />
-                <circle cx="0" cy="-4" r="11" fill="#D97706" stroke="#78350F" strokeWidth="1.5" />
-                <ellipse cx="0" cy="11" rx="10" ry="11" fill="#D97706" stroke="#78350F" strokeWidth="1.5" />
-                <circle cx="-3.5" cy="-5" r="1.6" fill="#1E1033" />
-                <circle cx="3.5" cy="-5" r="1.6" fill="#1E1033" />
-              </g>
-            )}
-            {outfit.handheld === 'hand-guitar' && (
-              <g transform="translate(174 182) rotate(22)">
-                <rect x="-3" y="-34" width="6" height="28" rx="2" fill="#92400E" />
-                <circle cx="0" cy="4" r="14" fill="#FF5CA8" stroke="#FFF" strokeWidth="2" />
-                <circle cx="0" cy="4" r="4.5" fill="#1E1033" />
-              </g>
-            )}
-          </g>
-        )}
-
-        {/* EARS */}
-        <path d="M72 92 L60 44 L106 68 Z" fill={fur} stroke={stroke} strokeWidth="3.5" strokeLinejoin="round" />
-        <path d="M76 84 L69 56 L96 70 Z" fill={earInner} />
-        <path d="M168 92 L180 44 L134 68 Z" fill={fur} stroke={stroke} strokeWidth="3.5" strokeLinejoin="round" />
-        <path d="M164 84 L171 56 L144 70 Z" fill={earInner} />
-
-        {/* HEAD */}
-        <ellipse cx="120" cy="102" rx="54" ry="44" fill={fur} stroke={stroke} strokeWidth="3.5" />
-
-        {/* CAT FUR PATTERNS FROM ALBUM */}
-        {pattern === 'tabby' && (
-          <g stroke={furShade} strokeWidth="4" strokeLinecap="round" opacity="0.75">
-            <path d="M120 62 V74" />
-            <path d="M108 64 L111 74" />
-            <path d="M132 64 L129 74" />
-          </g>
-        )}
-        {pattern === 'heart' && (
-          <path d="M120 80 C120 80 110 72 110 67 C110 64 113 62 116 64 C118 65 120 67 120 67 C120 67 122 65 124 64 C127 62 130 64 130 67 C130 72 120 80 120 80 Z" fill={furShade} opacity="0.85" />
-        )}
-        {pattern === 'spots' && (
-          <g fill={furShade} opacity="0.6">
-            <circle cx="84" cy="86" r="7" />
-            <circle cx="154" cy="88" r="6" />
-            <circle cx="120" cy="68" r="5" />
-          </g>
-        )}
-        {pattern === 'galaxy' && (
-          <g fill="#FDE047" opacity="0.85">
-            <circle cx="94" cy="74" r="2.2" />
-            <circle cx="146" cy="78" r="2.5" />
-            <circle cx="120" cy="68" r="2" />
-          </g>
-        )}
-        {pattern === 'calico' && (
-          <g opacity="0.75">
-            <ellipse cx="82" cy="84" rx="14" ry="12" fill={furShade} />
-            <ellipse cx="156" cy="86" rx="12" ry="10" fill="#1E1033" />
-          </g>
-        )}
-
-        {/* BLUSHES */}
-        <ellipse cx="84" cy="112" rx="9" ry="5" fill={blush} opacity="0.65" />
-        <ellipse cx="156" cy="112" rx="9" ry="5" fill={blush} opacity="0.65" />
-
-        {/* EYES (animated blink!) */}
-        <g className={animate && outfit.eyes !== 'eyes-sleepy' ? 'kitty-blink' : ''}>
-          {outfit.eyes === 'eyes-happy' && (
-            <g stroke={ink} strokeWidth="4" strokeLinecap="round" fill="none">
-              <path d="M88 102 Q98 92 108 102" />
-              <path d="M132 102 Q142 92 152 102" />
-            </g>
-          )}
-          {outfit.eyes === 'eyes-wink' && (
-            <g>
-              <circle cx="98" cy="100" r="8" fill={ink} />
-              <circle cx="95.5" cy="97" r="2.8" fill="#FFF" />
-              <path d="M132 102 Q142 92 152 102" stroke={ink} strokeWidth="4" strokeLinecap="round" fill="none" />
-            </g>
-          )}
-          {outfit.eyes === 'eyes-sleepy' && (
-            <g stroke={ink} strokeWidth="3.5" strokeLinecap="round" fill="none">
-              <path d="M88 100 Q98 106 108 100" />
-              <path d="M132 100 Q142 106 152 100" />
-            </g>
-          )}
-          {outfit.eyes === 'eyes-heart' && (
-            <g fill="#FF5CA8">
-              <path d="M98 108 C98 108 88 100 88 95 C88 91 92 89 95 92 L98 95 L101 92 C104 89 108 91 108 95 C108 100 98 108 98 108 Z" />
-              <path d="M142 108 C142 108 132 100 132 95 C132 91 136 89 139 92 L142 95 L145 92 C148 89 152 91 152 95 C152 100 142 108 142 108 Z" />
-            </g>
-          )}
-          {outfit.eyes === 'eyes-star' && (
-            <g fill="#FACC15" stroke="#CA8A04" strokeWidth="1.2">
-              <path d="M98 90 L101 97 L108 98 L102 103 L104 110 L98 106 L92 110 L94 103 L88 98 L95 97 Z" />
-              <path d="M142 90 L145 97 L152 98 L146 103 L148 110 L142 106 L136 110 L138 103 L132 98 L139 97 Z" />
-            </g>
-          )}
-          {(outfit.eyes === 'eyes-sparkle' || !outfit.eyes) && (
-            <g>
-              <circle cx="98" cy="100" r="8.5" fill={ink} />
-              <circle cx="95.5" cy="97" r="3" fill="#FFF" />
-              <circle cx="101" cy="103" r="1.4" fill="#FFF" />
-              <circle cx="142" cy="100" r="8.5" fill={ink} />
-              <circle cx="139.5" cy="97" r="3" fill="#FFF" />
-              <circle cx="145" cy="103" r="1.4" fill="#FFF" />
-            </g>
-          )}
-        </g>
-
-        {/* GLASSES */}
-        {outfit.glasses === 'glass-round' && (
-          <g stroke="#FACC15" strokeWidth="3.2" fill="#FFFFFF" fillOpacity="0.16">
-            <circle cx="98" cy="100" r="14" />
-            <circle cx="142" cy="100" r="14" />
-            <path d="M112 100 H128" />
-          </g>
-        )}
-        {outfit.glasses === 'glass-hearts' && (
-          <g stroke="#FF5CA8" strokeWidth="3" fill="#FF5CA8" fillOpacity="0.22">
-            <circle cx="98" cy="100" r="14" />
-            <circle cx="142" cy="100" r="14" />
-            <path d="M112 100 H128" />
-          </g>
-        )}
-        {outfit.glasses === 'glass-stars' && (
-          <g stroke="#38BDF8" strokeWidth="3" fill="#0F172A" fillOpacity="0.65">
-            <rect x="83" y="90" width="30" height="20" rx="8" />
-            <rect x="127" y="90" width="30" height="20" rx="8" />
-            <path d="M113 98 H127" />
-          </g>
-        )}
-
-        {/* NOSE & MOUTH */}
-        <path d="M114 110 L126 110 L120 117 Z" fill="#FF5CA8" />
-        {outfit.mouth === 'mouth-smile' && (
-          <path d="M108 122 Q120 132 132 122" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none" />
-        )}
-        {outfit.mouth === 'mouth-blep' && (
-          <g>
-            <path d="M108 122 Q114 128 120 122 Q126 128 132 122" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none" />
-            <path d="M115 124 Q120 135 125 124 Z" fill="#FF5CA8" />
-          </g>
-        )}
-        {outfit.mouth === 'mouth-o' && (
-          <circle cx="120" cy="126" r="5" fill="#FF5CA8" stroke={ink} strokeWidth="2.5" />
-        )}
-        {(outfit.mouth === 'mouth-cat' || !outfit.mouth) && (
-          <path d="M108 122 Q114 128 120 122 Q126 128 132 122" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none" />
-        )}
-
-        {/* HEADGEAR */}
-        {outfit.head === 'head-crown' && (
-          <g>
-            <path d="M90 64 L84 32 L104 48 L120 22 L136 48 L156 32 L150 64 Z" fill="#FACC15" stroke="#CA8A04" strokeWidth="3" strokeLinejoin="round" />
-            <circle cx="120" cy="48" r="5" fill="#FF5CA8" />
-          </g>
-        )}
-        {outfit.head === 'head-tiara' && (
-          <g>
-            <path d="M88 62 Q120 38 152 62" stroke="#F472B6" strokeWidth="4.5" fill="none" strokeLinecap="round" />
-            <path d="M108 52 L120 28 L132 52 Z" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="2.5" />
-          </g>
-        )}
-        {outfit.head === 'head-bow' && (
-          <g transform="translate(154 54) rotate(18)">
-            <path d="M0 0 L-18 -12 L-15 12 Z" fill="#FF5CA8" stroke="#FFFFFF" strokeWidth="2.2" />
-            <path d="M0 0 L18 -12 L15 12 Z" fill="#FF5CA8" stroke="#FFFFFF" strokeWidth="2.2" />
-            <circle cx="0" cy="0" r="6" fill="#FACC15" />
-          </g>
-        )}
-        {outfit.head === 'head-flower' && (
-          <g transform="translate(156 60)">
-            <circle cx="0" cy="-10" r="7.5" fill="#FF5CA8" />
-            <circle cx="10" cy="-3" r="7.5" fill="#F472B6" />
-            <circle cx="6" cy="9" r="7.5" fill="#FF5CA8" />
-            <circle cx="-6" cy="9" r="7.5" fill="#F472B6" />
-            <circle cx="-10" cy="-3" r="7.5" fill="#FF5CA8" />
-            <circle cx="0" cy="0" r="6.5" fill="#FACC15" />
-          </g>
-        )}
-        {outfit.head === 'head-witch' && (
-          <g>
-            <ellipse cx="120" cy="62" rx="44" ry="9" fill="#4C1D95" stroke="#A78BFA" strokeWidth="2.5" />
-            <path d="M88 61 L118 14 L152 61 Z" fill="#5B21B6" stroke="#A78BFA" strokeWidth="2.5" strokeLinejoin="round" />
-            <path d="M94 51 H146" stroke="#FACC15" strokeWidth="5" />
-          </g>
-        )}
-        {outfit.head === 'head-unicorn' && (
-          <g>
-            <path d="M110 62 L120 18 L130 62 Z" fill="#FACC15" stroke="#FFFFFF" strokeWidth="2.5" strokeLinejoin="round" />
-            <path d="M113 48 H127 M115 36 H125" stroke="#FF5CA8" strokeWidth="2.5" />
-          </g>
-        )}
-        {outfit.head === 'head-halo' && (
-          <ellipse cx="120" cy="36" rx="28" ry="8" stroke="#FDE047" strokeWidth="5" fill="none" />
-        )}
-        {outfit.head === 'head-beret' && (
-          <g>
-            <ellipse cx="120" cy="54" rx="42" ry="16" fill="#F43F5E" stroke="#FFE4E6" strokeWidth="2.5" />
-            <path d="M120 38 V30" stroke="#F43F5E" strokeWidth="4" strokeLinecap="round" />
-          </g>
-        )}
-        {outfit.head === 'head-headphones' && (
-          <g>
-            <path d="M64 102 A56 56 0 0 1 176 102" stroke="#38BDF8" strokeWidth="7" fill="none" />
-            <rect x="56" y="88" width="14" height="28" rx="7" fill="#FF5CA8" stroke="#FFF" strokeWidth="2" />
-            <rect x="170" y="88" width="14" height="28" rx="7" fill="#FF5CA8" stroke="#FFF" strokeWidth="2" />
-          </g>
-        )}
-        {outfit.head === 'head-party' && (
-          <g>
-            <path d="M98 62 L120 16 L142 62 Z" fill="#34D399" stroke="#FFFFFF" strokeWidth="2.5" strokeLinejoin="round" />
-            <circle cx="120" cy="14" r="7" fill="#FACC15" />
-          </g>
-        )}
+      {/* Ears and face. */}
+      <g className={animate ? 'royal-kitty-head' : ''}>
+        <path d="M89 133 72 53q-3-16 13-7l65 49zM271 133l17-80q3-16-13-7l-65 49z" fill={`url(#${uid}-fur)`} {...strokeProps} />
+        <path d="m104 112-10-45 38 30zM256 112l10-45-38 30z" fill={earInner} opacity=".92" />
+        <path d="M91 141q0-71 89-78 89 7 89 78 0 98-89 103-89-5-89-103z" fill={`url(#${uid}-fur)`} {...strokeProps} />
+        {pattern === 'tabby' && <g stroke={furShade} strokeWidth="5" strokeLinecap="round"><path d="M165 79l-6 15M180 76v18M195 79l6 15" /></g>}
+        {pattern === 'calico' && <g fill={furShade} opacity=".82"><path d="M105 115q12-30 42-24-8 32-37 37z" /><path d="M232 91q30 10 34 39-22 1-36-17z" /></g>}
+        {pattern === 'galaxy' && <g><Star x={126} y={120} r={5} color="#fff0b0" /><Star x={232} y={130} r={4} color="#fff0b0" /></g>}
+        <ellipse cx="132" cy="166" rx="16" ry="8" fill={blush} opacity=".55" /><ellipse cx="228" cy="166" rx="16" ry="8" fill={blush} opacity=".55" />
+        {outfit.eyes === 'eyes-happy' ? <g stroke={ink} strokeWidth="5" strokeLinecap="round"><path d="M130 149q15-16 30 0M200 149q15-16 30 0" /></g> : outfit.eyes === 'eyes-heart' ? <g fill="#cc4f87"><path d="M145 157q-19-14-14-24 5-10 14-1 9-9 14 1 5 10-14 24zM215 157q-19-14-14-24 5-10 14-1 9-9 14 1 5 10-14 24z" /></g> : <g fill={ink}><ellipse cx="146" cy="147" rx="10" ry="15" /><ellipse cx="214" cy="147" rx="10" ry="15" /><ellipse cx="143" cy="141" rx="3" ry="4" fill="#fff" /><ellipse cx="211" cy="141" rx="3" ry="4" fill="#fff" /></g>}
+        <path d="M172 163h16l-8 8z" fill="#bd638b" />
+        <path d="M180 171q-7 11-16 4M180 171q7 11 16 4" stroke={ink} strokeWidth="3" strokeLinecap="round" />
+        <path d="M116 174l-32-5M117 181l-34 5M244 174l32-5M243 181l34 5" stroke={outline} strokeWidth="2" strokeLinecap="round" opacity=".7" />
+        {outfit.glasses && <g fill="#fff" fillOpacity=".08" stroke={outfit.glasses.includes('star') ? '#262130' : `url(#${uid}-gold)`} strokeWidth="3"><circle cx="145" cy="148" r="21" /><circle cx="215" cy="148" r="21" /><path d="M166 148h28" /></g>}
+        {outfit.head === 'head-crown' || outfit.head?.includes('crown') ? <g><path d="m129 84-6-43 30 25 27-43 27 43 30-25-6 43z" fill={`url(#${uid}-gold)`} stroke="#91652f" strokeWidth="3" strokeLinejoin="round" /><path d="M132 76h96" stroke="#fff1bd" strokeWidth="3" /><circle cx="180" cy="65" r="7" fill="#d95f9a" stroke="#fff0c7" strokeWidth="2" /></g>
+          : outfit.head === 'head-tiara' ? <g><path d="M123 83q57-40 114 0" stroke={`url(#${uid}-gold)`} strokeWidth="6" /><path d="m165 69 15-27 15 27z" fill="#d9c4fa" stroke="#fff0c7" strokeWidth="3" /></g>
+          : outfit.head && <g transform="translate(232 99) rotate(12)"><path d="M0 0q-24-19-31-2l31 14zM0 0Q24-19 31-2L0 14z" fill={dressColor} stroke="#fff1f5" strokeWidth="3" /><circle r="6" fill={`url(#${uid}-gold)`} /></g>}
       </g>
 
-      {/* 5. AURA EFFECTS */}
-      {!headOnly && outfit.aura === 'aura-sparkles' && (
-        <g fill="#FACC15" className={animate ? 'kitty-float' : ''}>
-          <path d="M36 66 L39 74 L47 77 L39 80 L36 88 L33 80 L25 77 L33 74 Z" />
-          <path d="M204 82 L206 88 L212 90 L206 92 L204 98 L202 92 L196 90 L202 88 Z" fill="#F9A8D4" />
-        </g>
-      )}
-      {!headOnly && outfit.aura === 'aura-hearts' && (
-        <g fill="#FF5CA8" className={animate ? 'kitty-float' : ''}>
-          <text x="24" y="84" fontSize="22">💖</text>
-          <text x="192" y="96" fontSize="20">💕</text>
-        </g>
-      )}
-      {!headOnly && outfit.aura === 'aura-rainbow' && (
-        <g className={animate ? 'kitty-float' : ''}>
-          <text x="22" y="76" fontSize="24">🌈</text>
-          <text x="192" y="78" fontSize="22">✨</text>
-        </g>
-      )}
+      {!headOnly && outfit.aura && <g opacity=".95"><Star x={45} y={191} r={10} color="#fff0bd" /><Star x={316} y={226} r={7} color="#f6cee5" /><Star x={292} y={119} r={5} color="#fff0bd" /></g>}
     </svg>
   );
 };

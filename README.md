@@ -1,6 +1,12 @@
-# Kocia Akademia ✨ (PWA Update 0.7 — Pełna Wersja: 8 Modułów, 216 Słów, 3 Poziomy, Tęcza XP)
+# Kocia Akademia ✨ (PWA 0.8.4 — edukacyjna przygoda i studio księżniczki-kotki)
 
 Kompletna aplikacja edukacyjno-kreatywna PWA dla 6-latki (`PL` / `EN` / `NL`) z trybem PC, klawiaturą fizyczną i pracą offline.
+
+## Update 0.8.4 — Studio księżniczki-kotki
+- Nowa, autorska postać SVG z wymiennymi strojami, dodatkami i scenami, bez zależności od zewnętrznych usług.
+- Wektorowe miniatury ubrań zamiast emoji w garderobie.
+- Przebieranka została zaprojektowana jako kreatywna nagroda wokół edukacyjnych zadań.
+- Naprawione przypisanie rekwizytów do garderoby: część przedmiotów była zapisana pod nieobsługiwanym slotem i nie trafiała do właściwej kategorii.
 
 ## Co nowego w Update 0.7
 - **216 krótkich, dobranych słów w 12 kategoriach (`PL` / `EN` / `NL`)** + **ikony Microsoft Fluent Emoji 3D** z automatycznym cache PWA i wbudowanym zapasem offline.

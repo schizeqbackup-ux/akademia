@@ -1,6 +1,7 @@
 import { get, set } from 'idb-keyval';
 import {
   CardTier,
+  EquippedOutfit,
   Locale,
   LocaleStats,
   MathAttemptRecord,
@@ -10,13 +11,8 @@ import {
   TrackedModuleId,
   WordAttemptRecord,
 } from './types';
-import {
-  CAT_BADGE_BY_ID,
-  CAT_BADGES,
-  computeTargetTier,
-  getCatBadgeProgress,
-} from '../content/catBadges';
-import { PRINCESS_BY_ID } from '../content/princessCatalog';
+import { CAT_CARD_BY_ID } from '../content/catAlbum';
+import { DEFAULT_EQUIPPED_OUTFIT, DRESS_ITEM_BY_ID } from '../content/fashionCatalog';
 
 const PROFILE_KEY = 'kocia_akademia_profile_v1';
 
@@ -54,10 +50,9 @@ export function createEmptyStats(): PlayerStats {
       dictionary: { visits: 0, activeSeconds: 0 },
       coloring: { visits: 0, activeSeconds: 0 },
       dressup: { visits: 0, activeSeconds: 0 },
-      dollhouse: { visits: 0, activeSeconds: 0 },
       pet: { visits: 0, activeSeconds: 0 },
-      'princess-shop': { visits: 0, activeSeconds: 0 },
-      'cat-badges': { visits: 0, activeSeconds: 0 },
+      'cat-album': { visits: 0, activeSeconds: 0 },
+      'fashion-shop': { visits: 0, activeSeconds: 0 },
       'child-profile': { visits: 0, activeSeconds: 0 },
     },
     wordStats: {},
@@ -73,7 +68,7 @@ export function createEmptyStats(): PlayerStats {
 export function createDefaultProfile(): PlayerProfile {
   const now = Date.now();
   return {
-    version: 7,
+    version: 8,
     parentPin: '1234',
     childName: '',
     locale: 'pl',
@@ -83,48 +78,24 @@ export function createDefaultProfile(): PlayerProfile {
     crosswordKeyboard: 'easy',
     xp: 0,
     level: 1,
-    stars: 15,
-    activeSkinId: 'royal-pink',
-    activeAvatarId: 'cat-badge-words',
+    stars: 20,
+    activeAvatarId: 'custom-kitty',
     masteredWords: { pl: [], en: [], nl: [] },
-    catBadgeTiers: {},
-    princessCardTiers: {},
-    unlockedShopItems: [],
+    catCardTiers: {
+      'cat-royal-1': 1, // Starter cat unlocked so DressUp works from minute 1
+    },
+    catBoosters: 1, // Welcome Cat Booster!
+    unlockedFashionIds: [],
     coloringCompletedIds: [],
     petRewardClaimedAt: 0,
     boostersOpened: 0,
-    completedPackIds: [],
     crosswordsCompleted: 0,
     mathRoundsCompleted: 0,
     perfectRoundsCompleted: 0,
-    equippedOutfit: {
-      fur: 'fur-pink',
-      head: 'head-crown',
-      outfit: 'outfit-pink-dress',
-      accessory: 'acc-none',
-      scene: 'scene-palace',
-    },
-    dollhouseRooms: {
-      living_wall: 'wall-pink',
-      living_main: 'furn-sofa-pink',
-      living_light: 'light-star',
-      living_decor: 'decor-cat-tree',
-      bedroom_wall: 'wall-lavender',
-      bedroom_main: 'furn-bed-royal',
-      bedroom_light: 'light-moon',
-      bedroom_decor: 'decor-plush',
-      kitchen_wall: 'wall-mint',
-      kitchen_main: 'furn-table-cake',
-      kitchen_light: 'light-heart',
-      kitchen_decor: 'decor-tea',
-      garden_wall: 'wall-sky',
-      garden_main: 'furn-fountain',
-      garden_light: 'light-lantern',
-      garden_decor: 'decor-flowers',
-    },
+    equippedOutfit: { ...DEFAULT_EQUIPPED_OUTFIT },
     pet: {
       name: 'Mruczka',
-      speciesId: 'kitty-pink',
+      speciesId: 'cat-royal-1',
       lastFedAt: now,
       lastWashedAt: now,
       lastPlayedAt: now,
@@ -302,18 +273,36 @@ export function recordMathEvents(
   };
 }
 
-function sanitizeTierMap(
-  raw: Record<string, unknown> | undefined,
-  validIds: Record<string, unknown>
-): Record<string, CardTier> {
-  const out: Record<string, CardTier> = {};
+function sanitizeCatTiers(raw: Record<string, unknown> | undefined): Record<string, CardTier> {
+  const out: Record<string, CardTier> = { 'cat-royal-1': 1 };
   if (!raw || typeof raw !== 'object') return out;
   for (const [k, v] of Object.entries(raw)) {
-    if (k in validIds && (v === 1 || v === 2 || v === 3 || v === 4)) {
+    if (k in CAT_CARD_BY_ID && (v === 1 || v === 2 || v === 3 || v === 4)) {
       out[k] = v;
     }
   }
   return out;
+}
+
+function sanitizeOutfit(raw: Partial<EquippedOutfit> | undefined): EquippedOutfit {
+  const base = { ...DEFAULT_EQUIPPED_OUTFIT };
+  if (!raw || typeof raw !== 'object') return base;
+  return {
+    catId: raw.catId && raw.catId in CAT_CARD_BY_ID ? raw.catId : base.catId,
+    eyes: typeof raw.eyes === 'string' && raw.eyes in DRESS_ITEM_BY_ID ? raw.eyes : base.eyes,
+    mouth: typeof raw.mouth === 'string' && raw.mouth in DRESS_ITEM_BY_ID ? raw.mouth : base.mouth,
+    head: typeof raw.head === 'string' ? raw.head : base.head,
+    top: typeof raw.top === 'string' ? raw.top : base.top,
+    bottom: typeof raw.bottom === 'string' ? raw.bottom : base.bottom,
+    dress: typeof raw.dress === 'string' ? raw.dress : base.dress,
+    shoes: typeof raw.shoes === 'string' ? raw.shoes : base.shoes,
+    glasses: typeof raw.glasses === 'string' ? raw.glasses : base.glasses,
+    wings: typeof raw.wings === 'string' ? raw.wings : base.wings,
+    handheld: typeof raw.handheld === 'string' ? raw.handheld : base.handheld,
+    neck: typeof raw.neck === 'string' ? raw.neck : base.neck,
+    aura: typeof raw.aura === 'string' ? raw.aura : base.aura,
+    scene: typeof raw.scene === 'string' && raw.scene in DRESS_ITEM_BY_ID ? raw.scene : base.scene,
+  };
 }
 
 export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
@@ -341,7 +330,6 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     },
   };
 
-  // Backfill masteredWords from stats.wordStats when migrating from v1-v6
   const masteredWords: Record<Locale, string[]> = {
     pl: Array.isArray(raw.masteredWords?.pl) ? [...raw.masteredWords!.pl] : [],
     en: Array.isArray(raw.masteredWords?.en) ? [...raw.masteredWords!.en] : [],
@@ -354,24 +342,23 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
   }
 
   const validAvatar =
-    raw.activeAvatarId &&
-    (raw.activeAvatarId in CAT_BADGE_BY_ID || raw.activeAvatarId in PRINCESS_BY_ID)
+    raw.activeAvatarId === 'custom-kitty' ||
+    (raw.activeAvatarId && raw.activeAvatarId in CAT_CARD_BY_ID)
       ? raw.activeAvatarId
-      : 'cat-badge-words';
+      : 'custom-kitty';
 
-  const catBadgeTiers = sanitizeTierMap(
-    raw.catBadgeTiers as Record<string, unknown> | undefined,
-    CAT_BADGE_BY_ID
-  );
-  const princessCardTiers = sanitizeTierMap(
-    raw.princessCardTiers as Record<string, unknown> | undefined,
-    PRINCESS_BY_ID
+  const catCardTiers = sanitizeCatTiers(
+    raw.catCardTiers as Record<string, unknown> | undefined
   );
 
-  const migrated: PlayerProfile = {
+  const unlockedFashionIds = Array.isArray(raw.unlockedFashionIds)
+    ? raw.unlockedFashionIds.filter((id) => id in DRESS_ITEM_BY_ID)
+    : [];
+
+  return {
     ...base,
     ...raw,
-    version: 7,
+    version: 8,
     parentPin: raw.parentPin && raw.parentPin.length === 4 ? raw.parentPin : '1234',
     childName: typeof raw.childName === 'string' ? raw.childName : '',
     unlockAllWordLevels: Boolean(raw.unlockAllWordLevels),
@@ -379,30 +366,19 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     crosswordKeyboard: raw.crosswordKeyboard === 'full' ? 'full' : 'easy',
     activeAvatarId: validAvatar,
     masteredWords,
-    catBadgeTiers,
-    princessCardTiers,
-    unlockedShopItems: Array.isArray(raw.unlockedShopItems) ? raw.unlockedShopItems : [],
+    catCardTiers,
+    catBoosters: typeof raw.catBoosters === 'number' ? raw.catBoosters : 1,
+    unlockedFashionIds,
     coloringCompletedIds: Array.isArray(raw.coloringCompletedIds) ? raw.coloringCompletedIds : [],
     petRewardClaimedAt: typeof raw.petRewardClaimedAt === 'number' ? raw.petRewardClaimedAt : 0,
     boostersOpened: typeof raw.boostersOpened === 'number' ? raw.boostersOpened : 0,
     crosswordsCompleted: typeof raw.crosswordsCompleted === 'number' ? raw.crosswordsCompleted : 0,
     mathRoundsCompleted: typeof raw.mathRoundsCompleted === 'number' ? raw.mathRoundsCompleted : 0,
     perfectRoundsCompleted: typeof raw.perfectRoundsCompleted === 'number' ? raw.perfectRoundsCompleted : 0,
-    equippedOutfit: { ...base.equippedOutfit, ...(raw.equippedOutfit ?? {}) },
-    dollhouseRooms: { ...base.dollhouseRooms, ...(raw.dollhouseRooms ?? {}) },
+    equippedOutfit: sanitizeOutfit(raw.equippedOutfit),
     pet: { ...base.pet, ...(raw.pet ?? {}) },
     stats: mergedStats,
   };
-
-  for (const badge of CAT_BADGES) {
-    const progress = getCatBadgeProgress(badge.id, migrated);
-    const targetTier = computeTargetTier(progress, badge.thresholds);
-    if (targetTier > (migrated.catBadgeTiers[badge.id] ?? 0)) {
-      migrated.catBadgeTiers[badge.id] = targetTier as CardTier;
-    }
-  }
-
-  return migrated;
 }
 
 export async function loadProfile(): Promise<PlayerProfile> {

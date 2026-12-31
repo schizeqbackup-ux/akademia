@@ -690,7 +690,7 @@ export const CrosswordEngine: React.FC<Props> = ({
   return (
     <>
       {/* INTERACTIVE RESPONSIVE GAME VIEW */}
-      <div className="no-print flex flex-col h-full w-full max-w-md md:max-w-5xl mx-auto px-3 md:px-6 pb-3 pt-1 justify-between">
+      <div className="no-print flex flex-col h-full w-full max-w-md md:max-w-6xl mx-auto px-3 md:px-6 pb-3 pt-1 justify-between">
         {/* 1. Top Nav */}
         <div className="flex items-center justify-between gap-2 shrink-0">
           <GameButton variant="dark" onClick={onExit} className="px-3 py-2 text-sm">

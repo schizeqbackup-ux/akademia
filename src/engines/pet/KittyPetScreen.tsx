@@ -198,10 +198,9 @@ export const KittyPetScreen: React.FC<Props> = ({
               </svg>
             </motion.button>
 
-            <p className="text-xs font-bold text-pink-200/85 mt-1 flex items-center gap-1">
-              <Heart className="w-3.5 h-3.5 text-candy-pink fill-candy-pink" />
-              {t.petTapToPet}
-            </p>
+            <div className="mt-1 flex items-center gap-1">
+              <Heart className="w-5 h-5 text-candy-pink fill-candy-pink animate-pulse" />
+            </div>
           </div>
         </div>
 
@@ -210,15 +209,13 @@ export const KittyPetScreen: React.FC<Props> = ({
           {/* 3 Needs Bars */}
           <div className="space-y-3">
             {[
-              { label: t.petHunger, val: hunger, color: 'from-pink-400 to-candy-pink', icon: '🧁' },
-              { label: t.petClean, val: clean, color: 'from-sky-400 to-cyan-400', icon: '🫧' },
-              { label: t.petFun, val: play, color: 'from-amber-300 to-candy-gold', icon: '🧶' },
+              { label: '🧁', val: hunger, color: 'from-pink-400 to-candy-pink', icon: '🧁' },
+              { label: '🫧', val: clean, color: 'from-sky-400 to-cyan-400', icon: '🫧' },
+              { label: '🧶', val: play, color: 'from-amber-300 to-candy-gold', icon: '🧶' },
             ].map((bar) => (
               <div key={bar.label}>
                 <div className="flex justify-between text-xs font-bold text-purple-100 mb-1">
-                  <span>
-                    {bar.icon} {bar.label}
-                  </span>
+                  <span className="text-lg">{bar.icon}</span>
                   <span>{bar.val}%</span>
                 </div>
                 <div className="w-full h-3 bg-plum-950 rounded-full overflow-hidden p-0.5">

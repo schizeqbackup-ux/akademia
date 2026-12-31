@@ -506,7 +506,7 @@ export const WordScrambleEngine: React.FC<Props> = ({
             </div>
           )}
 
-          <Illustration id={entry.illustrationId} className="w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44" />
+          <Illustration id={entry.illustrationId} className="w-32 h-32 sm:w-40 sm:h-40 md:w-56 md:h-56" />
 
           <div className="mt-2.5 flex items-center gap-2">
             <button

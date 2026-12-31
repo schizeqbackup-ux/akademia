@@ -133,3 +133,35 @@
     display: block !important;
   }
 }
+
+/* === Animated Chibi Kitty Keyframes === */
+@keyframes kittyBreathe {
+  0%, 100% { transform: translateY(0px) scaleY(1); }
+  50% { transform: translateY(-2.5px) scaleY(1.015); }
+}
+@keyframes kittyTailWag {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(10deg); }
+}
+@keyframes kittyBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+@keyframes kittyWingL {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-10deg); }
+}
+@keyframes kittyWingR {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(10deg); }
+}
+@keyframes kittyFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+.kitty-breathe { animation: kittyBreathe 3.2s ease-in-out infinite; transform-origin: 120px 180px; }
+.kitty-tail { animation: kittyTailWag 2.4s ease-in-out infinite; transform-origin: 148px 188px; }
+.kitty-blink { animation: kittyBlink 4.6s ease-in-out infinite; transform-origin: 120px 104px; }
+.kitty-wing-l { animation: kittyWingL 1.8s ease-in-out infinite; transform-origin: 100px 156px; }
+.kitty-wing-r { animation: kittyWingR 1.8s ease-in-out infinite; transform-origin: 140px 156px; }
+.kitty-float { animation: kittyFloat 3s ease-in-out infinite; }

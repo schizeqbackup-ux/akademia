@@ -2,30 +2,24 @@ import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
   Calculator,
-  Crown,
+  Cat,
   RefreshCw,
   Search,
-  Trophy,
+  Shirt,
   Volume2,
 } from 'lucide-react';
 import {
   Locale,
   PlayerProfile,
-  PrincessSeriesId,
   WordCategoryId,
   WordDifficulty,
 } from '../../core/types';
 import { UI_TEXT } from '../../core/i18n';
 import { DICTIONARY_WORDS, WORD_CATEGORIES } from '../../content/dictionary';
-import { CAT_BADGES, getCatBadgeProgress } from '../../content/catBadges';
-import {
-  getSeriesCards,
-  PRINCESS_CARDS,
-  PRINCESS_SERIES,
-} from '../../content/princessCatalog';
+import { CAT_CARDS } from '../../content/catAlbum';
+import { DRESS_ITEMS } from '../../content/fashionCatalog';
 import { Illustration } from '../../content/illustrations';
 import { NeocatArt } from '../../content/NeocatArt';
-import { PrincessArt } from '../../content/PrincessArt';
 import { FlagIcon } from '../../shared/components/FlagIcon';
 import { sfx, speakWord } from '../../shared/utils/audio';
 
@@ -73,7 +67,7 @@ export const ContentBrowser: React.FC<Props> = ({ profile }) => {
   const [catFilter, setCatFilter] = useState<WordCategoryId | 'all'>('all');
   const [levelFilter, setLevelFilter] = useState<'all' | WordDifficulty>('all');
   const [mathSeed, setMathSeed] = useState(0);
-  const [colSub, setColSub] = useState<'badges' | PrincessSeriesId>('badges');
+  const [colSub, setColSub] = useState<'cats' | 'fashion'>('cats');
 
   const masteredSet = useMemo(
     () => new Set(profile.masteredWords?.[locale] ?? []),
@@ -98,13 +92,12 @@ export const ContentBrowser: React.FC<Props> = ({ profile }) => {
 
   return (
     <div className="space-y-3">
-      {/* Sub-navigation pills */}
       <div className="grid grid-cols-3 gap-1.5">
         {(
           [
             { id: 'words', label: `${t.browserWords} (${DICTIONARY_WORDS.length})`, icon: BookOpen },
             { id: 'math', label: t.browserMath, icon: Calculator },
-            { id: 'collections', label: t.browserCollections, icon: Crown },
+            { id: 'collections', label: t.browserCollections, icon: Cat },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -130,7 +123,6 @@ export const ContentBrowser: React.FC<Props> = ({ profile }) => {
         })}
       </div>
 
-      {/* 1. WORDS DICTIONARY */}
       {subTab === 'words' && (
         <div className="space-y-2.5">
           <div className="flex flex-col sm:flex-row gap-2">
@@ -258,7 +250,6 @@ export const ContentBrowser: React.FC<Props> = ({ profile }) => {
         </div>
       )}
 
-      {/* 2. MATH PREVIEW */}
       {subTab === 'math' && (
         <div className="space-y-3">
           <div className="flex items-center justify-between bg-plum-900/90 border border-white/10 rounded-2xl p-3">
@@ -328,92 +319,73 @@ export const ContentBrowser: React.FC<Props> = ({ profile }) => {
         </div>
       )}
 
-      {/* 3. COLLECTIONS PREVIEW */}
       {subTab === 'collections' && (
         <div className="space-y-2.5">
-          <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <div className="flex gap-2">
             <button
               type="button"
               onClick={() => {
                 sfx.pop();
-                setColSub('badges');
+                setColSub('cats');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border flex items-center gap-1 ${
-                colSub === 'badges'
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 ${
+                colSub === 'cats'
+                  ? 'bg-candy-pink text-white border-pink-200'
+                  : 'bg-plum-950 text-purple-300 border-white/10'
+              }`}
+            >
+              <Cat className="w-3.5 h-3.5" />
+              {t.btnCatAlbum} ({CAT_CARDS.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sfx.pop();
+                setColSub('fashion');
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 ${
+                colSub === 'fashion'
                   ? 'bg-candy-gold text-plum-950 border-white'
                   : 'bg-plum-950 text-purple-300 border-white/10'
               }`}
             >
-              <Trophy className="w-3.5 h-3.5" />
-              {t.catBadgesTitle} ({CAT_BADGES.length})
+              <Shirt className="w-3.5 h-3.5" />
+              {t.soonDressup} ({DRESS_ITEMS.length})
             </button>
-            {PRINCESS_SERIES.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => {
-                  sfx.pop();
-                  setColSub(s.id);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border flex items-center gap-1 ${
-                  colSub === s.id
-                    ? 'bg-candy-pink text-white border-pink-200'
-                    : 'bg-plum-950 text-purple-300 border-white/10'
-                }`}
-              >
-                <span>{s.emoji}</span>
-                <span>{s.title[locale]} (10)</span>
-              </button>
-            ))}
           </div>
 
-          {colSub === 'badges' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {CAT_BADGES.map((b) => {
-                const progress = getCatBadgeProgress(b.id, profile);
-                return (
-                  <div
-                    key={b.id}
-                    className="bg-plum-900/90 border border-white/10 rounded-2xl p-2.5 flex items-center gap-3"
-                  >
-                    <NeocatArt visual={b.visual} className="w-14 h-14 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-bold text-xs text-white truncate">
-                        {b.name[locale]}
-                      </div>
-                      <div className="text-[11px] text-purple-300">
-                        {b.taskLabel[locale]}: <strong className="text-candy-mint">{progress}</strong>
-                      </div>
-                      <div className="text-[10px] text-candy-gold font-semibold mt-0.5">
-                        {b.thresholds.join(' → ')}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-              {getSeriesCards(colSub).map((p) => (
+          {colSub === 'cats' ? (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {CAT_CARDS.map((c) => (
                 <div
-                  key={p.id}
+                  key={c.id}
                   className="bg-plum-900/90 border border-white/10 rounded-2xl p-2.5 flex flex-col items-center text-center"
                 >
-                  <PrincessArt card={p} className="w-16 h-16" />
-                  <div className="font-bold text-xs text-white mt-1.5 leading-tight">
-                    {p.name[locale]}
+                  <NeocatArt visual={c.visual} className="w-16 h-16" />
+                  <div className="font-bold text-xs text-white mt-1">
+                    {c.name[locale]}
                   </div>
-                  <div className="text-[10px] text-purple-300 mt-0.5 leading-tight">
-                    {p.tagline[locale]}
+                  <div className="text-[10px] text-purple-300">
+                    {c.tagline[locale]}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              {DRESS_ITEMS.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-plum-900/90 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center"
+                >
+                  <span className="text-2xl">{item.emoji}</span>
+                  <div className="font-bold text-[11px] text-white mt-1 truncate w-full">
+                    {item.label[locale]}
                   </div>
                 </div>
               ))}
             </div>
           )}
-
-          <div className="text-[10px] text-center text-purple-400">
-            {t.princessShopTitle}: {PRINCESS_CARDS.length} • {t.catBadgesTitle}: {CAT_BADGES.length}
-          </div>
         </div>
       )}
     </div>

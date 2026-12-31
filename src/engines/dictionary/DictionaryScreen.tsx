@@ -130,8 +130,8 @@ export const DictionaryScreen: React.FC<Props> = ({ locale, onBack }) => {
                   : 'bg-plum-900/90 hover:bg-plum-800/90 border-white/10 hover:border-candy-pink/40'
               }`}
             >
-              <div className="w-14 h-14 rounded-2xl bg-plum-950/75 border border-white/10 p-1.5 flex items-center justify-center shrink-0">
-                <Illustration id={w.illustrationId} className="w-11 h-11" />
+              <div className="w-16 h-16 rounded-2xl bg-plum-950/75 border border-white/10 p-1.5 flex items-center justify-center shrink-0">
+                <Illustration id={w.illustrationId} className="w-14 h-14" />
               </div>
 
               <div className="flex-1 min-w-0">

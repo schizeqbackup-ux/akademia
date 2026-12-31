@@ -1,63 +1,91 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Crown, Sparkles, Star, Trophy } from 'lucide-react';
+import {
+  ArrowLeft,
+  Cat,
+  Check,
+  Gift,
+  Pencil,
+  Sparkles,
+  Star,
+  X,
+} from 'lucide-react';
 import { Locale, PlayerProfile } from '../../core/types';
-import { xpNeededForNextLevel } from '../../core/profileStore';
 import { UI_TEXT } from '../../core/i18n';
-import { CAT_BADGES } from '../../content/catBadges';
-import { PRINCESS_CARDS } from '../../content/princessCatalog';
+import { xpNeededForNextLevel } from '../../core/profileStore';
+import { CAT_CARDS } from '../../content/catAlbum';
+import { DRESS_ITEMS } from '../../content/fashionCatalog';
+import {
+  DICTIONARY_WORDS,
+  getUnlockedWordLevel,
+} from '../../content/dictionary';
 import { AvatarArt } from '../../shared/components/AvatarArt';
 import { RainbowXpBar } from '../../shared/components/RainbowXpBar';
 import { FlagIcon } from '../../shared/components/FlagIcon';
 import { GameButton } from '../../shared/components/GameButton';
-import { formatWordCount } from '../../shared/utils/text';
 import { sfx } from '../../shared/utils/audio';
 
 interface Props {
   profile: PlayerProfile;
-  onOpenShop: () => void;
-  onOpenBadges: () => void;
+  onUpdateName: (name: string) => void;
+  onOpenCatAlbum: () => void;
+  onOpenFashionShop: () => void;
   onBack: () => void;
 }
 
-const LANG_ROWS: { code: Locale; label: string; bar: string }[] = [
-  { code: 'pl', label: 'Polski', bar: 'from-pink-400 to-candy-pink' },
-  { code: 'en', label: 'English', bar: 'from-purple-400 to-candy-purple' },
-  { code: 'nl', label: 'Nederlands', bar: 'from-amber-300 to-candy-gold' },
+const LOCALE_META: { id: Locale; label: string }[] = [
+  { id: 'pl', label: 'Polski' },
+  { id: 'en', label: 'English' },
+  { id: 'nl', label: 'Nederlands' },
 ];
 
 export const ChildProfile: React.FC<Props> = ({
   profile,
-  onOpenShop,
-  onOpenBadges,
+  onUpdateName,
+  onOpenCatAlbum,
+  onOpenFashionShop,
   onBack,
 }) => {
+  const locale = profile.locale;
+  const t = UI_TEXT[locale];
+
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(profile.childName);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onBack();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (editingName) {
+          setEditingName(false);
+          setNameDraft(profile.childName);
+        } else {
+          onBack();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onBack]);
+  }, [editingName, profile.childName, onBack]);
 
-  const locale = profile.locale;
-  const t = UI_TEXT[locale];
   const needed = xpNeededForNextLevel(profile.level);
   const xpPct = Math.min(100, Math.round((profile.xp / needed) * 100));
 
-  const princessCount = Object.keys(profile.princessCardTiers ?? {}).length;
-  const badgeCount = Object.keys(profile.catBadgeTiers ?? {}).length;
+  const catsCount = Object.keys(profile.catCardTiers ?? {}).length;
+  const totalFashionUnlockable = DRESS_ITEMS.filter((i) => !i.starter).length;
+  const fashionCount = (profile.unlockedFashionIds ?? []).length;
+  const totalWords = DICTIONARY_WORDS.length;
 
-  const maxSolved = Math.max(
-    10,
-    profile.stats.byLocale.pl.solved,
-    profile.stats.byLocale.en.solved,
-    profile.stats.byLocale.nl.solved
-  );
+  const commitName = () => {
+    sfx.success();
+    onUpdateName(nameDraft.trim());
+    setEditingName(false);
+  };
 
   return (
-    <div className="flex flex-col h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-5 pt-1 overflow-y-auto no-scrollbar">
-      <div className="flex items-center justify-between mb-4 shrink-0">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-5xl mx-auto px-4 md:px-6 pb-5 pt-1 overflow-y-auto no-scrollbar">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3 shrink-0">
         <GameButton variant="dark" onClick={onBack} className="px-3 py-2">
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
@@ -68,30 +96,90 @@ export const ChildProfile: React.FC<Props> = ({
         <div className="w-11" />
       </div>
 
-      <div className="flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-start">
-        <div className="md:col-span-5">
-          {/* Avatar & Level Card */}
-          <div className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/50 rounded-[2rem] p-5 flex flex-col items-center text-center shadow-xl mb-4">
+      {/* Main 2-column grid on PC */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+        {/* Left: Hero Avatar + Inline Editable Name + Rainbow XP + 3 Stats */}
+        <div className="md:col-span-6 space-y-3">
+          <div className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/50 rounded-[2rem] p-5 flex flex-col items-center text-center shadow-xl">
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
               onClick={() => {
                 sfx.pop();
-                onOpenShop();
+                onOpenCatAlbum();
               }}
               className="relative"
-              aria-label={t.changeAvatarHint}
             >
-              <AvatarArt avatarId={profile.activeAvatarId} className="w-28 h-28" />
-              <div className="absolute -bottom-1 -right-1 bg-candy-gold text-plum-950 font-bold text-sm px-3 py-0.5 rounded-full border-2 border-plum-900 shadow">
+              <AvatarArt
+                avatarId={profile.activeAvatarId}
+                outfit={profile.equippedOutfit}
+                className="w-24 h-24 md:w-28 md:h-28"
+              />
+              <span className="absolute -bottom-1 -right-2 bg-candy-gold text-plum-950 text-xs font-extrabold px-2.5 py-0.5 rounded-full border-2 border-plum-900 shadow">
                 {t.levelShort} {profile.level}
-              </div>
+              </span>
             </motion.button>
 
-            <h2 className="text-2xl font-bold text-white mt-3">
-              {profile.childName || t.defaultChildName}
-            </h2>
+            {/* Editable Child Name with Pencil icon */}
+            <div className="mt-3 flex items-center justify-center gap-2 w-full">
+              {editingName ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    commitName();
+                  }}
+                  className="flex items-center gap-1.5 w-full max-w-[240px]"
+                >
+                  <input
+                    type="text"
+                    autoFocus
+                    maxLength={20}
+                    value={nameDraft}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    placeholder={t.defaultChildName}
+                    className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-plum-950 border-2 border-candy-pink text-base font-bold text-white text-center outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="w-9 h-9 rounded-xl bg-candy-mint text-plum-950 flex items-center justify-center shrink-0 active:scale-90"
+                    aria-label="Save"
+                  >
+                    <Check className="w-5 h-5 stroke-[3]" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingName(false);
+                      setNameDraft(profile.childName);
+                    }}
+                    className="w-9 h-9 rounded-xl bg-plum-950 text-purple-300 flex items-center justify-center shrink-0 active:scale-90"
+                    aria-label="Cancel"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <h2 className="text-2xl font-extrabold text-white">
+                    {profile.childName || t.defaultChildName}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfx.pop();
+                      setNameDraft(profile.childName);
+                      setEditingName(true);
+                    }}
+                    aria-label="Edit name"
+                    className="w-8 h-8 rounded-xl bg-plum-950/80 hover:bg-candy-pink/30 border border-white/15 text-pink-200 flex items-center justify-center active:scale-90 transition-colors"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                </>
+              )}
+            </div>
 
+            {/* Large Rainbow XP Bar */}
             <div className="w-full mt-2">
               <RainbowXpBar pct={xpPct} variant="large" />
               <div className="flex justify-center gap-2 text-xs font-bold text-purple-200 mt-1">
@@ -103,84 +191,88 @@ export const ChildProfile: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* 3 Clickable Collection Tiles */}
-          <div className="grid grid-cols-3 gap-2.5 mb-4">
+          {/* 3 Visual Stat Pills */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="bg-plum-900/90 border-2 border-candy-gold/45 rounded-3xl p-3 flex flex-col items-center text-center">
+              <Star className="w-6 h-6 text-candy-gold fill-candy-gold mb-1" />
+              <div className="text-xl font-extrabold text-white">{profile.stars}</div>
+              <div className="text-[11px] font-bold text-purple-300">⭐</div>
+            </div>
+
             <motion.button
               type="button"
-              whileTap={{ scale: 0.93 }}
+              whileTap={{ scale: 0.95 }}
               onClick={() => {
                 sfx.pop();
-                onOpenShop();
+                onOpenCatAlbum();
               }}
-              className="bg-plum-900/90 hover:bg-plum-800/90 border-2 border-candy-gold/45 rounded-3xl p-3 flex flex-col items-center text-center shadow-lg transition-colors"
+              className="bg-plum-900/90 border-2 border-candy-pink/45 rounded-3xl p-3 flex flex-col items-center text-center"
             >
-              <Star className="w-7 h-7 text-candy-gold fill-candy-gold mb-1" />
-              <span className="text-xl font-bold text-candy-gold">{profile.stars}</span>
-              <span className="text-[11px] font-semibold text-purple-200">{t.statStars}</span>
+              <Cat className="w-6 h-6 text-candy-pink mb-1" />
+              <div className="text-xl font-extrabold text-white">
+                {catsCount}/{CAT_CARDS.length}
+              </div>
+              <div className="text-[11px] font-bold text-purple-300">🐱</div>
             </motion.button>
 
             <motion.button
               type="button"
-              whileTap={{ scale: 0.93 }}
+              whileTap={{ scale: 0.95 }}
               onClick={() => {
                 sfx.pop();
-                onOpenShop();
+                onOpenFashionShop();
               }}
-              className="bg-plum-900/90 hover:bg-plum-800/90 border-2 border-candy-pink/45 rounded-3xl p-3 flex flex-col items-center text-center shadow-lg transition-colors"
+              className="bg-plum-900/90 border-2 border-candy-mint/45 rounded-3xl p-3 flex flex-col items-center text-center"
             >
-              <Crown className="w-7 h-7 text-candy-pink mb-1" />
-              <span className="text-xl font-bold text-white">
-                {princessCount}/{PRINCESS_CARDS.length}
-              </span>
-              <span className="text-[11px] font-semibold text-purple-200">{t.statPrincesses}</span>
-            </motion.button>
-
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.93 }}
-              onClick={() => {
-                sfx.pop();
-                onOpenBadges();
-              }}
-              className="bg-plum-900/90 hover:bg-plum-800/90 border-2 border-candy-mint/45 rounded-3xl p-3 flex flex-col items-center text-center shadow-lg transition-colors"
-            >
-              <Trophy className="w-7 h-7 text-candy-mint mb-1" />
-              <span className="text-xl font-bold text-white">
-                {badgeCount}/{CAT_BADGES.length}
-              </span>
-              <span className="text-[11px] font-semibold text-purple-200">{t.statBadges}</span>
+              <Gift className="w-6 h-6 text-candy-mint mb-1" />
+              <div className="text-xl font-extrabold text-white">
+                {fashionCount}/{totalFashionUnlockable}
+              </div>
+              <div className="text-[11px] font-bold text-purple-300">👗</div>
             </motion.button>
           </div>
         </div>
 
-        {/* Language Progress Bars */}
-        <div className="md:col-span-7 bg-plum-900/90 border border-white/10 rounded-3xl p-4 md:p-5 space-y-3.5">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-purple-300">
+        {/* Right: Honest Language Progress Bars (out of 216 words!) */}
+        <div className="md:col-span-6 bg-plum-900/90 border border-white/10 rounded-[2rem] p-5 space-y-4 shadow-xl">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-purple-200">
             {t.myLanguages}
           </h3>
-          {LANG_ROWS.map((row) => {
-            const count = profile.stats.byLocale[row.code]?.solved ?? 0;
-            const width = Math.max(count > 0 ? 10 : 0, Math.round((count / maxSolved) * 100));
-            return (
-              <div key={row.code}>
-                <div className="flex items-center justify-between text-sm font-bold mb-1">
-                  <span className="text-white flex items-center gap-2">
-                    <FlagIcon locale={row.code} className="w-5 h-3.5" />
-                    {row.label}
-                  </span>
-                  <span className="text-purple-200">
-                    {formatWordCount(count, locale)}
-                  </span>
+
+          <div className="space-y-4">
+            {LOCALE_META.map((loc) => {
+              const mastered = (profile.masteredWords?.[loc.id] ?? []).length;
+              const pct = Math.min(100, Math.round((mastered / totalWords) * 100));
+              const unlockedLvl = getUnlockedWordLevel(
+                loc.id,
+                profile.masteredWords?.[loc.id] ?? [],
+                profile.unlockAllWordLevels
+              );
+
+              return (
+                <div key={loc.id} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-sm font-bold">
+                    <div className="flex items-center gap-2 text-white">
+                      <FlagIcon locale={loc.id} className="w-6 h-4" />
+                      <span>{loc.label}</span>
+                      <span className="text-[10px] font-extrabold bg-candy-purple/40 text-purple-200 px-2 py-0.5 rounded-full">
+                        P{unlockedLvl}
+                      </span>
+                    </div>
+                    <span className="text-candy-gold">
+                      {mastered} / {totalWords}
+                    </span>
+                  </div>
+                  <div className="w-full h-3.5 bg-plum-950 rounded-full overflow-hidden p-0.5 border border-white/10">
+                    <div
+                      className="h-full bg-gradient-to-r from-candy-pink via-candy-gold to-candy-mint rounded-full transition-all duration-500"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="w-full h-3.5 bg-plum-950 rounded-full overflow-hidden p-0.5">
-                  <div
-                    className={`h-full bg-gradient-to-r ${row.bar} rounded-full transition-all duration-500`}
-                    style={{ width: `${width}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

@@ -32,10 +32,9 @@ export type TrackedModuleId =
   | 'dictionary'
   | 'coloring'
   | 'dressup'
-  | 'dollhouse'
   | 'pet'
-  | 'princess-shop'
-  | 'cat-badges'
+  | 'cat-album'
+  | 'fashion-shop'
   | 'child-profile';
 
 export interface WordAttemptRecord {
@@ -175,42 +174,26 @@ export interface CatVisualSpec {
   prop: CatProp;
 }
 
-export interface CatBadgeDef {
-  id: string;
-  visual: CatVisualSpec;
-  imageUrl?: string;
-  name: LocalizedText;
-  taskLabel: LocalizedText;
-  thresholds: [number, number, number, number];
-}
+export type CatSeriesId = 'royal' | 'sweet' | 'magic' | 'cozy';
 
-export type PrincessSeriesId = 'palace' | 'fairy' | 'cosmic' | 'mermaid';
-
-export type DiceBearStyleId = 'lorelei' | 'adventurer' | 'avataaars' | 'bigSmile';
-
-export interface PrincessSeriesMeta {
-  id: PrincessSeriesId;
-  style: DiceBearStyleId;
+export interface CatSeriesMeta {
+  id: CatSeriesId;
   emoji: string;
   packGradient: string;
   borderAccent: string;
-  badgeColor: string;
   title: LocalizedText;
 }
 
-export interface PrincessCardDef {
+export interface CatCardDef {
   id: string;
-  series: PrincessSeriesId;
-  seed: string;
-  bgGradient: string;
-  crownType: 'crown' | 'tiara' | 'flower' | 'moon' | 'shell';
-  imageUrl?: string;
+  series: CatSeriesId;
+  visual: CatVisualSpec;
   name: LocalizedText;
   tagline: LocalizedText;
 }
 
-export interface BoosterRollResult {
-  card: PrincessCardDef;
+export interface CatBoosterRollResult {
+  card: CatCardDef;
   previousTier: 0 | CardTier;
   newTier: CardTier;
   isNew: boolean;
@@ -218,10 +201,56 @@ export interface BoosterRollResult {
   isLuckyBonus: boolean;
 }
 
-export interface BadgeUpgradeEvent {
-  badge: CatBadgeDef;
-  newTier: CardTier;
-  starsReward: number;
+export type FashionSeriesId = 'royal' | 'magic' | 'casual' | 'scenes';
+
+export interface FashionSeriesMeta {
+  id: FashionSeriesId;
+  emoji: string;
+  packGradient: string;
+  borderAccent: string;
+  title: LocalizedText;
+}
+
+export type DressSlot =
+  | 'eyes'
+  | 'mouth'
+  | 'head'
+  | 'top'
+  | 'bottom'
+  | 'dress'
+  | 'shoes'
+  | 'glasses'
+  | 'wings'
+  | 'handheld'
+  | 'neck'
+  | 'aura'
+  | 'scene';
+
+export interface DressItemDef {
+  id: string;
+  slot: DressSlot;
+  series: FashionSeriesId;
+  starter?: boolean;
+  emoji: string;
+  color?: string;
+  label: LocalizedText;
+}
+
+export interface EquippedOutfit {
+  catId: string;
+  eyes: string;
+  mouth: string;
+  head: string;
+  top: string;
+  bottom: string;
+  dress: string;
+  shoes: string;
+  glasses: string;
+  wings: string;
+  handheld: string;
+  neck: string;
+  aura: string;
+  scene: string;
 }
 
 export interface PetState {
@@ -285,21 +314,18 @@ export interface PlayerProfile {
   xp: number;
   level: number;
   stars: number;
-  activeSkinId: string;
-  activeAvatarId: string;
+  activeAvatarId: string; // 'custom-kitty' OR a CatCardDef.id
   masteredWords: Record<Locale, string[]>;
-  catBadgeTiers: Record<string, CardTier>;
-  princessCardTiers: Record<string, CardTier>;
-  unlockedShopItems: string[];
+  catCardTiers: Record<string, CardTier>;
+  catBoosters: number;
+  unlockedFashionIds: string[];
   coloringCompletedIds: string[];
   petRewardClaimedAt: number;
   boostersOpened: number;
-  completedPackIds: string[];
   crosswordsCompleted: number;
   mathRoundsCompleted: number;
   perfectRoundsCompleted: number;
-  equippedOutfit: Record<string, string>;
-  dollhouseRooms: Record<string, string>;
+  equippedOutfit: EquippedOutfit;
   pet: PetState;
   stats: PlayerStats;
 }

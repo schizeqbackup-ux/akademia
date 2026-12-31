@@ -6,23 +6,24 @@ import {
   Star,
   Lock,
   Palette,
-  Crown,
-  Home,
+  Shirt,
   Cat,
   CheckCircle2,
-  Trophy,
+  Gift,
   Play,
   Save,
   Check,
 } from 'lucide-react';
 import {
-  BadgeUpgradeEvent,
-  BoosterRollResult,
+  CatBoosterRollResult,
+  CatSeriesId,
+  DressItemDef,
   EngineResult,
+  EquippedOutfit,
+  FashionSeriesId,
   Locale,
   PetState,
   PlayerProfile,
-  PrincessSeriesId,
   TrackedModuleId,
   WordDifficulty,
   WordPack,
@@ -44,15 +45,12 @@ import {
   getUnlockedWordsPool,
 } from './content/dictionary';
 import { buildLevelWordPack } from './content/packs';
-import { CAT_BADGES, evaluateCatBadgeUpgrades } from './content/catBadges';
+import { CAT_CARDS, rollCatBooster } from './content/catAlbum';
 import {
-  BOOSTER_COST,
-  PRINCESS_CARDS,
-  rollBoosterCard,
-} from './content/princessCatalog';
-import { NeocatArt } from './content/NeocatArt';
+  FASHION_BOOSTER_COST,
+  rollFashionBooster,
+} from './content/fashionCatalog';
 import { AvatarArt } from './shared/components/AvatarArt';
-import { getTierLabel } from './shared/components/CardFrame';
 import { TopBar } from './shared/components/TopBar';
 import { GameButton } from './shared/components/GameButton';
 import { GameTileArtwork } from './shared/components/GameTileArtwork';
@@ -62,10 +60,9 @@ import { MathEngine } from './engines/math/MathEngine';
 import { DictionaryScreen } from './engines/dictionary/DictionaryScreen';
 import { ColoringEngine } from './engines/coloring/ColoringEngine';
 import { DressUpStudio } from './engines/dressup/DressUpStudio';
-import { DollhouseScreen } from './engines/dollhouse/DollhouseScreen';
 import { KittyPetScreen } from './engines/pet/KittyPetScreen';
-import { CatBadgesScreen } from './meta/cat-badges/CatBadgesScreen';
-import { PrincessShopScreen } from './meta/princess-shop/PrincessShopScreen';
+import { CatAlbumScreen } from './meta/cat-album/CatAlbumScreen';
+import { FashionShopScreen } from './meta/fashion-shop/FashionShopScreen';
 import { ChildProfile } from './meta/child-profile/ChildProfile';
 import { ParentPanel } from './meta/parent-panel/ParentPanel';
 import { sfx } from './shared/utils/audio';
@@ -80,10 +77,9 @@ type Screen =
   | 'dictionary'
   | 'coloring'
   | 'dressup'
-  | 'dollhouse'
   | 'pet'
-  | 'princess-shop'
-  | 'cat-badges'
+  | 'cat-album'
+  | 'fashion-shop'
   | 'child-profile'
   | 'parent';
 
@@ -94,10 +90,9 @@ function screenToModule(screen: Screen): TrackedModuleId | null {
   if (screen === 'dictionary') return 'dictionary';
   if (screen === 'coloring') return 'coloring';
   if (screen === 'dressup') return 'dressup';
-  if (screen === 'dollhouse') return 'dollhouse';
   if (screen === 'pet') return 'pet';
-  if (screen === 'princess-shop') return 'princess-shop';
-  if (screen === 'cat-badges') return 'cat-badges';
+  if (screen === 'cat-album') return 'cat-album';
+  if (screen === 'fashion-shop') return 'fashion-shop';
   if (screen === 'child-profile') return 'child-profile';
   if (screen === 'home') return 'home';
   return null;
@@ -109,25 +104,21 @@ export default function App() {
   const [activePack, setActivePack] = useState<WordPack | null>(null);
   const [activeWordLevel, setActiveWordLevel] = useState<WordDifficulty>(1);
   const [runKey, setRunKey] = useState(0);
-  const [badgeToast, setBadgeToast] = useState<BadgeUpgradeEvent | null>(null);
   const [justSavedBackup, setJustSavedBackup] = useState(false);
-  const saveFeedbackTimerRef = useRef<number | null>(null);
 
   const [rewardSummary, setRewardSummary] = useState<{
     mode: 'scramble' | 'crossword' | 'math';
     result: EngineResult;
-    badgeUpgrade: BadgeUpgradeEvent | null;
   } | null>(null);
 
   const lastActivityRef = useRef<number>(Date.now());
   const screenRef = useRef<Screen>(screen);
   screenRef.current = screen;
-  const toastTimerRef = useRef<number | null>(null);
+  const saveFeedbackTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     loadProfile().then(setProfile);
     return () => {
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
       if (saveFeedbackTimerRef.current) window.clearTimeout(saveFeedbackTimerRef.current);
     };
   }, []);
@@ -173,35 +164,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const showBadgeBanner = (ev: BadgeUpgradeEvent) => {
-    setBadgeToast(ev);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setBadgeToast(null), 4500);
-  };
-
-  const commitProfileWithBadges = (
-    candidate: PlayerProfile,
-    suppressToast = false
-  ): { profile: PlayerProfile; firstUpgrade: BadgeUpgradeEvent | null } => {
-    const evalRes = evaluateCatBadgeUpgrades(candidate);
-    let next = candidate;
-
-    if (evalRes.upgrades.length > 0) {
-      next = {
-        ...candidate,
-        catBadgeTiers: evalRes.nextTiers,
-        stars: candidate.stars + evalRes.totalStarsReward,
-      };
-      if (!suppressToast) {
-        showBadgeBanner(evalRes.upgrades[0]);
-      }
-    }
-
-    setProfile(next);
-    saveProfile(next);
-    return { profile: next, firstUpgrade: evalRes.upgrades[0] ?? null };
-  };
-
   const updateProfile = (next: PlayerProfile) => {
     setProfile(next);
     saveProfile(next);
@@ -226,7 +188,6 @@ export default function App() {
     saveProfile(fresh);
     setActivePack(null);
     setRewardSummary(null);
-    setBadgeToast(null);
     setScreen('home');
   };
 
@@ -258,8 +219,8 @@ export default function App() {
 
   const locale: Locale = profile.locale;
   const t = UI_TEXT[locale];
-  const princessCount = Object.keys(profile.princessCardTiers ?? {}).length;
-  const badgeCount = Object.keys(profile.catBadgeTiers ?? {}).length;
+  const catsOwned = Object.keys(profile.catCardTiers ?? {}).length;
+  const catBoosters = profile.catBoosters ?? 0;
   const unlockedWordLevel = getUnlockedWordLevel(
     locale,
     profile.masteredWords?.[locale] ?? [],
@@ -280,21 +241,19 @@ export default function App() {
     navigateTo('play-scramble');
   };
 
+  // Every completed task awards +1 Cat Booster!
   const handlePackComplete = (result: EngineResult) => {
     if (!activePack) return;
-
     let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
     updated = recordWordEvents(updated, result.wordEvents);
-    if (result.hintsUsed === 0) {
-      updated = { ...updated, perfectRoundsCompleted: (updated.perfectRoundsCompleted ?? 0) + 1 };
-    }
-
-    const committed = commitProfileWithBadges(updated);
-    setRewardSummary({
-      mode: 'scramble',
-      result,
-      badgeUpgrade: committed.firstUpgrade,
-    });
+    updated = {
+      ...updated,
+      catBoosters: (updated.catBoosters ?? 0) + 1,
+      perfectRoundsCompleted:
+        (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
+    };
+    updateProfile(updated);
+    setRewardSummary({ mode: 'scramble', result });
   };
 
   const handleCrosswordComplete = (result: EngineResult) => {
@@ -302,17 +261,13 @@ export default function App() {
     updated = recordWordEvents(updated, result.wordEvents);
     updated = {
       ...updated,
+      catBoosters: (updated.catBoosters ?? 0) + 1,
       crosswordsCompleted: (updated.crosswordsCompleted ?? 0) + 1,
       perfectRoundsCompleted:
         (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
     };
-
-    const committed = commitProfileWithBadges(updated);
-    setRewardSummary({
-      mode: 'crossword',
-      result,
-      badgeUpgrade: committed.firstUpgrade,
-    });
+    updateProfile(updated);
+    setRewardSummary({ mode: 'crossword', result });
   };
 
   const handleMathComplete = (result: EngineResult) => {
@@ -320,36 +275,44 @@ export default function App() {
     updated = recordMathEvents(updated, result.mathEvents);
     updated = {
       ...updated,
+      catBoosters: (updated.catBoosters ?? 0) + 1,
       mathRoundsCompleted: (updated.mathRoundsCompleted ?? 0) + 1,
       perfectRoundsCompleted:
         (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
     };
-
-    const committed = commitProfileWithBadges(updated);
-    setRewardSummary({
-      mode: 'math',
-      result,
-      badgeUpgrade: committed.firstUpgrade,
-    });
+    updateProfile(updated);
+    setRewardSummary({ mode: 'math', result });
   };
 
-  const handleBuyBooster = (seriesId: PrincessSeriesId): BoosterRollResult | null => {
-    if (profile.stars < BOOSTER_COST) return null;
-    const roll = rollBoosterCard(seriesId, profile.princessCardTiers ?? {});
+  const handleOpenCatBooster = (seriesId: CatSeriesId): CatBoosterRollResult | null => {
+    if ((profile.catBoosters ?? 0) <= 0) return null;
+    const roll = rollCatBooster(seriesId, profile.catCardTiers ?? {});
     if (!roll) return null;
 
-    const updated: PlayerProfile = {
+    updateProfile({
       ...profile,
-      stars: profile.stars - BOOSTER_COST,
+      catBoosters: Math.max(0, (profile.catBoosters ?? 0) - 1),
       boostersOpened: (profile.boostersOpened ?? 0) + 1,
-      princessCardTiers: {
-        ...(profile.princessCardTiers ?? {}),
+      catCardTiers: {
+        ...(profile.catCardTiers ?? {}),
         [roll.card.id]: roll.newTier,
       },
-    };
-
-    commitProfileWithBadges(updated);
+    });
     return roll;
+  };
+
+  const handleBuyFashionBooster = (seriesId: FashionSeriesId): DressItemDef | null => {
+    if (profile.stars < FASHION_BOOSTER_COST) return null;
+    const item = rollFashionBooster(seriesId, profile.unlockedFashionIds ?? []);
+    if (!item) return null;
+
+    updateProfile({
+      ...profile,
+      stars: profile.stars - FASHION_BOOSTER_COST,
+      boostersOpened: (profile.boostersOpened ?? 0) + 1,
+      unlockedFashionIds: Array.from(new Set([...(profile.unlockedFashionIds ?? []), item.id])),
+    });
+    return item;
   };
 
   const handleFinishColoring = (pageId: string) => {
@@ -361,43 +324,19 @@ export default function App() {
         coloringCompletedIds: [...(updated.coloringCompletedIds ?? []), pageId],
       };
     }
-    commitProfileWithBadges(updated);
+    updateProfile(updated);
   };
 
-  const handleEquipOutfit = (slot: string, itemId: string) => {
-    updateProfile({
-      ...profile,
-      equippedOutfit: { ...(profile.equippedOutfit ?? {}), [slot]: itemId },
-    });
+  const handleChangeOutfit = (nextOutfit: EquippedOutfit) => {
+    updateProfile({ ...profile, equippedOutfit: nextOutfit });
   };
 
-  const handleBuyOutfitItem = (itemId: string, cost: number, slot: string): boolean => {
-    if (profile.stars < cost) return false;
+  const handleDressSpecificCat = (catId: string) => {
     updateProfile({
       ...profile,
-      stars: profile.stars - cost,
-      unlockedShopItems: Array.from(new Set([...(profile.unlockedShopItems ?? []), itemId])),
-      equippedOutfit: { ...(profile.equippedOutfit ?? {}), [slot]: itemId },
+      equippedOutfit: { ...profile.equippedOutfit, catId },
     });
-    return true;
-  };
-
-  const handlePlaceDollhouse = (roomKey: string, itemId: string) => {
-    updateProfile({
-      ...profile,
-      dollhouseRooms: { ...(profile.dollhouseRooms ?? {}), [roomKey]: itemId },
-    });
-  };
-
-  const handleBuyDollhouseItem = (itemId: string, cost: number, roomKey: string): boolean => {
-    if (profile.stars < cost) return false;
-    updateProfile({
-      ...profile,
-      stars: profile.stars - cost,
-      unlockedShopItems: Array.from(new Set([...(profile.unlockedShopItems ?? []), itemId])),
-      dollhouseRooms: { ...(profile.dollhouseRooms ?? {}), [roomKey]: itemId },
-    });
-    return true;
+    navigateTo('dressup');
   };
 
   const handleChildQuickSave = async () => {
@@ -418,10 +357,8 @@ export default function App() {
     };
     if (claimBonus) {
       updated = applyRewards(updated, 15, 4);
-      commitProfileWithBadges(updated);
-    } else {
-      updateProfile(updated);
     }
+    updateProfile(updated);
   };
 
   const creativeModules: {
@@ -432,60 +369,27 @@ export default function App() {
     iconColor: string;
   }[] = [
     { id: 'coloring', label: t.soonColoring, icon: Palette, border: 'border-candy-pink/55', iconColor: 'text-candy-pink' },
-    { id: 'dressup', label: t.soonDressup, icon: Crown, border: 'border-candy-gold/55', iconColor: 'text-candy-gold' },
-    { id: 'dollhouse', label: t.soonDollhouse, icon: Home, border: 'border-candy-mint/55', iconColor: 'text-candy-mint' },
+    { id: 'dressup', label: t.soonDressup, icon: Shirt, border: 'border-candy-gold/55', iconColor: 'text-candy-gold' },
     { id: 'pet', label: t.soonPet, icon: Cat, border: 'border-candy-purple/60', iconColor: 'text-purple-300' },
   ];
 
   return (
     <div className="app-shell h-full w-full bg-magic-radial flex flex-col overflow-hidden relative">
-      {/* Scaling Cat Badge Upgrade Toast */}
-      <AnimatePresence>
-        {badgeToast && (
-          <motion.div
-            initial={{ y: -90, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -90, opacity: 0 }}
-            onClick={() => {
-              setBadgeToast(null);
-              navigateTo('cat-badges');
-            }}
-            className="no-print fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-sm bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-plum-950 rounded-3xl p-2.5 shadow-2xl border-2 border-white flex items-center gap-3 cursor-pointer"
-          >
-            <NeocatArt
-              visual={badgeToast.badge.visual}
-              imageUrl={badgeToast.badge.imageUrl}
-              isGoldRing={badgeToast.newTier >= 3}
-              className="w-12 h-12 shrink-0"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1">
-                <Trophy className="w-3.5 h-3.5" />
-                {t.badgeUpgradeToast} +{badgeToast.starsReward} ⭐
-              </div>
-              <div className="font-bold text-sm truncate">
-                {badgeToast.badge.name[locale]} • {getTierLabel(badgeToast.newTier, locale)}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {screen !== 'parent' && (
         <TopBar
           profile={profile}
           onChangeLocale={(loc) => updateProfile({ ...profile, locale: loc })}
           onOpenChildProfile={() => navigateTo('child-profile')}
-          onOpenShop={() => navigateTo('princess-shop')}
+          onOpenShop={() => navigateTo('fashion-shop')}
           onOpenParent={() => navigateTo('parent')}
         />
       )}
 
       <main className="flex-1 overflow-hidden relative">
-        {/* MENU 2.0: 4 Learning Tiles + 4 Playable Creative Tiles */}
+        {/* HOME MENU: 4 Learning Tiles + 3 Creative Tiles */}
         {screen === 'home' && (
-          <div className="h-full w-full max-w-md md:max-w-4xl lg:max-w-5xl mx-auto px-4 md:px-6 pb-4 md:pb-6 pt-1 flex flex-col justify-between overflow-y-auto no-scrollbar">
-            {/* Compact Hero: Title + Princesses Shop + Cat Badges + Avatar */}
+          <div className="h-full w-full max-w-md md:max-w-5xl mx-auto px-4 md:px-6 pb-4 md:pb-6 pt-1 flex flex-col justify-between overflow-y-auto no-scrollbar">
+            {/* Compact Hero: Cat Album + Fashion Boosters + Icon Save + Avatar */}
             <div className="relative bg-gradient-to-br from-plum-800 via-plum-900 to-plum-950 border-2 border-candy-pink/45 rounded-[2rem] px-4 py-3 flex items-center justify-between gap-3 shadow-xl shrink-0">
               <div className="min-w-0">
                 <h1 className="text-xl sm:text-2xl font-bold text-white leading-tight">
@@ -493,44 +397,44 @@ export default function App() {
                 </h1>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
                   <GameButton
-                    variant="gold"
-                    onClick={() => {
-                      sfx.pop();
-                      navigateTo('princess-shop');
-                    }}
-                    className="px-3.5 py-2 text-xs sm:text-sm"
-                  >
-                    <Crown className="w-4 h-4" />
-                    {t.btnPrincesses} ({princessCount}/{PRINCESS_CARDS.length})
-                  </GameButton>
-
-                  <GameButton
                     variant="purple"
                     onClick={() => {
                       sfx.pop();
-                      navigateTo('cat-badges');
+                      navigateTo('cat-album');
+                    }}
+                    className="px-3.5 py-2 text-xs sm:text-sm relative"
+                  >
+                    <Cat className="w-4 h-4" />
+                    {catsOwned}/{CAT_CARDS.length}
+                    {catBoosters > 0 && (
+                      <span className="ml-1 px-1.5 py-0.5 rounded-full bg-candy-gold text-plum-950 text-[11px] font-extrabold">
+                        🎁 {catBoosters}
+                      </span>
+                    )}
+                  </GameButton>
+
+                  <GameButton
+                    variant="gold"
+                    onClick={() => {
+                      sfx.pop();
+                      navigateTo('fashion-shop');
                     }}
                     className="px-3.5 py-2 text-xs sm:text-sm"
                   >
-                    <Trophy className="w-4 h-4" />
-                    {t.btnCatBadges} ({badgeCount}/{CAT_BADGES.length})
+                    <Gift className="w-4 h-4" />
+                    {t.btnFashionShop}
                   </GameButton>
 
                   <GameButton
                     variant={justSavedBackup ? 'mint' : 'dark'}
                     onClick={handleChildQuickSave}
-                    className="px-3 py-2 text-xs sm:text-sm"
+                    className="px-3 py-2"
+                    aria-label={t.btnSaveGame}
                   >
                     {justSavedBackup ? (
-                      <>
-                        <Check className="w-4 h-4 stroke-[3]" />
-                        {t.btnSavedDone}
-                      </>
+                      <Check className="w-4 h-4 stroke-[3]" />
                     ) : (
-                      <>
-                        <Save className="w-4 h-4 text-candy-mint" />
-                        {t.btnSaveGame}
-                      </>
+                      <Save className="w-4 h-4 text-candy-mint" />
                     )}
                   </GameButton>
                 </div>
@@ -546,11 +450,15 @@ export default function App() {
                 aria-label={t.myProfile}
                 className="shrink-0"
               >
-                <AvatarArt avatarId={profile.activeAvatarId} className="w-16 h-16 sm:w-20 sm:h-20" />
+                <AvatarArt
+                  avatarId={profile.activeAvatarId}
+                  outfit={profile.equippedOutfit}
+                  className="w-16 h-16 sm:w-20 sm:h-20"
+                />
               </motion.button>
             </div>
 
-            {/* 4 Big Visual Learning Tiles (2x2 mobile, 4-in-a-row PC) */}
+            {/* 4 Big Visual Learning Tiles */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 my-2.5 md:my-4 flex-1 max-h-[360px] md:max-h-[260px]">
               <motion.button
                 type="button"
@@ -607,38 +515,33 @@ export default function App() {
               </motion.button>
             </div>
 
-            {/* 4 Playable Creative & Fun Modules! */}
-            <div className="shrink-0">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-purple-300/80 mb-1.5 px-1">
-                ✨ {t.creativeSectionTitle}
-              </div>
-              <div className="grid grid-cols-4 gap-2 md:gap-4">
-                {creativeModules.map((mod) => {
-                  const Icon = mod.icon;
-                  return (
-                    <motion.button
-                      key={mod.id}
-                      type="button"
-                      whileTap={{ scale: 0.93 }}
-                      onClick={() => {
-                        sfx.pop();
-                        navigateTo(mod.id);
-                      }}
-                      className={`bg-gradient-to-b from-plum-800 to-plum-900 border-2 ${mod.border} rounded-2xl md:rounded-3xl py-2.5 md:py-4 px-1 flex flex-col items-center justify-center text-center shadow-lg hover:brightness-110 transition-all`}
-                    >
-                      <Icon className={`w-6 h-6 md:w-8 md:h-8 ${mod.iconColor} mb-1`} />
-                      <span className="text-[11px] md:text-sm font-bold text-white truncate w-full px-1">
-                        {mod.label}
-                      </span>
-                    </motion.button>
-                  );
-                })}
-              </div>
+            {/* 3 Equal Creative Modules (Coloring, DressUp 2.0, Kitty Pet) */}
+            <div className="grid grid-cols-3 gap-2.5 md:gap-4 shrink-0">
+              {creativeModules.map((mod) => {
+                const Icon = mod.icon;
+                return (
+                  <motion.button
+                    key={mod.id}
+                    type="button"
+                    whileTap={{ scale: 0.94 }}
+                    onClick={() => {
+                      sfx.pop();
+                      navigateTo(mod.id);
+                    }}
+                    className={`bg-gradient-to-b from-plum-800 to-plum-900 border-2 ${mod.border} rounded-2xl md:rounded-3xl py-3 md:py-4 px-2 flex flex-col items-center justify-center text-center shadow-lg hover:brightness-110 transition-all`}
+                  >
+                    <Icon className={`w-7 h-7 md:w-9 md:h-9 ${mod.iconColor} mb-1`} />
+                    <span className="text-xs md:text-sm font-bold text-white truncate w-full">
+                      {mod.label}
+                    </span>
+                  </motion.button>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* 3 SEQUENTIAL WORD SCRAMBLE LEVELS */}
+        {/* 3 SEQUENTIAL WORD SCRAMBLE LEVELS (Symbol-first) */}
         {screen === 'scramble-levels' && (
           <div className="h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 pt-1 flex flex-col overflow-hidden">
             <div className="flex items-center justify-between mb-4 shrink-0">
@@ -652,7 +555,7 @@ export default function App() {
               >
                 <ArrowLeft className="w-5 h-5" />
               </GameButton>
-              <h1 className="text-xl md:text-2xl font-bold text-white">{t.levelsTitle}</h1>
+              <div className="text-2xl">🔤</div>
               <div className="w-11" />
             </div>
 
@@ -688,26 +591,15 @@ export default function App() {
                       {isUnlocked ? emoji : <Lock className="w-8 h-8 text-purple-400" />}
                     </div>
 
-                    <div className="text-xl font-extrabold text-white">
-                      {t.levelCardTitle} {lvl}
+                    <div className="text-3xl font-extrabold text-white">{lvl}</div>
+
+                    <div className="text-sm font-bold text-purple-200 mt-1 flex items-center gap-1">
+                      {prog.isComplete && <CheckCircle2 className="w-4 h-4 text-candy-mint" />}
+                      <span>
+                        {prog.mastered} / {prog.total}
+                      </span>
                     </div>
 
-                    {prog.isComplete ? (
-                      <div className="inline-flex items-center gap-1 text-xs font-bold text-candy-mint mt-1">
-                        <CheckCircle2 className="w-4 h-4" />
-                        {t.levelCompletedBadge}
-                      </div>
-                    ) : !isUnlocked ? (
-                      <div className="text-xs font-semibold text-purple-300 mt-1">
-                        {t.levelLockedHint}
-                      </div>
-                    ) : (
-                      <div className="text-xs font-semibold text-purple-200 mt-1">
-                        {prog.mastered} / {prog.total} {t.levelMasteredWords}
-                      </div>
-                    )}
-
-                    {/* Progress bar */}
                     <div className="w-full h-2.5 bg-plum-950 rounded-full overflow-hidden mt-3 mb-4">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${
@@ -724,17 +616,14 @@ export default function App() {
                     </div>
 
                     <div
-                      className={`w-full py-2.5 rounded-2xl font-bold text-sm flex items-center justify-center gap-1.5 ${
+                      className={`w-full py-2.5 rounded-2xl font-bold text-sm flex items-center justify-center ${
                         isUnlocked
                           ? 'bg-candy-pink text-white shadow'
                           : 'bg-plum-900 text-purple-400'
                       }`}
                     >
                       {isUnlocked ? (
-                        <>
-                          <Play className="w-4 h-4 fill-current" />
-                          {t.play}
-                        </>
+                        <Play className="w-5 h-5 fill-current" />
                       ) : (
                         <Lock className="w-4 h-4" />
                       )}
@@ -816,20 +705,11 @@ export default function App() {
         {screen === 'dressup' && (
           <DressUpStudio
             profile={profile}
-            onEquip={handleEquipOutfit}
-            onBuyItem={handleBuyOutfitItem}
-            onExit={() => {
-              sfx.back();
-              navigateTo('home');
-            }}
-          />
-        )}
-
-        {screen === 'dollhouse' && (
-          <DollhouseScreen
-            profile={profile}
-            onPlaceItem={handlePlaceDollhouse}
-            onBuyItem={handleBuyDollhouseItem}
+            onChangeOutfit={handleChangeOutfit}
+            onSetCustomAvatar={() =>
+              updateProfile({ ...profile, activeAvatarId: 'custom-kitty' })
+            }
+            onOpenFashionShop={() => navigateTo('fashion-shop')}
             onExit={() => {
               sfx.back();
               navigateTo('home');
@@ -848,12 +728,13 @@ export default function App() {
           />
         )}
 
-        {screen === 'princess-shop' && (
-          <PrincessShopScreen
+        {screen === 'cat-album' && (
+          <CatAlbumScreen
             profile={profile}
-            onBuyBooster={handleBuyBooster}
-            onSelectAvatar={(cardId) =>
-              updateProfile({ ...profile, activeAvatarId: cardId })
+            onOpenCatBooster={handleOpenCatBooster}
+            onDressCat={handleDressSpecificCat}
+            onSelectAvatar={(catId) =>
+              updateProfile({ ...profile, activeAvatarId: catId })
             }
             onBack={() => {
               sfx.back();
@@ -862,12 +743,11 @@ export default function App() {
           />
         )}
 
-        {screen === 'cat-badges' && (
-          <CatBadgesScreen
+        {screen === 'fashion-shop' && (
+          <FashionShopScreen
             profile={profile}
-            onSelectAvatar={(badgeId) =>
-              updateProfile({ ...profile, activeAvatarId: badgeId })
-            }
+            onBuyFashionBooster={handleBuyFashionBooster}
+            onGoDressUp={() => navigateTo('dressup')}
             onBack={() => {
               sfx.back();
               navigateTo('home');
@@ -878,8 +758,9 @@ export default function App() {
         {screen === 'child-profile' && (
           <ChildProfile
             profile={profile}
-            onOpenShop={() => navigateTo('princess-shop')}
-            onOpenBadges={() => navigateTo('cat-badges')}
+            onUpdateName={(name) => updateProfile({ ...profile, childName: name })}
+            onOpenCatAlbum={() => navigateTo('cat-album')}
+            onOpenFashionShop={() => navigateTo('fashion-shop')}
             onBack={() => {
               sfx.back();
               navigateTo('home');
@@ -900,7 +781,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Reward Modal */}
+      {/* Reward Modal (Awards +XP, +Stars, AND +1 Cat Booster!) */}
       <AnimatePresence>
         {rewardSummary && (
           <motion.div
@@ -915,52 +796,35 @@ export default function App() {
               exit={{ scale: 0.8, opacity: 0 }}
               className="w-full max-w-xs bg-gradient-to-b from-plum-800 to-plum-950 border-4 border-candy-pink rounded-[2rem] p-6 text-center shadow-2xl"
             >
-              <div className="text-4xl mb-1">🎉👑✨</div>
-              <h2 className="text-2xl font-bold text-white">{t.packDoneTitle}</h2>
-              <p className="text-sm text-pink-200 mt-1">{t.packDoneSub}</p>
+              <div className="text-4xl mb-2">🎉🐱✨</div>
 
-              <div className="flex items-center justify-center gap-3 my-4">
-                <div className="bg-plum-950 border border-candy-purple/40 rounded-2xl px-4 py-2 font-bold text-purple-200">
+              <div className="flex flex-wrap items-center justify-center gap-2 my-4">
+                <div className="bg-plum-950 border border-candy-purple/40 rounded-2xl px-3 py-2 font-bold text-purple-200 text-sm">
                   +{rewardSummary.result.xpEarned} XP
                 </div>
-                <div className="bg-plum-950 border border-candy-gold/40 rounded-2xl px-4 py-2 font-bold text-candy-gold flex items-center gap-1">
+                <div className="bg-plum-950 border border-candy-gold/40 rounded-2xl px-3 py-2 font-bold text-candy-gold text-sm flex items-center gap-1">
                   +{rewardSummary.result.starsEarned}{' '}
                   <Star className="w-4 h-4 fill-candy-gold" />
                 </div>
+                <div className="bg-plum-950 border border-candy-pink/50 rounded-2xl px-3 py-2 font-bold text-pink-200 text-sm flex items-center gap-1">
+                  +1 🎁
+                </div>
               </div>
 
-              {rewardSummary.badgeUpgrade && (
-                <div className="bg-plum-950/90 border-2 border-candy-gold/60 rounded-2xl p-3 mb-4 flex flex-col items-center">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-candy-gold mb-1">
-                    🏆 {t.badgeUpgradeToast} (+{rewardSummary.badgeUpgrade.starsReward} ⭐)
-                  </span>
-                  <NeocatArt
-                    visual={rewardSummary.badgeUpgrade.badge.visual}
-                    isGoldRing={rewardSummary.badgeUpgrade.newTier >= 3}
-                    className="w-20 h-20"
-                  />
-                  <span className="font-bold text-white text-sm mt-1">
-                    {rewardSummary.badgeUpgrade.badge.name[locale]} •{' '}
-                    {getTierLabel(rewardSummary.badgeUpgrade.newTier, locale)}
-                  </span>
-                </div>
-              )}
-
               <div className="space-y-2">
-                {profile.stars >= BOOSTER_COST && (
-                  <GameButton
-                    variant="gold"
-                    onClick={() => {
-                      sfx.pop();
-                      setRewardSummary(null);
-                      setActivePack(null);
-                      navigateTo('princess-shop');
-                    }}
-                    className="w-full py-2.5 text-base"
-                  >
-                    {t.goBuyBooster}
-                  </GameButton>
-                )}
+                <GameButton
+                  variant="gold"
+                  onClick={() => {
+                    sfx.pop();
+                    setRewardSummary(null);
+                    setActivePack(null);
+                    navigateTo('cat-album');
+                  }}
+                  className="w-full py-2.5 text-base"
+                >
+                  <Gift className="w-5 h-5" />
+                  {t.buyBoosterBtn} (🐱)
+                </GameButton>
 
                 {rewardSummary.mode === 'scramble' && (
                   <GameButton
@@ -972,7 +836,7 @@ export default function App() {
                     }}
                     className="w-full py-2.5 text-base"
                   >
-                    {t.playAgainWords}
+                    <Play className="w-5 h-5 fill-current" />
                   </GameButton>
                 )}
 
@@ -986,7 +850,7 @@ export default function App() {
                     }}
                     className="w-full py-2.5 text-base"
                   >
-                    {t.playAgainCrossword}
+                    <Play className="w-5 h-5 fill-current" />
                   </GameButton>
                 )}
 
@@ -1000,7 +864,7 @@ export default function App() {
                     }}
                     className="w-full py-2.5 text-base"
                   >
-                    {t.playAgainMath}
+                    <Play className="w-5 h-5 fill-current" />
                   </GameButton>
                 )}
 

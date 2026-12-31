@@ -195,10 +195,9 @@ export const ParentPanel: React.FC<Props> = ({
       { id: 'dictionary', label: t.modDictionary },
       { id: 'coloring', label: t.soonColoring },
       { id: 'dressup', label: t.soonDressup },
-      { id: 'dollhouse', label: t.soonDollhouse },
       { id: 'pet', label: t.soonPet },
-      { id: 'princess-shop', label: t.modPrincessShop },
-      { id: 'cat-badges', label: t.modCatBadges },
+      { id: 'cat-album', label: t.btnCatAlbum },
+      { id: 'fashion-shop', label: t.btnFashionShop },
       { id: 'child-profile', label: t.modChildProfile },
       { id: 'home', label: t.modHome },
     ];

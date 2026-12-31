@@ -49,7 +49,7 @@ const EXTRA_VARIANTS: DressItemDef[] = [
   ...(['pink', 'gold', 'sky', 'mint', 'violet', 'coral'] as const).map((tone, idx) => ({
     id: `crown_var_${tone}`,
     slot: 'head' as const,
-    series: 'royal' as const,
+    series: 'royal' as FashionSeriesId,
     emoji: idx % 2 === 0 ? '👑' : '💎',
     label: { pl: `Korona ${tone}`, en: `${tone} Crown`, nl: `${tone} Kroon` },
     color: tone === 'gold' ? '#FACC15' : tone === 'pink' ? '#FF5CA8' : tone === 'sky' ? '#38BDF8' : tone === 'mint' ? '#34D399' : tone === 'violet' ? '#A855F7' : '#FB7185',
@@ -57,7 +57,7 @@ const EXTRA_VARIANTS: DressItemDef[] = [
   ...(['rose', 'ice', 'berry', 'sun', 'aurora', 'midnight'] as const).map((tone, idx) => ({
     id: `dress_var_${tone}`,
     slot: 'dress' as const,
-    series: idx % 2 === 0 ? ('royal' as const) : ('magic' as const),
+    series: 'magic' as FashionSeriesId,
     emoji: idx % 3 === 0 ? '👗' : idx % 3 === 1 ? '🧜‍♀️' : '🧚‍♀️',
     label: { pl: `Kreacja ${tone}`, en: `${tone} Gown`, nl: `${tone} Jurk` },
     color: tone === 'ice' ? '#7DD3FC' : tone === 'sun' ? '#FDE047' : tone === 'berry' ? '#E879F9' : '#F472B6',
@@ -65,7 +65,7 @@ const EXTRA_VARIANTS: DressItemDef[] = [
   ...(['cloud', 'star', 'neon', 'galaxy', 'sakura', 'frost'] as const).map((tone, idx) => ({
     id: `wings_var_${tone}`,
     slot: 'wings' as const,
-    series: 'magic' as const,
+    series: 'casual' as FashionSeriesId,
     emoji: idx % 2 === 0 ? '🪽' : '🦋',
     label: { pl: `Skrzydła ${tone}`, en: `${tone} Wings`, nl: `${tone} Vleugels` },
     color: tone === 'frost' ? '#93C5FD' : tone === 'galaxy' ? '#C084FC' : '#F9A8D4',
@@ -73,7 +73,7 @@ const EXTRA_VARIANTS: DressItemDef[] = [
   ...(['candy', 'mint', 'peach', 'sky', 'lilac', 'lemon'] as const).map((tone, idx) => ({
     id: `shoes_var_${tone}`,
     slot: 'shoes' as const,
-    series: 'sweet' as const,
+    series: 'royal' as FashionSeriesId,
     emoji: idx % 2 === 0 ? '🥿' : '👟',
     label: { pl: `Buciki ${tone}`, en: `${tone} Shoes`, nl: `${tone} Schoenen` },
     color: tone === 'mint' ? '#6EE7B7' : tone === 'lemon' ? '#FEF08A' : '#FDA4AF',
@@ -81,7 +81,7 @@ const EXTRA_VARIANTS: DressItemDef[] = [
   ...(['rainbow', 'cotton', 'snow', 'sunset', 'berry', 'mint'] as const).map((tone, idx) => ({
     id: `scene_var_${tone}`,
     slot: 'scene' as const,
-    series: 'sweet' as const,
+    series: 'royal' as FashionSeriesId,
     emoji: idx % 2 === 0 ? '🌈' : '🏔️',
     label: { pl: `Scena ${tone}`, en: `${tone} Scene`, nl: `${tone} Scène` },
     color: tone === 'snow' ? '#BAE6FD' : '#F5D0FE',

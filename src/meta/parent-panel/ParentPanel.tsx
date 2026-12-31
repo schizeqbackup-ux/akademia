@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   BarChart3,
+  BookOpen,
   Clock,
   Database,
   Delete,
@@ -18,6 +19,7 @@ import { migrateProfile } from '../../core/profileStore';
 import { UI_TEXT } from '../../core/i18n';
 import { GameButton } from '../../shared/components/GameButton';
 import { FlagIcon } from '../../shared/components/FlagIcon';
+import { ContentBrowser } from './ContentBrowser';
 import { sfx } from '../../shared/utils/audio';
 
 interface Props {
@@ -27,7 +29,7 @@ interface Props {
   onClose: () => void;
 }
 
-type Tab = 'stats' | 'settings' | 'data';
+type Tab = 'stats' | 'content' | 'settings' | 'data';
 
 function formatDuration(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -261,7 +263,7 @@ export const ParentPanel: React.FC<Props> = ({
 
   // Unlocked Parent Dashboard
   return (
-    <div className="flex flex-col h-full w-full max-w-md md:max-w-3xl mx-auto px-4 md:px-6 pb-5 pt-1 overflow-hidden">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-5 pt-1 overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between mb-3 shrink-0">
         <GameButton variant="dark" onClick={onClose} className="px-3 py-2">
@@ -272,10 +274,11 @@ export const ParentPanel: React.FC<Props> = ({
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 bg-plum-900/90 border border-white/10 p-1 rounded-2xl mb-3 shrink-0">
+      <div className="grid grid-cols-4 gap-1 bg-plum-900/90 border border-white/10 p-1 rounded-2xl mb-3 shrink-0">
         {(
           [
             { id: 'stats', label: t.tabStats, icon: BarChart3 },
+            { id: 'content', label: t.tabContent, icon: BookOpen },
             { id: 'settings', label: t.tabSettings, icon: Settings },
             { id: 'data', label: t.tabData, icon: Database },
           ] as const
@@ -455,6 +458,8 @@ export const ParentPanel: React.FC<Props> = ({
             </div>
           </>
         )}
+
+        {tab === 'content' && <ContentBrowser profile={profile} />}
 
         {tab === 'settings' && (
           <div className="space-y-3">

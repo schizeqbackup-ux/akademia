@@ -73,7 +73,7 @@ const EXTRA_VARIANTS: DressItemDef[] = [
   ...(['candy', 'mint', 'peach', 'sky', 'lilac', 'lemon'] as const).map((tone, idx) => ({
     id: `shoes_var_${tone}`,
     slot: 'shoes' as const,
-    series: 'cozy' as const,
+    series: 'sweet' as const,
     emoji: idx % 2 === 0 ? '🥿' : '👟',
     label: { pl: `Buciki ${tone}`, en: `${tone} Shoes`, nl: `${tone} Schoenen` },
     color: tone === 'mint' ? '#6EE7B7' : tone === 'lemon' ? '#FEF08A' : '#FDA4AF',
@@ -91,7 +91,7 @@ const EXTRA_VARIANTS: DressItemDef[] = [
 export const generatedVariants_082 = EXTRA_VARIANTS.length;
 
 export const DRESS_ITEMS: DressItemDef[] = [
-  ...EXTRA_VARIANTS,
+  ...(EXTRA_VARIANTS as DressItemDef[]),
   // === EYES (6) ===
   { id: 'eyes-sparkle', slot: 'eyes', series: 'casual', starter: true, emoji: '✨', label: { pl: 'Błysk', en: 'Sparkle', nl: 'Glans' } },
   { id: 'eyes-happy', slot: 'eyes', series: 'casual', starter: true, emoji: '😊', label: { pl: 'Wesołe', en: 'Happy', nl: 'Blij' } },

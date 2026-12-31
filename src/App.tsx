@@ -5,7 +5,6 @@ import {
   Sparkles,
   Star,
   Lock,
-  BookOpen,
   Palette,
   Crown,
   Home,
@@ -14,11 +13,12 @@ import {
   Trophy,
 } from 'lucide-react';
 import {
-  CardSeriesId,
-  CollectibleCard,
+  BadgeUpgradeEvent,
+  BoosterRollResult,
   EngineResult,
   Locale,
   PlayerProfile,
+  PrincessSeriesId,
   TrackedModuleId,
   WordPack,
 } from './core/types';
@@ -35,13 +35,15 @@ import {
 import { UI_TEXT } from './core/i18n';
 import { getWordsForPool, WORD_CATEGORIES } from './content/dictionary';
 import { buildWordPackForCategory } from './content/packs';
+import { CAT_BADGES, evaluateCatBadgeUpgrades } from './content/catBadges';
 import {
-  CAT_BY_ID,
-  CATS_CATALOG,
-  evaluateTrophyUnlocks,
-  REGULAR_CATS,
-} from './content/catsCatalog';
+  BOOSTER_COST,
+  PRINCESS_CARDS,
+  rollBoosterCard,
+} from './content/princessCatalog';
 import { NeocatArt } from './content/NeocatArt';
+import { AvatarArt } from './shared/components/AvatarArt';
+import { getTierLabel } from './shared/components/CardFrame';
 import { TopBar } from './shared/components/TopBar';
 import { GameButton } from './shared/components/GameButton';
 import { GameTileArtwork } from './shared/components/GameTileArtwork';
@@ -50,7 +52,8 @@ import { WordScrambleEngine } from './engines/word-scramble/WordScrambleEngine';
 import { CrosswordEngine } from './engines/crossword/CrosswordEngine';
 import { MathEngine } from './engines/math/MathEngine';
 import { RebusEngine } from './engines/rebus/RebusEngine';
-import { CardAlbum } from './meta/card-album/CardAlbum';
+import { CatBadgesScreen } from './meta/cat-badges/CatBadgesScreen';
+import { PrincessShopScreen } from './meta/princess-shop/PrincessShopScreen';
 import { ChildProfile } from './meta/child-profile/ChildProfile';
 import { ParentPanel } from './meta/parent-panel/ParentPanel';
 import { sfx } from './shared/utils/audio';
@@ -62,7 +65,8 @@ type Screen =
   | 'play-crossword'
   | 'play-math'
   | 'play-rebus'
-  | 'album'
+  | 'princess-shop'
+  | 'cat-badges'
   | 'child-profile'
   | 'parent';
 
@@ -71,7 +75,8 @@ function screenToModule(screen: Screen): TrackedModuleId | null {
   if (screen === 'play-crossword') return 'crossword';
   if (screen === 'play-math') return 'math';
   if (screen === 'play-rebus') return 'rebus';
-  if (screen === 'album') return 'album';
+  if (screen === 'princess-shop') return 'princess-shop';
+  if (screen === 'cat-badges') return 'cat-badges';
   if (screen === 'child-profile') return 'child-profile';
   if (screen === 'home') return 'home';
   return null;
@@ -82,12 +87,12 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [activePack, setActivePack] = useState<WordPack | null>(null);
   const [runKey, setRunKey] = useState(0);
-  const [trophyToast, setTrophyToast] = useState<CollectibleCard | null>(null);
+  const [badgeToast, setBadgeToast] = useState<BadgeUpgradeEvent | null>(null);
 
   const [rewardSummary, setRewardSummary] = useState<{
     mode: 'scramble' | 'crossword' | 'math' | 'rebus';
     result: EngineResult;
-    newCard: CollectibleCard | null;
+    badgeUpgrade: BadgeUpgradeEvent | null;
   } | null>(null);
 
   const lastActivityRef = useRef<number>(Date.now());
@@ -132,37 +137,6 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  const showTrophyBanner = (cat: CollectibleCard) => {
-    setTrophyToast(cat);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setTrophyToast(null), 4200);
-  };
-
-  // Applies profile update AND automatically checks for newly earned Trophy Cats (+10 ⭐ each!)
-  const commitProfileWithTrophies = (candidate: PlayerProfile): PlayerProfile => {
-    let next = candidate;
-    const newlyUnlocked = evaluateTrophyUnlocks(next);
-    if (newlyUnlocked.length > 0) {
-      next = {
-        ...next,
-        stars: next.stars + newlyUnlocked.length * 10,
-        unlockedCardIds: [
-          ...next.unlockedCardIds,
-          ...newlyUnlocked.map((c) => c.id),
-        ],
-      };
-      showTrophyBanner(newlyUnlocked[0]);
-    }
-    setProfile(next);
-    saveProfile(next);
-    return next;
-  };
-
-  const updateProfile = (next: PlayerProfile) => {
-    setProfile(next);
-    saveProfile(next);
-  };
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && screenRef.current === 'scramble-categories') {
@@ -173,6 +147,41 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  const showBadgeBanner = (ev: BadgeUpgradeEvent) => {
+    setBadgeToast(ev);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setBadgeToast(null), 4500);
+  };
+
+  // Applies profile update AND evaluates 4-tier scaling Cat Badge upgrades (+stars!)
+  const commitProfileWithBadges = (
+    candidate: PlayerProfile,
+    suppressToast = false
+  ): { profile: PlayerProfile; firstUpgrade: BadgeUpgradeEvent | null } => {
+    const evalRes = evaluateCatBadgeUpgrades(candidate);
+    let next = candidate;
+
+    if (evalRes.upgrades.length > 0) {
+      next = {
+        ...candidate,
+        catBadgeTiers: evalRes.nextTiers,
+        stars: candidate.stars + evalRes.totalStarsReward,
+      };
+      if (!suppressToast) {
+        showBadgeBanner(evalRes.upgrades[0]);
+      }
+    }
+
+    setProfile(next);
+    saveProfile(next);
+    return { profile: next, firstUpgrade: evalRes.upgrades[0] ?? null };
+  };
+
+  const updateProfile = (next: PlayerProfile) => {
+    setProfile(next);
+    saveProfile(next);
+  };
 
   const navigateTo = (nextScreen: Screen) => {
     setScreen(nextScreen);
@@ -193,7 +202,7 @@ export default function App() {
     saveProfile(fresh);
     setActivePack(null);
     setRewardSummary(null);
-    setTrophyToast(null);
+    setBadgeToast(null);
     setScreen('home');
   };
 
@@ -228,33 +237,15 @@ export default function App() {
 
   const locale: Locale = profile.locale;
   const t = UI_TEXT[locale];
-  const avatarCard = CAT_BY_ID[profile.activeAvatarId] ?? CATS_CATALOG[0];
-
-  const grantFirstTimeRegularCard = (
-    updated: PlayerProfile,
-    eligible: boolean
-  ): { profile: PlayerProfile; newCard: CollectibleCard | null } => {
-    if (!eligible) return { profile: updated, newCard: null };
-    const locked = REGULAR_CATS.filter(
-      (c) => !updated.unlockedCardIds.includes(c.id)
-    );
-    if (locked.length === 0) return { profile: updated, newCard: null };
-    const newCard = locked[Math.floor(Math.random() * locked.length)];
-    return {
-      profile: {
-        ...updated,
-        unlockedCardIds: [...updated.unlockedCardIds, newCard.id],
-      },
-      newCard,
-    };
-  };
+  const princessCount = Object.keys(profile.princessCardTiers ?? {}).length;
+  const badgeCount = Object.keys(profile.catBadgeTiers ?? {}).length;
 
   const handlePackComplete = (result: EngineResult) => {
     if (!activePack) return;
 
     const alreadyDone = profile.completedPackIds.includes(activePack.id);
     const awardedStars = alreadyDone
-      ? Math.max(1, Math.round(result.starsEarned * 0.5))
+      ? Math.max(2, Math.round(result.starsEarned * 0.6))
       : result.starsEarned;
 
     let updated = applyRewards(profile, result.xpEarned, awardedStars);
@@ -262,7 +253,6 @@ export default function App() {
     if (result.hintsUsed === 0) {
       updated = { ...updated, perfectRoundsCompleted: (updated.perfectRoundsCompleted ?? 0) + 1 };
     }
-
     if (!alreadyDone) {
       updated = {
         ...updated,
@@ -270,100 +260,86 @@ export default function App() {
       };
     }
 
-    const granted = grantFirstTimeRegularCard(updated, !alreadyDone);
-    commitProfileWithTrophies(granted.profile);
+    const committed = commitProfileWithBadges(updated);
     setRewardSummary({
       mode: 'scramble',
       result: { ...result, starsEarned: awardedStars },
-      newCard: granted.newCard,
+      badgeUpgrade: committed.firstUpgrade,
     });
   };
 
   const handleCrosswordComplete = (result: EngineResult) => {
     let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
     updated = recordWordEvents(updated, result.wordEvents);
-    const nextCount = (updated.crosswordsCompleted ?? 0) + 1;
     updated = {
       ...updated,
-      crosswordsCompleted: nextCount,
+      crosswordsCompleted: (updated.crosswordsCompleted ?? 0) + 1,
       perfectRoundsCompleted:
         (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
     };
 
-    const granted = grantFirstTimeRegularCard(updated, nextCount === 1);
-    commitProfileWithTrophies(granted.profile);
+    const committed = commitProfileWithBadges(updated);
     setRewardSummary({
       mode: 'crossword',
       result,
-      newCard: granted.newCard,
+      badgeUpgrade: committed.firstUpgrade,
     });
   };
 
   const handleMathComplete = (result: EngineResult) => {
     let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
     updated = recordMathEvents(updated, result.mathEvents);
-    const nextCount = (updated.mathRoundsCompleted ?? 0) + 1;
     updated = {
       ...updated,
-      mathRoundsCompleted: nextCount,
+      mathRoundsCompleted: (updated.mathRoundsCompleted ?? 0) + 1,
       perfectRoundsCompleted:
         (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
     };
 
-    const granted = grantFirstTimeRegularCard(updated, nextCount === 1);
-    commitProfileWithTrophies(granted.profile);
+    const committed = commitProfileWithBadges(updated);
     setRewardSummary({
       mode: 'math',
       result,
-      newCard: granted.newCard,
+      badgeUpgrade: committed.firstUpgrade,
     });
   };
 
   const handleRebusComplete = (result: EngineResult) => {
     let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
     updated = recordWordEvents(updated, result.wordEvents);
-    const nextCount = (updated.rebusRoundsCompleted ?? 0) + 1;
     updated = {
       ...updated,
-      rebusRoundsCompleted: nextCount,
+      rebusRoundsCompleted: (updated.rebusRoundsCompleted ?? 0) + 1,
       perfectRoundsCompleted:
         (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
     };
 
-    const granted = grantFirstTimeRegularCard(updated, nextCount === 1);
-    commitProfileWithTrophies(granted.profile);
+    const committed = commitProfileWithBadges(updated);
     setRewardSummary({
       mode: 'rebus',
       result,
-      newCard: granted.newCard,
+      badgeUpgrade: committed.firstUpgrade,
     });
   };
 
-  const handleUnlockRandomCard = (
-    cost: number,
-    preferredSeries?: CardSeriesId
-  ): CollectibleCard | null => {
-    if (profile.stars < cost) return null;
-    const allLocked = REGULAR_CATS.filter(
-      (c) => !profile.unlockedCardIds.includes(c.id)
-    );
-    if (allLocked.length === 0) return null;
-
-    // Prefer unlocking a cat from the currently viewed series if any remain
-    const inSeries =
-      preferredSeries && preferredSeries !== 'trophy'
-        ? allLocked.filter((c) => c.series === preferredSeries)
-        : [];
-    const pool = inSeries.length > 0 ? inSeries : allLocked;
-    const won = pool[Math.floor(Math.random() * pool.length)];
+  const handleBuyBooster = (seriesId: PrincessSeriesId): BoosterRollResult | null => {
+    if (profile.stars < BOOSTER_COST) return null;
+    const roll = rollBoosterCard(seriesId, profile.princessCardTiers ?? {});
+    if (!roll) return null;
 
     const updated: PlayerProfile = {
       ...profile,
-      stars: profile.stars - cost,
-      unlockedCardIds: [...profile.unlockedCardIds, won.id],
+      stars: profile.stars - BOOSTER_COST,
+      boostersOpened: (profile.boostersOpened ?? 0) + 1,
+      princessCardTiers: {
+        ...(profile.princessCardTiers ?? {}),
+        [roll.card.id]: roll.newTier,
+      },
     };
-    commitProfileWithTrophies(updated);
-    return won;
+
+    // Also checks if "Królowa Kolekcji" cat badge just upgraded!
+    commitProfileWithBadges(updated);
+    return roll;
   };
 
   const comingSoonModules = [
@@ -375,27 +351,32 @@ export default function App() {
 
   return (
     <div className="app-shell h-full w-full bg-magic-radial flex flex-col overflow-hidden relative">
-      {/* Trophy Achievement Toast */}
+      {/* Scaling Cat Badge Upgrade Toast */}
       <AnimatePresence>
-        {trophyToast && (
+        {badgeToast && (
           <motion.div
             initial={{ y: -90, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -90, opacity: 0 }}
             onClick={() => {
-              setTrophyToast(null);
-              navigateTo('album');
+              setBadgeToast(null);
+              navigateTo('cat-badges');
             }}
             className="no-print fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-sm bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-plum-950 rounded-3xl p-2.5 shadow-2xl border-2 border-white flex items-center gap-3 cursor-pointer"
           >
-            <NeocatArt card={trophyToast} className="w-12 h-12 shrink-0" />
+            <NeocatArt
+              visual={badgeToast.badge.visual}
+              imageUrl={badgeToast.badge.imageUrl}
+              isGoldRing={badgeToast.newTier >= 3}
+              className="w-12 h-12 shrink-0"
+            />
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1">
                 <Trophy className="w-3.5 h-3.5" />
-                {t.trophyUnlockedToast} +10 ⭐
+                {t.badgeUpgradeToast} +{badgeToast.starsReward} ⭐
               </div>
               <div className="font-bold text-sm truncate">
-                {trophyToast.name[locale]}
+                {badgeToast.badge.name[locale]} • {getTierLabel(badgeToast.newTier, locale)}
               </div>
             </div>
           </motion.div>
@@ -407,33 +388,48 @@ export default function App() {
           profile={profile}
           onChangeLocale={(loc) => updateProfile({ ...profile, locale: loc })}
           onOpenChildProfile={() => navigateTo('child-profile')}
-          onOpenAlbum={() => navigateTo('album')}
+          onOpenShop={() => navigateTo('princess-shop')}
           onOpenParent={() => navigateTo('parent')}
         />
       )}
 
       <main className="flex-1 overflow-hidden relative">
-        {/* MENU 2.0: Clean Visual 2x2 Game Grid */}
+        {/* MENU 2.0 (Responsive Mobile 2x2 / PC 4-in-a-row) */}
         {screen === 'home' && (
           <div className="h-full w-full max-w-md md:max-w-4xl lg:max-w-5xl mx-auto px-4 md:px-6 pb-4 md:pb-6 pt-1 flex flex-col justify-between overflow-y-auto no-scrollbar">
-            {/* Compact Hero with Active Cat Avatar + Album Button */}
-            <div className="relative bg-gradient-to-br from-plum-800 via-plum-900 to-plum-950 border-2 border-candy-pink/45 rounded-[2rem] px-4 py-3 flex items-center justify-between shadow-xl shrink-0">
-              <div>
-                <h1 className="text-2xl font-bold text-white leading-tight">
+            {/* Compact Hero: Title + 2 Separated Collection Buttons (Princesses Shop vs Cat Badges) */}
+            <div className="relative bg-gradient-to-br from-plum-800 via-plum-900 to-plum-950 border-2 border-candy-pink/45 rounded-[2rem] px-4 py-3 flex items-center justify-between gap-3 shadow-xl shrink-0">
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-2xl font-bold text-white leading-tight">
                   {t.appTitle}
                 </h1>
-                <GameButton
-                  variant="purple"
-                  onClick={() => {
-                    sfx.pop();
-                    navigateTo('album');
-                  }}
-                  className="mt-2.5 px-4 py-2 text-sm"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  {t.album} ({profile.unlockedCardIds.length}/{CATS_CATALOG.length})
-                </GameButton>
+                <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                  <GameButton
+                    variant="gold"
+                    onClick={() => {
+                      sfx.pop();
+                      navigateTo('princess-shop');
+                    }}
+                    className="px-3.5 py-2 text-xs sm:text-sm"
+                  >
+                    <Crown className="w-4 h-4" />
+                    {t.btnPrincesses} ({princessCount}/{PRINCESS_CARDS.length})
+                  </GameButton>
+
+                  <GameButton
+                    variant="purple"
+                    onClick={() => {
+                      sfx.pop();
+                      navigateTo('cat-badges');
+                    }}
+                    className="px-3.5 py-2 text-xs sm:text-sm"
+                  >
+                    <Trophy className="w-4 h-4" />
+                    {t.btnCatBadges} ({badgeCount}/{CAT_BADGES.length})
+                  </GameButton>
+                </div>
               </div>
+
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.92 }}
@@ -442,12 +438,13 @@ export default function App() {
                   navigateTo('child-profile');
                 }}
                 aria-label={t.myProfile}
+                className="shrink-0"
               >
-                <NeocatArt card={avatarCard} className="w-20 h-20 shrink-0" />
+                <AvatarArt avatarId={profile.activeAvatarId} className="w-16 h-16 sm:w-20 sm:h-20" />
               </motion.button>
             </div>
 
-            {/* 2x2 Big Visual Game Tiles (Zero text clutter!) */}
+            {/* 4 Big Visual Game Tiles */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5 my-3 md:my-5 flex-1 max-h-[390px] md:max-h-[280px]">
               <motion.button
                 type="button"
@@ -533,7 +530,7 @@ export default function App() {
           </div>
         )}
 
-        {/* 3x3 VISUAL CATEGORY PICKER FOR WORD SCRAMBLE */}
+        {/* VISUAL CATEGORY PICKER FOR WORD SCRAMBLE */}
         {screen === 'scramble-categories' && (
           <div className="h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 pt-1 flex flex-col overflow-hidden">
             <div className="flex items-center justify-between mb-3 shrink-0">
@@ -648,12 +645,25 @@ export default function App() {
           />
         )}
 
-        {screen === 'album' && (
-          <CardAlbum
+        {screen === 'princess-shop' && (
+          <PrincessShopScreen
             profile={profile}
-            onUnlockRandomCard={handleUnlockRandomCard}
+            onBuyBooster={handleBuyBooster}
             onSelectAvatar={(cardId) =>
               updateProfile({ ...profile, activeAvatarId: cardId })
+            }
+            onBack={() => {
+              sfx.back();
+              navigateTo('home');
+            }}
+          />
+        )}
+
+        {screen === 'cat-badges' && (
+          <CatBadgesScreen
+            profile={profile}
+            onSelectAvatar={(badgeId) =>
+              updateProfile({ ...profile, activeAvatarId: badgeId })
             }
             onBack={() => {
               sfx.back();
@@ -665,8 +675,8 @@ export default function App() {
         {screen === 'child-profile' && (
           <ChildProfile
             profile={profile}
-            onOpenAlbum={() => navigateTo('album')}
-            onOpenPacks={() => navigateTo('scramble-categories')}
+            onOpenShop={() => navigateTo('princess-shop')}
+            onOpenBadges={() => navigateTo('cat-badges')}
             onBack={() => {
               sfx.back();
               navigateTo('home');
@@ -716,28 +726,48 @@ export default function App() {
                 </div>
               </div>
 
-              {rewardSummary.newCard && (
+              {rewardSummary.badgeUpgrade && (
                 <div className="bg-plum-950/90 border-2 border-candy-gold/60 rounded-2xl p-3 mb-4 flex flex-col items-center">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-candy-gold mb-1">
-                    {t.newCardUnlocked}
+                    🏆 {t.badgeUpgradeToast} (+{rewardSummary.badgeUpgrade.starsReward} ⭐)
                   </span>
-                  <NeocatArt card={rewardSummary.newCard} className="w-24 h-24" />
+                  <NeocatArt
+                    visual={rewardSummary.badgeUpgrade.badge.visual}
+                    isGoldRing={rewardSummary.badgeUpgrade.newTier >= 3}
+                    className="w-20 h-20"
+                  />
                   <span className="font-bold text-white text-sm mt-1">
-                    {rewardSummary.newCard.name[locale]}
+                    {rewardSummary.badgeUpgrade.badge.name[locale]} •{' '}
+                    {getTierLabel(rewardSummary.badgeUpgrade.newTier, locale)}
                   </span>
                 </div>
               )}
 
               <div className="space-y-2">
-                {rewardSummary.mode === 'crossword' && (
+                {profile.stars >= BOOSTER_COST && (
                   <GameButton
                     variant="gold"
                     onClick={() => {
                       sfx.pop();
                       setRewardSummary(null);
+                      setActivePack(null);
+                      navigateTo('princess-shop');
+                    }}
+                    className="w-full py-2.5 text-base"
+                  >
+                    {t.goBuyBooster}
+                  </GameButton>
+                )}
+
+                {rewardSummary.mode === 'crossword' && (
+                  <GameButton
+                    variant="purple"
+                    onClick={() => {
+                      sfx.pop();
+                      setRewardSummary(null);
                       setRunKey((k) => k + 1);
                     }}
-                    className="w-full py-3 text-base"
+                    className="w-full py-2.5 text-base"
                   >
                     {t.playAgainCrossword}
                   </GameButton>
@@ -745,13 +775,13 @@ export default function App() {
 
                 {rewardSummary.mode === 'math' && (
                   <GameButton
-                    variant="gold"
+                    variant="purple"
                     onClick={() => {
                       sfx.pop();
                       setRewardSummary(null);
                       setRunKey((k) => k + 1);
                     }}
-                    className="w-full py-3 text-base"
+                    className="w-full py-2.5 text-base"
                   >
                     {t.playAgainMath}
                   </GameButton>
@@ -759,13 +789,13 @@ export default function App() {
 
                 {rewardSummary.mode === 'rebus' && (
                   <GameButton
-                    variant="gold"
+                    variant="purple"
                     onClick={() => {
                       sfx.pop();
                       setRewardSummary(null);
                       setRunKey((k) => k + 1);
                     }}
-                    className="w-full py-3 text-base"
+                    className="w-full py-2.5 text-base"
                   >
                     {t.playAgainRebus}
                   </GameButton>
@@ -781,7 +811,7 @@ export default function App() {
                       rewardSummary.mode === 'scramble' ? 'scramble-categories' : 'home'
                     );
                   }}
-                  className="w-full py-3 text-base"
+                  className="w-full py-2.5 text-base"
                 >
                   {t.backHome}
                 </GameButton>

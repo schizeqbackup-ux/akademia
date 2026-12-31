@@ -158,7 +158,8 @@ export const ParentPanel: React.FC<Props> = ({
       { id: 'crossword', label: t.modCrossword },
       { id: 'math', label: t.modMath },
       { id: 'rebus', label: t.modRebus },
-      { id: 'album', label: t.modAlbum },
+      { id: 'princess-shop', label: t.modPrincessShop },
+      { id: 'cat-badges', label: t.modCatBadges },
       { id: 'child-profile', label: t.modChildProfile },
       { id: 'home', label: t.modHome },
     ];

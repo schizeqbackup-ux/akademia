@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { Settings, Star, Volume2, VolumeX } from 'lucide-react';
 import { Locale, PlayerProfile } from '../../core/types';
 import { xpNeededForNextLevel } from '../../core/profileStore';
-import { CAT_BY_ID, CATS_CATALOG } from '../../content/catsCatalog';
-import { NeocatArt } from '../../content/NeocatArt';
+import { AvatarArt } from './AvatarArt';
 import { FlagIcon } from './FlagIcon';
 import { UI_TEXT } from '../../core/i18n';
 import { isAudioMuted, setAudioMuted, sfx } from '../utils/audio';
@@ -12,7 +11,7 @@ interface TopBarProps {
   profile: PlayerProfile;
   onChangeLocale: (locale: Locale) => void;
   onOpenChildProfile: () => void;
-  onOpenAlbum: () => void;
+  onOpenShop: () => void;
   onOpenParent: () => void;
 }
 
@@ -22,14 +21,13 @@ export const TopBar: React.FC<TopBarProps> = ({
   profile,
   onChangeLocale,
   onOpenChildProfile,
-  onOpenAlbum,
+  onOpenShop,
   onOpenParent,
 }) => {
   const t = UI_TEXT[profile.locale];
   const [muted, setMuted] = useState<boolean>(() => isAudioMuted());
   const needed = xpNeededForNextLevel(profile.level);
   const pct = Math.min(100, Math.round((profile.xp / needed) * 100));
-  const avatarCard = CAT_BY_ID[profile.activeAvatarId] ?? CATS_CATALOG[0];
 
   const handleToggleMute = () => {
     const next = !muted;
@@ -50,7 +48,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         className="flex items-center gap-2 md:gap-3 bg-plum-900/90 hover:bg-plum-800/90 border border-candy-pink/35 rounded-2xl px-2 md:px-3 py-1 md:py-1.5 active:scale-95 transition-transform"
       >
         <div className="relative w-8 h-8 md:w-9 md:h-9 shrink-0">
-          <NeocatArt card={avatarCard} className="w-8 h-8 md:w-9 md:h-9" />
+          <AvatarArt avatarId={profile.activeAvatarId} className="w-8 h-8 md:w-9 md:h-9" />
           <span className="absolute -bottom-1 -right-1 bg-candy-pink text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-plum-950">
             {profile.level}
           </span>
@@ -68,12 +66,12 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </button>
 
-      {/* Clickable Stars Pill */}
+      {/* Clickable Stars Pill -> Princess Booster Shop */}
       <button
         type="button"
         onClick={() => {
           sfx.pop();
-          onOpenAlbum();
+          onOpenShop();
         }}
         className="flex items-center gap-1.5 bg-plum-900/90 hover:bg-plum-800/90 border border-candy-gold/35 rounded-2xl px-3 md:px-4 py-1.5 active:scale-95 transition-transform"
       >

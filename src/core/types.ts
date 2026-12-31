@@ -21,20 +21,14 @@ export type WordCategoryId =
   | 'nature'
   | 'toys';
 
-export type GameEngineId =
-  | 'word-scramble'
-  | 'crossword-picture'
-  | 'math-visual'
-  | 'rebus-basic'
-  | 'coloring-fill';
-
 export type TrackedModuleId =
   | 'home'
   | 'word-scramble'
   | 'crossword'
   | 'math'
   | 'rebus'
-  | 'album'
+  | 'princess-shop'
+  | 'cat-badges'
   | 'child-profile';
 
 export interface WordAttemptRecord {
@@ -113,9 +107,8 @@ export interface RebusItem {
   resultIllustrationId?: string;
 }
 
-export type CardRarity = 'common' | 'rare' | 'magic' | 'trophy';
-
-export type CardSeriesId = 'royal' | 'sweet' | 'magic' | 'cozy' | 'party' | 'trophy';
+// 4 Pokémon-style overlay tiers: 1=Common, 2=Foil, 3=Gold, 4=Rainbow
+export type CardTier = 1 | 2 | 3 | 4;
 
 export type CatPattern =
   | 'solid'
@@ -188,16 +181,53 @@ export interface CatVisualSpec {
   prop: CatProp;
 }
 
-export interface CollectibleCard {
+export interface CatBadgeDef {
   id: string;
-  series: CardSeriesId;
-  rarity: CardRarity;
-  illustrationId: string;
+  visual: CatVisualSpec;
   imageUrl?: string;
-  visual?: CatVisualSpec;
+  name: LocalizedText;
+  taskLabel: LocalizedText;
+  thresholds: [number, number, number, number];
+}
+
+export type PrincessSeriesId = 'palace' | 'fairy' | 'cosmic' | 'mermaid';
+
+export type DiceBearStyleId = 'lorelei' | 'adventurer' | 'avataaars' | 'bigSmile';
+
+export interface PrincessSeriesMeta {
+  id: PrincessSeriesId;
+  style: DiceBearStyleId;
+  emoji: string;
+  packGradient: string;
+  borderAccent: string;
+  badgeColor: string;
+  title: LocalizedText;
+}
+
+export interface PrincessCardDef {
+  id: string;
+  series: PrincessSeriesId;
+  seed: string;
+  bgGradient: string;
+  crownType: 'crown' | 'tiara' | 'flower' | 'moon' | 'shell';
+  imageUrl?: string;
   name: LocalizedText;
   tagline: LocalizedText;
-  unlockHint?: LocalizedText;
+}
+
+export interface BoosterRollResult {
+  card: PrincessCardDef;
+  previousTier: 0 | CardTier;
+  newTier: CardTier;
+  isNew: boolean;
+  isUpgrade: boolean;
+  isLuckyBonus: boolean;
+}
+
+export interface BadgeUpgradeEvent {
+  badge: CatBadgeDef;
+  newTier: CardTier;
+  starsReward: number;
 }
 
 export interface PetState {
@@ -263,7 +293,10 @@ export interface PlayerProfile {
   stars: number;
   activeSkinId: string;
   activeAvatarId: string;
-  unlockedCardIds: string[];
+  // Clean separated collections with 1..4 overlay tiers:
+  catBadgeTiers: Record<string, CardTier>;
+  princessCardTiers: Record<string, CardTier>;
+  boostersOpened: number;
   completedPackIds: string[];
   crosswordsCompleted: number;
   mathRoundsCompleted: number;

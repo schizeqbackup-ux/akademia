@@ -1,5 +1,6 @@
 import { get, set } from 'idb-keyval';
 import {
+  CardTier,
   Locale,
   LocaleStats,
   MathAttemptRecord,
@@ -9,20 +10,10 @@ import {
   TrackedModuleId,
   WordAttemptRecord,
 } from './types';
-import { CAT_BY_ID } from '../content/catsCatalog';
+import { CAT_BADGE_BY_ID, CAT_BADGES, computeTargetTier, getCatBadgeProgress } from '../content/catBadges';
+import { PRINCESS_BY_ID } from '../content/princessCatalog';
 
 const PROFILE_KEY = 'kocia_akademia_profile_v1';
-
-const LEGACY_CARD_MAP: Record<string, string> = {
-  'card-kitty-princess': 'card-kitty-princess',
-  'card-sylvanian-bunny': 'cat-royal-ribbon',
-  'card-purple-castle': 'cat-royal-empress',
-  'card-magic-tiara': 'cat-royal-tiara',
-  'card-frog-prince': 'cat-party-mint',
-  'card-puppy-knight': 'cat-royal-goldie',
-  'card-teddy-royal': 'cat-cozy-yarn',
-  'card-star-fairy': 'cat-magic-fairy',
-};
 
 export function getTodayKey(): string {
   const d = new Date();
@@ -56,7 +47,8 @@ export function createEmptyStats(): PlayerStats {
       crossword: { visits: 0, activeSeconds: 0 },
       math: { visits: 0, activeSeconds: 0 },
       rebus: { visits: 0, activeSeconds: 0 },
-      album: { visits: 0, activeSeconds: 0 },
+      'princess-shop': { visits: 0, activeSeconds: 0 },
+      'cat-badges': { visits: 0, activeSeconds: 0 },
       'child-profile': { visits: 0, activeSeconds: 0 },
     },
     wordStats: {},
@@ -72,7 +64,7 @@ export function createEmptyStats(): PlayerStats {
 export function createDefaultProfile(): PlayerProfile {
   const now = Date.now();
   return {
-    version: 5,
+    version: 6,
     parentPin: '1234',
     childName: '',
     locale: 'pl',
@@ -82,10 +74,12 @@ export function createDefaultProfile(): PlayerProfile {
     crosswordKeyboard: 'easy',
     xp: 0,
     level: 1,
-    stars: 10,
+    stars: 15,
     activeSkinId: 'royal-pink',
-    activeAvatarId: 'card-kitty-princess',
-    unlockedCardIds: ['card-kitty-princess'],
+    activeAvatarId: 'cat-badge-words',
+    catBadgeTiers: {},
+    princessCardTiers: {},
+    boostersOpened: 0,
     completedPackIds: [],
     crosswordsCompleted: 0,
     mathRoundsCompleted: 0,
@@ -263,6 +257,20 @@ export function recordMathEvents(
   };
 }
 
+function sanitizeTierMap(
+  raw: Record<string, unknown> | undefined,
+  validIds: Record<string, unknown>
+): Record<string, CardTier> {
+  const out: Record<string, CardTier> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (k in validIds && (v === 1 || v === 2 || v === 3 || v === 4)) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
   const base = createDefaultProfile();
   const mergedStats: PlayerStats = {
@@ -288,41 +296,53 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     },
   };
 
-  // Remap legacy v0.1–v0.4 card IDs into the 48-cat Neocat collection
-  const rawUnlocked = Array.isArray(raw.unlockedCardIds) ? raw.unlockedCardIds : ['card-kitty-princess'];
-  const mappedUnlocked = Array.from(
-    new Set(
-      rawUnlocked
-        .map((id) => LEGACY_CARD_MAP[id] ?? id)
-        .filter((id) => id in CAT_BY_ID)
-    )
+  const validAvatar =
+    raw.activeAvatarId &&
+    (raw.activeAvatarId in CAT_BADGE_BY_ID || raw.activeAvatarId in PRINCESS_BY_ID)
+      ? raw.activeAvatarId
+      : 'cat-badge-words';
+
+  const catBadgeTiers = sanitizeTierMap(
+    raw.catBadgeTiers as Record<string, unknown> | undefined,
+    CAT_BADGE_BY_ID
   );
-  if (mappedUnlocked.length === 0) {
-    mappedUnlocked.push('card-kitty-princess');
-  }
+  const princessCardTiers = sanitizeTierMap(
+    raw.princessCardTiers as Record<string, unknown> | undefined,
+    PRINCESS_BY_ID
+  );
 
-  const candidateAvatar = raw.activeAvatarId
-    ? LEGACY_CARD_MAP[raw.activeAvatarId] ?? raw.activeAvatarId
-    : 'card-kitty-princess';
-  const validAvatar = candidateAvatar in CAT_BY_ID ? candidateAvatar : 'card-kitty-princess';
-
-  return {
+  const migrated: PlayerProfile = {
     ...base,
     ...raw,
-    version: 5,
+    version: 6,
     parentPin: raw.parentPin && raw.parentPin.length === 4 ? raw.parentPin : '1234',
     childName: typeof raw.childName === 'string' ? raw.childName : '',
     maxWordLevel: raw.maxWordLevel === 2 ? 2 : 1,
     mathLevel: raw.mathLevel === 2 ? 2 : 1,
     crosswordKeyboard: raw.crosswordKeyboard === 'full' ? 'full' : 'easy',
     activeAvatarId: validAvatar,
-    unlockedCardIds: mappedUnlocked,
+    catBadgeTiers,
+    princessCardTiers,
+    boostersOpened: typeof raw.boostersOpened === 'number' ? raw.boostersOpened : 0,
     crosswordsCompleted: typeof raw.crosswordsCompleted === 'number' ? raw.crosswordsCompleted : 0,
     mathRoundsCompleted: typeof raw.mathRoundsCompleted === 'number' ? raw.mathRoundsCompleted : 0,
     rebusRoundsCompleted: typeof raw.rebusRoundsCompleted === 'number' ? raw.rebusRoundsCompleted : 0,
     perfectRoundsCompleted: typeof raw.perfectRoundsCompleted === 'number' ? raw.perfectRoundsCompleted : 0,
     stats: mergedStats,
   };
+
+  // Sync earned Cat Badges retroactively from existing stats when upgrading from v1–v5
+  if ((raw.version ?? 0) < 6) {
+    for (const badge of CAT_BADGES) {
+      const progress = getCatBadgeProgress(badge.id, migrated);
+      const targetTier = computeTargetTier(progress, badge.thresholds);
+      if (targetTier > (migrated.catBadgeTiers[badge.id] ?? 0)) {
+        migrated.catBadgeTiers[badge.id] = targetTier as CardTier;
+      }
+    }
+  }
+
+  return migrated;
 }
 
 export async function loadProfile(): Promise<PlayerProfile> {

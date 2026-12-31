@@ -87,9 +87,18 @@ export const sfx = {
     playTone(659.25, 0.12, 'triangle', 0.15, 0.09);
     playTone(783.99, 0.22, 'triangle', 0.16, 0.18);
   },
+  rip: () => {
+    playTone(320, 0.06, 'sawtooth', 0.1, 0);
+    playTone(480, 0.07, 'triangle', 0.12, 0.05);
+    playTone(720, 0.09, 'triangle', 0.14, 0.1);
+  },
   fanfare: () => {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((n, i) => playTone(n, 0.22, 'triangle', 0.16, i * 0.1));
+  },
+  rainbow: () => {
+    const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5];
+    notes.forEach((n, i) => playTone(n, 0.25, 'triangle', 0.17, i * 0.085));
   },
 };
 

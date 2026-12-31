@@ -5,7 +5,6 @@ import {
   WordPack,
 } from '../core/types';
 import { getWordsForPool, WORD_CATEGORIES } from './dictionary';
-import { CATS_CATALOG } from './catsCatalog';
 
 export function buildWordPackForCategory(
   categoryId: WordCategoryId,
@@ -44,4 +43,3 @@ export function buildWordPackForCategory(
 }
 
 export const TOTAL_CATEGORY_PACKS = WORD_CATEGORIES.length;
-export const CARDS_CATALOG = CATS_CATALOG;

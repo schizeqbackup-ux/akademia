@@ -1,8 +1,10 @@
 import React from 'react';
-import { CatVisualSpec, CollectibleCard } from '../core/types';
+import { CatVisualSpec } from '../core/types';
 
 interface Props {
-  card: CollectibleCard;
+  visual?: CatVisualSpec;
+  imageUrl?: string;
+  isGoldRing?: boolean;
   className?: string;
 }
 
@@ -19,12 +21,12 @@ const DEFAULT_VISUAL: CatVisualSpec = {
   prop: 'sparkles',
 };
 
-export const NeocatArt: React.FC<Props> = ({ card, className = 'w-24 h-24' }) => {
+export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = false, className = 'w-24 h-24' }) => {
   // Optional custom asset support (e.g. files dropped into public/assets/cats/)
-  if (card.imageUrl) {
+  if (imageUrl) {
     return (
       <img
-        src={card.imageUrl}
+        src={imageUrl}
         alt=""
         className={`${className} object-contain drop-shadow-md select-none`}
         draggable={false}
@@ -32,7 +34,7 @@ export const NeocatArt: React.FC<Props> = ({ card, className = 'w-24 h-24' }) =>
     );
   }
 
-  const v = card.visual ?? DEFAULT_VISUAL;
+  const v = visual ?? DEFAULT_VISUAL;
   const darkFur = v.fur === '#241B35' || v.fur === '#1E1B4B' || v.fur === '#312E81' || v.fur === '#1F2937';
   const ink = darkFur ? '#FDF2F8' : '#1D132E';
   const outline = darkFur ? '#8B5CF6' : '#2E1065';
@@ -41,7 +43,7 @@ export const NeocatArt: React.FC<Props> = ({ card, className = 'w-24 h-24' }) =>
     <svg viewBox="0 0 120 120" className={`${className} select-none`} fill="none" aria-hidden="true">
       {/* Background medallion */}
       <circle cx="60" cy="62" r="48" fill={v.bg} />
-      {card.rarity === 'trophy' && (
+      {isGoldRing && (
         <circle cx="60" cy="62" r="46" stroke="#FACC15" strokeWidth="3" strokeDasharray="6 4" opacity="0.85" />
       )}
 

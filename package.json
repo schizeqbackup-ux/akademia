@@ -1,7 +1,7 @@
 {
   "name": "kocia-akademia-pwa",
   "private": true,
-  "version": "0.5.1",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@dicebear/collection": "^9.2.2",
+    "@dicebear/core": "^9.2.2",
     "@iconify-json/fluent-emoji-flat": "^1.2.0",
     "@iconify/react": "^5.0.0",
     "framer-motion": "^11.15.0",

@@ -373,8 +373,96 @@ export const RebusEngine: React.FC<Props> = ({
       ? 'w-10 h-12 text-2xl'
       : 'w-12 h-14 text-2xl';
 
+
+  // Physical keyboard support (A-Z / Polish diacritics, Backspace, Enter, Space, Escape)
+  const kbdRef = useRef({
+    status,
+    pool,
+    slots,
+    usedIds,
+    canCheck,
+    learnCooldown,
+    rebus,
+    locale,
+    ignoreDiacritics,
+    handleTileTap,
+    handleSlotTap,
+    handleCheck,
+    handleAcceptLearn,
+    onExit,
+  });
+  kbdRef.current = {
+    status,
+    pool,
+    slots,
+    usedIds,
+    canCheck,
+    learnCooldown,
+    rebus,
+    locale,
+    ignoreDiacritics,
+    handleTileTap,
+    handleSlotTap,
+    handleCheck,
+    handleAcceptLearn,
+    onExit,
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const st = kbdRef.current;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        st.onExit();
+        return;
+      }
+
+      if (e.key === ' ') {
+        e.preventDefault();
+        sfx.pop();
+        speakRebusParts(st.rebus, st.locale);
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (st.status === 'learning') {
+          if (st.learnCooldown === 0) st.handleAcceptLearn();
+        } else if (st.canCheck) {
+          st.handleCheck();
+        }
+        return;
+      }
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        for (let i = st.slots.length - 1; i >= 0; i--) {
+          if (st.slots[i] !== null) {
+            st.handleSlotTap(i);
+            break;
+          }
+        }
+        return;
+      }
+
+      if (e.key.length === 1 && /^[a-zA-ZąćęłńóśźżĄĆĘŁŃÓŚŹŻ]$/.test(e.key)) {
+        e.preventDefault();
+        const ch = normalizeForGame(e.key, st.ignoreDiacritics);
+        const match = st.pool.find((tile) => tile.char === ch && !st.usedIds.has(tile.id));
+        if (match) {
+          st.handleTileTap(match);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
-    <div className="flex flex-col h-full w-full max-w-md mx-auto px-4 pb-4 pt-1 justify-between">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 pt-1 justify-between">
       {/* Top Nav */}
       <div className="flex items-center justify-between gap-2 shrink-0">
         <GameButton variant="dark" onClick={onExit} className="px-3 py-2 text-sm">
@@ -414,8 +502,10 @@ export const RebusEngine: React.FC<Props> = ({
         </GameButton>
       </div>
 
+      {/* Responsive Content: vertical on mobile, 2-column on PC */}
+      <div className="flex-1 flex flex-col justify-evenly md:grid md:grid-cols-12 md:gap-8 md:items-center min-h-0">
       {/* Picture Equation Card */}
-      <div className="relative bg-plum-900/90 border-2 border-candy-pink/40 rounded-3xl p-4 my-2 shadow-2xl flex flex-col items-center">
+      <div className="md:col-span-6 relative bg-plum-900/90 border-2 border-candy-pink/40 rounded-3xl p-4 md:p-6 my-2 shadow-2xl flex flex-col items-center">
         {currentItem.isRetry && status !== 'correct' && (
           <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-candy-gold text-plum-950 text-[11px] font-bold px-3 py-0.5 rounded-full shadow">
             {t.retryBadge}
@@ -509,6 +599,8 @@ export const RebusEngine: React.FC<Props> = ({
         </AnimatePresence>
       </div>
 
+      {/* Right Column on PC: Answer Slots + Letter Tiles */}
+      <div className="md:col-span-6 flex flex-col gap-4 md:gap-6">
       {/* Answer Slots */}
       <div className="my-1">
         {status === 'learning' && (
@@ -622,6 +714,8 @@ export const RebusEngine: React.FC<Props> = ({
           </div>
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 };

@@ -113,14 +113,91 @@ export interface RebusItem {
   resultIllustrationId?: string;
 }
 
-export type CardRarity = 'common' | 'rare' | 'magic';
+export type CardRarity = 'common' | 'rare' | 'magic' | 'trophy';
+
+export type CardSeriesId = 'royal' | 'sweet' | 'magic' | 'cozy' | 'party' | 'trophy';
+
+export type CatPattern =
+  | 'solid'
+  | 'tabby'
+  | 'calico'
+  | 'tuxedo'
+  | 'galaxy'
+  | 'heart'
+  | 'siamese'
+  | 'spots';
+
+export type CatEyes =
+  | 'happy'
+  | 'sparkle'
+  | 'sleepy'
+  | 'heart'
+  | 'wink'
+  | 'smug'
+  | 'wide'
+  | 'glasses'
+  | 'star';
+
+export type CatMouth = 'cat' | 'blep' | 'open' | 'smile' | 'o';
+
+export type CatAccessory =
+  | 'none'
+  | 'crown'
+  | 'tiara'
+  | 'bow'
+  | 'flower'
+  | 'witch-hat'
+  | 'halo'
+  | 'party-hat'
+  | 'headphones'
+  | 'sleep-cap'
+  | 'unicorn'
+  | 'berry'
+  | 'chef-hat'
+  | 'laurel';
+
+export type CatProp =
+  | 'none'
+  | 'sparkles'
+  | 'hearts'
+  | 'zzz'
+  | 'cupcake'
+  | 'donut'
+  | 'icecream'
+  | 'wand'
+  | 'moon'
+  | 'yarn'
+  | 'teacup'
+  | 'music'
+  | 'confetti'
+  | 'trophy'
+  | 'star-badge'
+  | 'book'
+  | 'rainbow';
+
+export interface CatVisualSpec {
+  fur: string;
+  furShade: string;
+  earInner: string;
+  blush: string;
+  bg: string;
+  pattern: CatPattern;
+  eyes: CatEyes;
+  mouth: CatMouth;
+  accessory: CatAccessory;
+  prop: CatProp;
+}
 
 export interface CollectibleCard {
   id: string;
-  illustrationId: string;
+  series: CardSeriesId;
   rarity: CardRarity;
+  illustrationId: string;
+  imageUrl?: string;
+  visual?: CatVisualSpec;
   name: LocalizedText;
   tagline: LocalizedText;
+  unlockHint?: LocalizedText;
 }
 
 export interface PetState {
@@ -191,6 +268,7 @@ export interface PlayerProfile {
   crosswordsCompleted: number;
   mathRoundsCompleted: number;
   rebusRoundsCompleted: number;
+  perfectRoundsCompleted: number;
   equippedOutfit: Record<string, string>;
   dollhouseRooms: Record<string, string>;
   pet: PetState;

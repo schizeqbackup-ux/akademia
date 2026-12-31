@@ -360,8 +360,96 @@ export const WordScrambleEngine: React.FC<Props> = ({
     advanceQueue(nextQueue, 0, 0);
   };
 
+
+  // Physical keyboard support (A-Z / Polish diacritics, Backspace, Enter, Space, Escape)
+  const kbdRef = useRef({
+    status,
+    pool,
+    slots,
+    usedIds,
+    canCheck,
+    learnCooldown,
+    rawWord,
+    locale,
+    ignoreDiacritics,
+    handleTileTap,
+    handleSlotTap,
+    handleCheck,
+    handleAcceptLearn,
+    onExit,
+  });
+  kbdRef.current = {
+    status,
+    pool,
+    slots,
+    usedIds,
+    canCheck,
+    learnCooldown,
+    rawWord,
+    locale,
+    ignoreDiacritics,
+    handleTileTap,
+    handleSlotTap,
+    handleCheck,
+    handleAcceptLearn,
+    onExit,
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const st = kbdRef.current;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        st.onExit();
+        return;
+      }
+
+      if (e.key === ' ') {
+        e.preventDefault();
+        sfx.pop();
+        speakWord(st.rawWord, st.locale);
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (st.status === 'learning') {
+          if (st.learnCooldown === 0) st.handleAcceptLearn();
+        } else if (st.canCheck) {
+          st.handleCheck();
+        }
+        return;
+      }
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        for (let i = st.slots.length - 1; i >= 0; i--) {
+          if (st.slots[i] !== null) {
+            st.handleSlotTap(i);
+            break;
+          }
+        }
+        return;
+      }
+
+      if (e.key.length === 1 && /^[a-zA-ZąćęłńóśźżĄĆĘŁŃÓŚŹŻ]$/.test(e.key)) {
+        e.preventDefault();
+        const ch = normalizeForGame(e.key, st.ignoreDiacritics);
+        const match = st.pool.find((tile) => tile.char === ch && !st.usedIds.has(tile.id));
+        if (match) {
+          st.handleTileTap(match);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
-    <div className="flex flex-col h-full w-full max-w-md mx-auto px-4 pb-5 pt-2 justify-between">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-5 pt-2 justify-between">
       {/* Top Game Nav */}
       <div className="flex items-center justify-between gap-2">
         <GameButton variant="dark" onClick={onExit} className="px-3 py-2 text-sm">
@@ -402,8 +490,10 @@ export const WordScrambleEngine: React.FC<Props> = ({
         </GameButton>
       </div>
 
+      {/* Responsive Content: vertical on mobile, 2-column on PC */}
+      <div className="flex-1 flex flex-col justify-evenly md:grid md:grid-cols-12 md:gap-8 md:items-center min-h-0">
       {/* Picture Card */}
-      <div className="flex flex-col items-center justify-center my-1">
+      <div className="md:col-span-5 flex flex-col items-center justify-center my-1">
         <motion.div
           key={`${entry.id}-${index}`}
           initial={{ scale: 0.88, opacity: 0 }}
@@ -416,7 +506,7 @@ export const WordScrambleEngine: React.FC<Props> = ({
             </div>
           )}
 
-          <Illustration id={entry.illustrationId} className="w-28 h-28 sm:w-36 sm:h-36" />
+          <Illustration id={entry.illustrationId} className="w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44" />
 
           <div className="mt-2.5 flex items-center gap-2">
             <button
@@ -461,6 +551,8 @@ export const WordScrambleEngine: React.FC<Props> = ({
         </motion.div>
       </div>
 
+      {/* Right Column on PC: Answer Slots + Letter Tiles */}
+      <div className="md:col-span-7 flex flex-col gap-4 md:gap-6">
       {/* Answer Slots (or Calm Learning Display) */}
       <div className="my-1">
         {status === 'learning' && (
@@ -579,6 +671,8 @@ export const WordScrambleEngine: React.FC<Props> = ({
           </div>
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 };

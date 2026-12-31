@@ -1,27 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  ArrowLeft,
   Sparkles,
   Star,
   Lock,
-  Play,
   BookOpen,
   Palette,
   Crown,
   Home,
   Cat,
-  Grid2x2,
   CheckCircle2,
-  Calculator,
-  Puzzle,
+  Trophy,
 } from 'lucide-react';
 import {
+  CardSeriesId,
   CollectibleCard,
   EngineResult,
   Locale,
   PlayerProfile,
   TrackedModuleId,
-  WordCategoryId,
   WordPack,
 } from './core/types';
 import {
@@ -36,9 +34,17 @@ import {
 } from './core/profileStore';
 import { UI_TEXT } from './core/i18n';
 import { getWordsForPool, WORD_CATEGORIES } from './content/dictionary';
-import { buildWordPackForCategory, CARDS_CATALOG } from './content/packs';
+import { buildWordPackForCategory } from './content/packs';
+import {
+  CAT_BY_ID,
+  CATS_CATALOG,
+  evaluateTrophyUnlocks,
+  REGULAR_CATS,
+} from './content/catsCatalog';
+import { NeocatArt } from './content/NeocatArt';
 import { TopBar } from './shared/components/TopBar';
 import { GameButton } from './shared/components/GameButton';
+import { GameTileArtwork } from './shared/components/GameTileArtwork';
 import { Illustration } from './content/illustrations';
 import { WordScrambleEngine } from './engines/word-scramble/WordScrambleEngine';
 import { CrosswordEngine } from './engines/crossword/CrosswordEngine';
@@ -51,6 +57,7 @@ import { sfx } from './shared/utils/audio';
 
 type Screen =
   | 'home'
+  | 'scramble-categories'
   | 'play-scramble'
   | 'play-crossword'
   | 'play-math'
@@ -60,7 +67,7 @@ type Screen =
   | 'parent';
 
 function screenToModule(screen: Screen): TrackedModuleId | null {
-  if (screen === 'play-scramble') return 'word-scramble';
+  if (screen === 'play-scramble' || screen === 'scramble-categories') return 'word-scramble';
   if (screen === 'play-crossword') return 'crossword';
   if (screen === 'play-math') return 'math';
   if (screen === 'play-rebus') return 'rebus';
@@ -74,8 +81,8 @@ export default function App() {
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [screen, setScreen] = useState<Screen>('home');
   const [activePack, setActivePack] = useState<WordPack | null>(null);
-  const [crosswordCategory, setCrosswordCategory] = useState<WordCategoryId | 'all'>('all');
   const [runKey, setRunKey] = useState(0);
+  const [trophyToast, setTrophyToast] = useState<CollectibleCard | null>(null);
 
   const [rewardSummary, setRewardSummary] = useState<{
     mode: 'scramble' | 'crossword' | 'math' | 'rebus';
@@ -86,9 +93,13 @@ export default function App() {
   const lastActivityRef = useRef<number>(Date.now());
   const screenRef = useRef<Screen>(screen);
   screenRef.current = screen;
+  const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     loadProfile().then(setProfile);
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -121,10 +132,47 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
+  const showTrophyBanner = (cat: CollectibleCard) => {
+    setTrophyToast(cat);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setTrophyToast(null), 4200);
+  };
+
+  // Applies profile update AND automatically checks for newly earned Trophy Cats (+10 ⭐ each!)
+  const commitProfileWithTrophies = (candidate: PlayerProfile): PlayerProfile => {
+    let next = candidate;
+    const newlyUnlocked = evaluateTrophyUnlocks(next);
+    if (newlyUnlocked.length > 0) {
+      next = {
+        ...next,
+        stars: next.stars + newlyUnlocked.length * 10,
+        unlockedCardIds: [
+          ...next.unlockedCardIds,
+          ...newlyUnlocked.map((c) => c.id),
+        ],
+      };
+      showTrophyBanner(newlyUnlocked[0]);
+    }
+    setProfile(next);
+    saveProfile(next);
+    return next;
+  };
+
   const updateProfile = (next: PlayerProfile) => {
     setProfile(next);
     saveProfile(next);
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && screenRef.current === 'scramble-categories') {
+        sfx.back();
+        setScreen('home');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const navigateTo = (nextScreen: Screen) => {
     setScreen(nextScreen);
@@ -145,6 +193,7 @@ export default function App() {
     saveProfile(fresh);
     setActivePack(null);
     setRewardSummary(null);
+    setTrophyToast(null);
     setScreen('home');
   };
 
@@ -162,15 +211,12 @@ export default function App() {
   }, [wordStatsRef, currentLocale]);
 
   const crosswordPool = useMemo(() => {
-    let pool = getWordsForPool(currentLocale, currentMaxWordLevel, crosswordCategory);
-    if (pool.length < 8) {
-      pool = getWordsForPool(currentLocale, 2, crosswordCategory);
-    }
-    if (pool.length < 6) {
-      pool = getWordsForPool(currentLocale, currentMaxWordLevel, 'all');
+    let pool = getWordsForPool(currentLocale, currentMaxWordLevel, 'all');
+    if (pool.length < 10) {
+      pool = getWordsForPool(currentLocale, 2, 'all');
     }
     return pool;
-  }, [currentLocale, currentMaxWordLevel, crosswordCategory]);
+  }, [currentLocale, currentMaxWordLevel]);
 
   if (!profile) {
     return (
@@ -182,18 +228,14 @@ export default function App() {
 
   const locale: Locale = profile.locale;
   const t = UI_TEXT[locale];
+  const avatarCard = CAT_BY_ID[profile.activeAvatarId] ?? CATS_CATALOG[0];
 
-  const crosswordCategoryTitle =
-    crosswordCategory === 'all'
-      ? t.crosswordMixAll
-      : WORD_CATEGORIES.find((c) => c.id === crosswordCategory)?.title[locale] ?? t.crosswordMixAll;
-
-  const grantFirstTimeCard = (
+  const grantFirstTimeRegularCard = (
     updated: PlayerProfile,
     eligible: boolean
   ): { profile: PlayerProfile; newCard: CollectibleCard | null } => {
     if (!eligible) return { profile: updated, newCard: null };
-    const locked = CARDS_CATALOG.filter(
+    const locked = REGULAR_CATS.filter(
       (c) => !updated.unlockedCardIds.includes(c.id)
     );
     if (locked.length === 0) return { profile: updated, newCard: null };
@@ -217,6 +259,9 @@ export default function App() {
 
     let updated = applyRewards(profile, result.xpEarned, awardedStars);
     updated = recordWordEvents(updated, result.wordEvents);
+    if (result.hintsUsed === 0) {
+      updated = { ...updated, perfectRoundsCompleted: (updated.perfectRoundsCompleted ?? 0) + 1 };
+    }
 
     if (!alreadyDone) {
       updated = {
@@ -225,8 +270,8 @@ export default function App() {
       };
     }
 
-    const granted = grantFirstTimeCard(updated, !alreadyDone);
-    updateProfile(granted.profile);
+    const granted = grantFirstTimeRegularCard(updated, !alreadyDone);
+    commitProfileWithTrophies(granted.profile);
     setRewardSummary({
       mode: 'scramble',
       result: { ...result, starsEarned: awardedStars },
@@ -238,10 +283,15 @@ export default function App() {
     let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
     updated = recordWordEvents(updated, result.wordEvents);
     const nextCount = (updated.crosswordsCompleted ?? 0) + 1;
-    updated = { ...updated, crosswordsCompleted: nextCount };
+    updated = {
+      ...updated,
+      crosswordsCompleted: nextCount,
+      perfectRoundsCompleted:
+        (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
+    };
 
-    const granted = grantFirstTimeCard(updated, nextCount === 1);
-    updateProfile(granted.profile);
+    const granted = grantFirstTimeRegularCard(updated, nextCount === 1);
+    commitProfileWithTrophies(granted.profile);
     setRewardSummary({
       mode: 'crossword',
       result,
@@ -253,10 +303,15 @@ export default function App() {
     let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
     updated = recordMathEvents(updated, result.mathEvents);
     const nextCount = (updated.mathRoundsCompleted ?? 0) + 1;
-    updated = { ...updated, mathRoundsCompleted: nextCount };
+    updated = {
+      ...updated,
+      mathRoundsCompleted: nextCount,
+      perfectRoundsCompleted:
+        (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
+    };
 
-    const granted = grantFirstTimeCard(updated, nextCount === 1);
-    updateProfile(granted.profile);
+    const granted = grantFirstTimeRegularCard(updated, nextCount === 1);
+    commitProfileWithTrophies(granted.profile);
     setRewardSummary({
       mode: 'math',
       result,
@@ -268,10 +323,15 @@ export default function App() {
     let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
     updated = recordWordEvents(updated, result.wordEvents);
     const nextCount = (updated.rebusRoundsCompleted ?? 0) + 1;
-    updated = { ...updated, rebusRoundsCompleted: nextCount };
+    updated = {
+      ...updated,
+      rebusRoundsCompleted: nextCount,
+      perfectRoundsCompleted:
+        (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
+    };
 
-    const granted = grantFirstTimeCard(updated, nextCount === 1);
-    updateProfile(granted.profile);
+    const granted = grantFirstTimeRegularCard(updated, nextCount === 1);
+    commitProfileWithTrophies(granted.profile);
     setRewardSummary({
       mode: 'rebus',
       result,
@@ -279,19 +339,30 @@ export default function App() {
     });
   };
 
-  const handleUnlockRandomCard = (cost: number): CollectibleCard | null => {
-    const locked = CARDS_CATALOG.filter(
+  const handleUnlockRandomCard = (
+    cost: number,
+    preferredSeries?: CardSeriesId
+  ): CollectibleCard | null => {
+    if (profile.stars < cost) return null;
+    const allLocked = REGULAR_CATS.filter(
       (c) => !profile.unlockedCardIds.includes(c.id)
     );
-    if (locked.length === 0 || profile.stars < cost) return null;
+    if (allLocked.length === 0) return null;
 
-    const won = locked[Math.floor(Math.random() * locked.length)];
+    // Prefer unlocking a cat from the currently viewed series if any remain
+    const inSeries =
+      preferredSeries && preferredSeries !== 'trophy'
+        ? allLocked.filter((c) => c.series === preferredSeries)
+        : [];
+    const pool = inSeries.length > 0 ? inSeries : allLocked;
+    const won = pool[Math.floor(Math.random() * pool.length)];
+
     const updated: PlayerProfile = {
       ...profile,
       stars: profile.stars - cost,
       unlockedCardIds: [...profile.unlockedCardIds, won.id],
     };
-    updateProfile(updated);
+    commitProfileWithTrophies(updated);
     return won;
   };
 
@@ -303,25 +374,51 @@ export default function App() {
   ];
 
   return (
-    <div className="app-shell h-full w-full bg-magic-radial flex flex-col overflow-hidden">
+    <div className="app-shell h-full w-full bg-magic-radial flex flex-col overflow-hidden relative">
+      {/* Trophy Achievement Toast */}
+      <AnimatePresence>
+        {trophyToast && (
+          <motion.div
+            initial={{ y: -90, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -90, opacity: 0 }}
+            onClick={() => {
+              setTrophyToast(null);
+              navigateTo('album');
+            }}
+            className="no-print fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-sm bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-plum-950 rounded-3xl p-2.5 shadow-2xl border-2 border-white flex items-center gap-3 cursor-pointer"
+          >
+            <NeocatArt card={trophyToast} className="w-12 h-12 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1">
+                <Trophy className="w-3.5 h-3.5" />
+                {t.trophyUnlockedToast} +10 ⭐
+              </div>
+              <div className="font-bold text-sm truncate">
+                {trophyToast.name[locale]}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {screen !== 'parent' && (
         <TopBar
           profile={profile}
           onChangeLocale={(loc) => updateProfile({ ...profile, locale: loc })}
           onOpenChildProfile={() => navigateTo('child-profile')}
+          onOpenAlbum={() => navigateTo('album')}
           onOpenParent={() => navigateTo('parent')}
         />
       )}
 
       <main className="flex-1 overflow-hidden relative">
+        {/* MENU 2.0: Clean Visual 2x2 Game Grid */}
         {screen === 'home' && (
-          <div className="h-full w-full max-w-md mx-auto px-4 pb-5 pt-1 flex flex-col overflow-y-auto no-scrollbar">
-            <div className="relative bg-gradient-to-br from-plum-800 via-plum-900 to-plum-950 border-2 border-candy-pink/40 rounded-[2rem] p-4 mb-4 flex items-center justify-between shadow-xl overflow-hidden shrink-0">
-              <div className="z-10">
-                <div className="inline-flex items-center gap-1 bg-candy-pink/20 text-candy-pink text-xs font-bold px-2.5 py-0.5 rounded-full mb-1">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  PL • EN • NL
-                </div>
+          <div className="h-full w-full max-w-md md:max-w-4xl lg:max-w-5xl mx-auto px-4 md:px-6 pb-4 md:pb-6 pt-1 flex flex-col justify-between overflow-y-auto no-scrollbar">
+            {/* Compact Hero with Active Cat Avatar + Album Button */}
+            <div className="relative bg-gradient-to-br from-plum-800 via-plum-900 to-plum-950 border-2 border-candy-pink/45 rounded-[2rem] px-4 py-3 flex items-center justify-between shadow-xl shrink-0">
+              <div>
                 <h1 className="text-2xl font-bold text-white leading-tight">
                   {t.appTitle}
                 </h1>
@@ -331,148 +428,138 @@ export default function App() {
                     sfx.pop();
                     navigateTo('album');
                   }}
-                  className="mt-3 px-4 py-2 text-sm"
+                  className="mt-2.5 px-4 py-2 text-sm"
                 >
                   <BookOpen className="w-4 h-4" />
-                  {t.album} ({profile.unlockedCardIds.length}/{CARDS_CATALOG.length})
+                  {t.album} ({profile.unlockedCardIds.length}/{CATS_CATALOG.length})
                 </GameButton>
               </div>
-              <Illustration id="card-kitty-princess" className="w-24 h-24 shrink-0 z-10" />
-            </div>
-
-            <h2 className="text-sm font-bold uppercase tracking-wider text-purple-300 mb-2 px-1">
-              {t.gamesHubTitle}
-            </h2>
-            <div className="grid grid-cols-2 gap-2.5 mb-4 shrink-0">
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.96 }}
+                whileTap={{ scale: 0.92 }}
                 onClick={() => {
                   sfx.pop();
-                  setRunKey((k) => k + 1);
-                  navigateTo('play-math');
+                  navigateTo('child-profile');
                 }}
-                className="bg-gradient-to-br from-pink-900/60 via-plum-900 to-plum-950 border-2 border-candy-pink/55 rounded-3xl p-3.5 text-left shadow-xl flex flex-col justify-between"
+                aria-label={t.myProfile}
               >
-                <div className="w-11 h-11 rounded-2xl bg-candy-pink/20 border border-candy-pink/40 flex items-center justify-center mb-2">
-                  <Calculator className="w-6 h-6 text-candy-pink" />
-                </div>
-                <div>
-                  <div className="font-bold text-base text-white leading-tight">
-                    {t.mathTitle}
-                  </div>
-                  <p className="text-[11px] text-purple-200/80 mt-0.5 leading-snug">
-                    {t.mathCardSub}
-                  </p>
-                </div>
+                <NeocatArt card={avatarCard} className="w-20 h-20 shrink-0" />
+              </motion.button>
+            </div>
+
+            {/* 2x2 Big Visual Game Tiles (Zero text clutter!) */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5 my-3 md:my-5 flex-1 max-h-[390px] md:max-h-[280px]">
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  navigateTo('scramble-categories');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/60 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="words" className="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32" />
+                <span className="text-lg md:text-xl font-bold text-white">{t.tileWords}</span>
               </motion.button>
 
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.96 }}
-                onClick={() => {
-                  sfx.pop();
-                  setRunKey((k) => k + 1);
-                  navigateTo('play-rebus');
-                }}
-                className="bg-gradient-to-br from-purple-900/70 via-plum-900 to-plum-950 border-2 border-candy-purple/60 rounded-3xl p-3.5 text-left shadow-xl flex flex-col justify-between"
-              >
-                <div className="w-11 h-11 rounded-2xl bg-candy-purple/25 border border-candy-purple/40 flex items-center justify-center mb-2">
-                  <Puzzle className="w-6 h-6 text-purple-200" />
-                </div>
-                <div>
-                  <div className="font-bold text-base text-white leading-tight">
-                    {t.rebusTitle}
-                  </div>
-                  <p className="text-[11px] text-purple-200/80 mt-0.5 leading-snug">
-                    {t.rebusCardSub}
-                  </p>
-                </div>
-              </motion.button>
-            </div>
-
-            <div className="bg-gradient-to-br from-purple-900/80 via-plum-900 to-plum-950 border-2 border-candy-gold/50 rounded-3xl p-4 mb-5 shadow-xl shrink-0">
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div>
-                  <div className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-candy-gold mb-0.5">
-                    <Grid2x2 className="w-3.5 h-3.5" />
-                    100 {t.wordsCount}
-                  </div>
-                  <h2 className="text-xl font-bold text-white leading-tight">
-                    {t.crosswordHeroTitle}
-                  </h2>
-                  <p className="text-xs text-purple-200/80 mt-0.5">
-                    {t.crosswordHeroSub}
-                  </p>
-                </div>
-                <div className="w-12 h-12 rounded-2xl bg-candy-gold/20 border border-candy-gold/40 flex items-center justify-center shrink-0">
-                  <Grid2x2 className="w-7 h-7 text-candy-gold" />
-                </div>
-              </div>
-
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-2.5 mb-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    sfx.pop();
-                    setCrosswordCategory('all');
-                  }}
-                  className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap border transition-all ${
-                    crosswordCategory === 'all'
-                      ? 'bg-candy-gold text-plum-950 border-white'
-                      : 'bg-plum-950/70 text-purple-200 border-white/10'
-                  }`}
-                >
-                  🎲 {t.crosswordMixAll}
-                </button>
-                {WORD_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => {
-                      sfx.pop();
-                      setCrosswordCategory(cat.id);
-                    }}
-                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap border transition-all ${
-                      crosswordCategory === cat.id
-                        ? 'bg-candy-pink text-white border-pink-200'
-                        : 'bg-plum-950/70 text-purple-200 border-white/10'
-                    }`}
-                  >
-                    {cat.title[locale]}
-                  </button>
-                ))}
-              </div>
-
-              <GameButton
-                variant="gold"
+                whileTap={{ scale: 0.95 }}
                 onClick={() => {
                   sfx.pop();
                   setRunKey((k) => k + 1);
                   navigateTo('play-crossword');
                 }}
-                className="w-full py-2.5 text-base"
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-gold/60 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
               >
-                <Play className="w-5 h-5 fill-current" />
-                {t.crosswordPlayBtn}
-              </GameButton>
+                <GameTileArtwork game="crossword" className="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32" />
+                <span className="text-lg md:text-xl font-bold text-white">{t.tileCrossword}</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  setRunKey((k) => k + 1);
+                  navigateTo('play-math');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-mint/55 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="math" className="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32" />
+                <span className="text-lg md:text-xl font-bold text-white">{t.tileMath}</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  setRunKey((k) => k + 1);
+                  navigateTo('play-rebus');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-purple/60 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="rebus" className="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32" />
+                <span className="text-lg md:text-xl font-bold text-white">{t.tileRebus}</span>
+              </motion.button>
             </div>
 
-            <h2 className="text-sm font-bold uppercase tracking-wider text-purple-300 mb-2 px-1">
-              {t.packsTitle}
-            </h2>
-            <div className="space-y-2.5 mb-5">
+            {/* Compact 1-Row Coming Soon Bar */}
+            <div className="shrink-0">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-purple-300/60 mb-1.5 px-1">
+                {t.soonTitle}
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {comingSoonModules.map((mod) => {
+                  const Icon = mod.icon;
+                  return (
+                    <div
+                      key={mod.id}
+                      className="bg-plum-900/55 border border-white/5 rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center text-center opacity-60"
+                    >
+                      <div className="relative mb-1">
+                        <Icon className="w-5 h-5 text-purple-300" />
+                        <Lock className="w-2.5 h-2.5 text-candy-pink absolute -top-1 -right-1.5" />
+                      </div>
+                      <span className="text-[10px] font-bold text-purple-100 truncate w-full">
+                        {mod.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 3x3 VISUAL CATEGORY PICKER FOR WORD SCRAMBLE */}
+        {screen === 'scramble-categories' && (
+          <div className="h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 pt-1 flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between mb-3 shrink-0">
+              <GameButton
+                variant="dark"
+                onClick={() => {
+                  sfx.back();
+                  navigateTo('home');
+                }}
+                className="px-3 py-2"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </GameButton>
+              <h1 className="text-xl font-bold text-white">{t.categoriesTitle}</h1>
+              <div className="w-11" />
+            </div>
+
+            <div className="grid grid-cols-3 md:grid-cols-5 gap-2.5 md:gap-4 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
               {WORD_CATEGORIES.map((cat) => {
                 const packId = `pack-${cat.id}`;
                 const done = profile.completedPackIds.includes(packId);
-                const wordCount =
-                  getWordsForPool(locale, profile.maxWordLevel, cat.id).length ||
-                  getWordsForPool(locale, 2, cat.id).length;
                 return (
                   <motion.button
                     key={cat.id}
                     type="button"
-                    whileTap={{ scale: 0.97 }}
+                    whileTap={{ scale: 0.93 }}
                     onClick={() => {
                       sfx.pop();
                       const pack = buildWordPackForCategory(
@@ -484,69 +571,20 @@ export default function App() {
                       setActivePack(pack);
                       navigateTo('play-scramble');
                     }}
-                    className={`w-full rounded-3xl p-3 flex items-center gap-3 text-left border-2 transition-all shadow-lg ${
+                    className={`relative rounded-3xl p-3 flex flex-col items-center justify-center text-center border-2 shadow-lg aspect-square ${
                       cat.accent === 'pink'
-                        ? 'bg-gradient-to-r from-plum-900 to-plum-800 border-candy-pink/40'
-                        : 'bg-gradient-to-r from-plum-900 to-plum-800 border-candy-purple/40'
+                        ? 'bg-gradient-to-b from-plum-800 to-plum-900 border-candy-pink/50'
+                        : 'bg-gradient-to-b from-plum-800 to-plum-900 border-candy-purple/50'
                     }`}
                   >
-                    <div className="w-14 h-14 rounded-2xl bg-plum-950/60 border border-white/10 p-2 flex items-center justify-center shrink-0">
-                      <Illustration id={cat.iconId} className="w-11 h-11" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-base text-white truncate">
-                          {cat.title[locale]}
-                        </span>
-                        {done && (
-                          <CheckCircle2 className="w-4 h-4 text-candy-mint shrink-0" />
-                        )}
-                      </div>
-                      <p className="text-xs text-purple-200/75 truncate">
-                        {cat.subtitle[locale]}
-                      </p>
-                      <span className="inline-block mt-1 text-[11px] font-bold text-candy-gold bg-plum-950/70 px-2 py-0.5 rounded-full">
-                        {wordCount} {t.wordsCount} • ⭐
-                      </span>
-                    </div>
-                    <div
-                      className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
-                        cat.accent === 'pink'
-                          ? 'bg-candy-pink text-white'
-                          : 'bg-candy-purple text-white'
-                      }`}
-                    >
-                      <Play className="w-4 h-4 fill-current ml-0.5" />
-                    </div>
+                    {done && (
+                      <CheckCircle2 className="w-5 h-5 text-candy-mint absolute top-2 right-2" />
+                    )}
+                    <Illustration id={cat.iconId} className="w-14 h-14 mb-1.5" />
+                    <span className="text-xs font-bold text-white leading-tight line-clamp-2">
+                      {cat.title[locale]}
+                    </span>
                   </motion.button>
-                );
-              })}
-            </div>
-
-            <h2 className="text-sm font-bold uppercase tracking-wider text-purple-300/70 mb-2 px-1">
-              {t.soonTitle}
-            </h2>
-            <div className="grid grid-cols-2 gap-2.5 pb-4">
-              {comingSoonModules.map((mod) => {
-                const Icon = mod.icon;
-                return (
-                  <div
-                    key={mod.id}
-                    className="bg-plum-900/50 border border-white/5 rounded-2xl p-3 flex items-center gap-2.5 opacity-65"
-                  >
-                    <div className="relative">
-                      <Icon className="w-6 h-6 text-purple-300" />
-                      <Lock className="w-3 h-3 text-candy-pink absolute -top-1 -right-1.5" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-purple-100 leading-tight">
-                        {mod.label}
-                      </div>
-                      <div className="text-[10px] text-purple-400">
-                        {t.comingSoon}
-                      </div>
-                    </div>
-                  </div>
                 );
               })}
             </div>
@@ -562,7 +600,7 @@ export default function App() {
             onExit={() => {
               sfx.back();
               setActivePack(null);
-              navigateTo('home');
+              navigateTo('scramble-categories');
             }}
           />
         )}
@@ -575,7 +613,7 @@ export default function App() {
             ignoreDiacritics={profile.ignoreDiacritics}
             keyboardMode={profile.crosswordKeyboard}
             priorityWordIds={trickyWordIds}
-            categoryTitle={crosswordCategoryTitle}
+            categoryTitle={t.crosswordMixAll}
             onComplete={handleCrosswordComplete}
             onExit={() => {
               sfx.back();
@@ -614,6 +652,9 @@ export default function App() {
           <CardAlbum
             profile={profile}
             onUnlockRandomCard={handleUnlockRandomCard}
+            onSelectAvatar={(cardId) =>
+              updateProfile({ ...profile, activeAvatarId: cardId })
+            }
             onBack={() => {
               sfx.back();
               navigateTo('home');
@@ -624,6 +665,8 @@ export default function App() {
         {screen === 'child-profile' && (
           <ChildProfile
             profile={profile}
+            onOpenAlbum={() => navigateTo('album')}
+            onOpenPacks={() => navigateTo('scramble-categories')}
             onBack={() => {
               sfx.back();
               navigateTo('home');
@@ -644,6 +687,7 @@ export default function App() {
         )}
       </main>
 
+      {/* Reward Modal */}
       <AnimatePresence>
         {rewardSummary && (
           <motion.div
@@ -677,10 +721,7 @@ export default function App() {
                   <span className="text-[11px] font-bold uppercase tracking-wider text-candy-gold mb-1">
                     {t.newCardUnlocked}
                   </span>
-                  <Illustration
-                    id={rewardSummary.newCard.illustrationId}
-                    className="w-20 h-20"
-                  />
+                  <NeocatArt card={rewardSummary.newCard} className="w-24 h-24" />
                   <span className="font-bold text-white text-sm mt-1">
                     {rewardSummary.newCard.name[locale]}
                   </span>
@@ -736,7 +777,9 @@ export default function App() {
                     sfx.pop();
                     setRewardSummary(null);
                     setActivePack(null);
-                    navigateTo('home');
+                    navigateTo(
+                      rewardSummary.mode === 'scramble' ? 'scramble-categories' : 'home'
+                    );
                   }}
                   className="w-full py-3 text-base"
                 >

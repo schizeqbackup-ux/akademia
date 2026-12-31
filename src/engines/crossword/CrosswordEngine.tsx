@@ -23,6 +23,7 @@ import { UI_TEXT } from '../../core/i18n';
 import { Illustration } from '../../content/illustrations';
 import { GameButton } from '../../shared/components/GameButton';
 import { sfx, speakWord } from '../../shared/utils/audio';
+import { normalizeForGame } from '../../shared/utils/text';
 import {
   GeneratedCrossword,
   generateCrossword,
@@ -204,6 +205,113 @@ export const CrosswordEngine: React.FC<Props> = ({
     if (!activeWord) return [];
     return buildEasyKeysForWord(activeWord.answer);
   }, [activeWord?.id, seed]);
+
+
+  // Physical keyboard support (A-Z / Polish diacritics, Arrows, Tab, Backspace, Enter, Space, Escape)
+  const kbdRef = useRef({
+    crossword,
+    activeWord,
+    activeCells: [] as { row: number; col: number; index: number }[],
+    cursorIndex,
+    isWordSolved: false,
+    learningWordId,
+    learnCooldown,
+    canCheck: false,
+    locale,
+    ignoreDiacritics,
+    handleKeyPress: (_ch: string) => {},
+    handleBackspace: () => {},
+    handleCheck: () => {},
+    handleAcceptLearn: () => {},
+    selectWord: (_w: PlacedWord, _idx?: number) => {},
+    handleCellTap: (_r: number, _c: number) => {},
+    onExit,
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const st = kbdRef.current;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        st.onExit();
+        return;
+      }
+
+      if (!st.crossword || !st.activeWord) return;
+
+      if (e.key === ' ') {
+        e.preventDefault();
+        sfx.pop();
+        speakWord(st.activeWord.rawWord, st.locale);
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (st.learningWordId) {
+          if (st.learnCooldown === 0) st.handleAcceptLearn();
+        } else if (st.canCheck) {
+          st.handleCheck();
+        }
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        if (st.learningWordId) return;
+        const idx = st.crossword.words.findIndex((w) => w.id === st.activeWord!.id);
+        const delta = e.shiftKey ? -1 : 1;
+        const nextIdx = (idx + delta + st.crossword.words.length) % st.crossword.words.length;
+        st.selectWord(st.crossword.words[nextIdx]);
+        return;
+      }
+
+      if (
+        e.key === 'ArrowRight' ||
+        e.key === 'ArrowLeft' ||
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowUp'
+      ) {
+        e.preventDefault();
+        if (st.learningWordId) return;
+        const curr = st.activeCells[st.cursorIndex];
+        if (!curr) return;
+        const dr = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+        const dc = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        const nr = curr.row + dr;
+        const nc = curr.col + dc;
+        if (
+          nr >= 0 &&
+          nr < st.crossword.rows &&
+          nc >= 0 &&
+          nc < st.crossword.cols &&
+          st.crossword.grid[nr][nc]
+        ) {
+          st.handleCellTap(nr, nc);
+        }
+        return;
+      }
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        st.handleBackspace();
+        return;
+      }
+
+      if (e.key.length === 1 && /^[a-zA-ZąćęłńóśźżĄĆĘŁŃÓŚŹŻ]$/.test(e.key)) {
+        e.preventDefault();
+        const ch = normalizeForGame(e.key, st.ignoreDiacritics);
+        if (ch.length === 1) {
+          st.handleKeyPress(ch);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   if (!crossword || !activeWord) {
     return (
@@ -549,20 +657,40 @@ export const CrosswordEngine: React.FC<Props> = ({
   const maxDim = Math.max(crossword.rows, crossword.cols);
   const cellSizeClass =
     maxDim <= 6
-      ? 'w-11 h-11 text-xl'
+      ? 'w-11 h-11 md:w-14 md:h-14 text-xl md:text-2xl'
       : maxDim <= 7
-      ? 'w-10 h-10 text-lg'
+      ? 'w-10 h-10 md:w-12 md:h-12 text-lg md:text-2xl'
       : maxDim <= 8
-      ? 'w-9 h-9 text-base'
-      : 'w-8 h-8 text-sm';
+      ? 'w-9 h-9 md:w-12 md:h-12 text-base md:text-xl'
+      : 'w-8 h-8 md:w-11 md:h-11 text-sm md:text-lg';
 
   const acrossWords = crossword.words.filter((w) => w.direction === 'across');
   const downWords = crossword.words.filter((w) => w.direction === 'down');
 
+  kbdRef.current = {
+    crossword,
+    activeWord,
+    activeCells,
+    cursorIndex,
+    isWordSolved,
+    learningWordId,
+    learnCooldown,
+    canCheck,
+    locale,
+    ignoreDiacritics,
+    handleKeyPress,
+    handleBackspace,
+    handleCheck,
+    handleAcceptLearn,
+    selectWord,
+    handleCellTap,
+    onExit,
+  };
+
   return (
     <>
-      {/* INTERACTIVE MOBILE GAME VIEW */}
-      <div className="no-print flex flex-col h-full w-full max-w-md mx-auto px-3 pb-3 pt-1 justify-between">
+      {/* INTERACTIVE RESPONSIVE GAME VIEW */}
+      <div className="no-print flex flex-col h-full w-full max-w-md md:max-w-5xl mx-auto px-3 md:px-6 pb-3 pt-1 justify-between">
         {/* 1. Top Nav */}
         <div className="flex items-center justify-between gap-2 shrink-0">
           <GameButton variant="dark" onClick={onExit} className="px-3 py-2 text-sm">
@@ -616,8 +744,11 @@ export const CrosswordEngine: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* 2. Active Clue Bar (Fluent Emoji + Direction + Audio) */}
-        <div className="bg-plum-900/90 border-2 border-candy-purple/40 rounded-2xl px-3 py-2 flex items-center justify-between gap-2.5 my-1.5 shrink-0 shadow-lg">
+        {/* Responsive 2-column layout on PC (Grid left, Clue+Keyboard right) */}
+        <div className="flex-1 flex flex-col justify-between md:grid md:grid-cols-12 md:gap-6 md:items-center min-h-0">
+        {/* 2. Active Clue Bar + Keyboard wrapper (contents on mobile so Grid sits in middle via order) */}
+        <div className="contents md:flex md:flex-col md:gap-4 md:col-span-5 md:order-2">
+        <div className="order-1 bg-plum-900/90 border-2 border-candy-purple/40 rounded-2xl px-3 py-2 md:py-3 flex items-center justify-between gap-2.5 my-1.5 md:my-0 shrink-0 shadow-lg">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-12 h-12 rounded-xl bg-plum-950/80 border border-white/10 p-1.5 flex items-center justify-center shrink-0">
               <Illustration id={activeWord.wordEntry.illustrationId} className="w-10 h-10" />
@@ -678,8 +809,104 @@ export const CrosswordEngine: React.FC<Props> = ({
           </button>
         </div>
 
+        {/* 4. Bottom Area: Learning Confirm OR Keyboard + Check */}
+        <AnimatePresence mode="wait">
+          {learningWordId ? (
+            <motion.div
+              key="learn"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="order-3 bg-plum-900/90 border border-candy-gold/40 rounded-3xl p-3.5 shrink-0"
+            >
+              <p className="text-center text-xs font-bold text-candy-gold mb-2">
+                {t.learnTitle}
+              </p>
+              <GameButton
+                variant="gold"
+                onClick={handleAcceptLearn}
+                disabled={learnCooldown > 0}
+                className="w-full py-3 text-base"
+              >
+                {learnCooldown > 0 ? `${learnCooldown}s...` : t.learnNext}
+              </GameButton>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="keys"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="order-3 bg-plum-900/85 border border-white/10 rounded-3xl p-2.5 shrink-0 shadow-xl"
+            >
+              {keyboardMode === 'easy' ? (
+                <div className="flex flex-wrap items-center justify-center gap-1.5 mb-2.5">
+                  {easyKeys.map((ch, idx) => (
+                    <motion.button
+                      key={`${activeWord.id}-${ch}-${idx}`}
+                      type="button"
+                      whileTap={{ scale: 0.88 }}
+                      disabled={isWordSolved}
+                      onClick={() => handleKeyPress(ch)}
+                      className="w-11 h-11 rounded-xl text-xl font-bold flex items-center justify-center bg-gradient-to-b from-pink-400 to-candy-pink text-white border-b-4 border-candy-pinkDark shadow active:border-b-0 disabled:opacity-40"
+                    >
+                      {ch}
+                    </motion.button>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-9 gap-1 mb-2">
+                  {(!ignoreDiacritics && locale === 'pl'
+                    ? [...FULL_ALPHABET, ...PL_DIACRITICS]
+                    : FULL_ALPHABET
+                  ).map((ch) => (
+                    <button
+                      key={ch}
+                      type="button"
+                      disabled={isWordSolved}
+                      onClick={() => handleKeyPress(ch)}
+                      className="h-9 rounded-lg text-sm font-bold flex items-center justify-center bg-plum-800 hover:bg-candy-pink text-white border border-white/10 active:scale-90 disabled:opacity-40"
+                    >
+                      {ch}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2">
+                <GameButton
+                  variant="dark"
+                  onClick={handleBackspace}
+                  disabled={isWordSolved}
+                  className="px-3.5 py-2.5"
+                >
+                  <Delete className="w-5 h-5" />
+                </GameButton>
+
+                <GameButton
+                  variant={canCheck ? 'mint' : 'purple'}
+                  onClick={handleCheck}
+                  disabled={!canCheck}
+                  className="flex-1 py-2.5 text-base"
+                >
+                  {checkCooldown > 0 ? (
+                    <span>{checkCooldown}s...</span>
+                  ) : !dirtyAfterWrong && isWordFull ? (
+                    <span className="text-sm">{t.changeLetterFirst}</span>
+                  ) : (
+                    <>
+                      <Check className="w-5 h-5 stroke-[3]" />
+                      {t.check}
+                    </>
+                  )}
+                </GameButton>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+              </div>
+
         {/* 3. Interactive Crossword Grid */}
-        <div className="flex-1 flex items-center justify-center overflow-hidden my-1">
+        <div className="order-2 md:order-1 md:col-span-7 flex-1 flex items-center justify-center overflow-hidden my-1">
           <motion.div
             animate={shakeWord ? { x: [-6, 6, -5, 5, 0] } : { x: 0 }}
             transition={{ duration: 0.35 }}
@@ -752,100 +979,7 @@ export const CrosswordEngine: React.FC<Props> = ({
           </motion.div>
         </div>
 
-        {/* 4. Bottom Area: Learning Confirm OR Keyboard + Check */}
-        <AnimatePresence mode="wait">
-          {learningWordId ? (
-            <motion.div
-              key="learn"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="bg-plum-900/90 border border-candy-gold/40 rounded-3xl p-3.5 shrink-0"
-            >
-              <p className="text-center text-xs font-bold text-candy-gold mb-2">
-                {t.learnTitle}
-              </p>
-              <GameButton
-                variant="gold"
-                onClick={handleAcceptLearn}
-                disabled={learnCooldown > 0}
-                className="w-full py-3 text-base"
-              >
-                {learnCooldown > 0 ? `${learnCooldown}s...` : t.learnNext}
-              </GameButton>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="keys"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="bg-plum-900/85 border border-white/10 rounded-3xl p-2.5 shrink-0 shadow-xl"
-            >
-              {keyboardMode === 'easy' ? (
-                <div className="flex flex-wrap items-center justify-center gap-1.5 mb-2.5">
-                  {easyKeys.map((ch, idx) => (
-                    <motion.button
-                      key={`${activeWord.id}-${ch}-${idx}`}
-                      type="button"
-                      whileTap={{ scale: 0.88 }}
-                      disabled={isWordSolved}
-                      onClick={() => handleKeyPress(ch)}
-                      className="w-11 h-11 rounded-xl text-xl font-bold flex items-center justify-center bg-gradient-to-b from-pink-400 to-candy-pink text-white border-b-4 border-candy-pinkDark shadow active:border-b-0 disabled:opacity-40"
-                    >
-                      {ch}
-                    </motion.button>
-                  ))}
-                </div>
-              ) : (
-                <div className="grid grid-cols-9 gap-1 mb-2">
-                  {(!ignoreDiacritics && locale === 'pl'
-                    ? [...FULL_ALPHABET, ...PL_DIACRITICS]
-                    : FULL_ALPHABET
-                  ).map((ch) => (
-                    <button
-                      key={ch}
-                      type="button"
-                      disabled={isWordSolved}
-                      onClick={() => handleKeyPress(ch)}
-                      className="h-9 rounded-lg text-sm font-bold flex items-center justify-center bg-plum-800 hover:bg-candy-pink text-white border border-white/10 active:scale-90 disabled:opacity-40"
-                    >
-                      {ch}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex items-center gap-2">
-                <GameButton
-                  variant="dark"
-                  onClick={handleBackspace}
-                  disabled={isWordSolved}
-                  className="px-3.5 py-2.5"
-                >
-                  <Delete className="w-5 h-5" />
-                </GameButton>
-
-                <GameButton
-                  variant={canCheck ? 'mint' : 'purple'}
-                  onClick={handleCheck}
-                  disabled={!canCheck}
-                  className="flex-1 py-2.5 text-base"
-                >
-                  {checkCooldown > 0 ? (
-                    <span>{checkCooldown}s...</span>
-                  ) : !dirtyAfterWrong && isWordFull ? (
-                    <span className="text-sm">{t.changeLetterFirst}</span>
-                  ) : (
-                    <>
-                      <Check className="w-5 h-5 stroke-[3]" />
-                      {t.check}
-                    </>
-                  )}
-                </GameButton>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        </div>
       </div>
 
       {/* PRINTABLE A4 SHEET (@media print) */}

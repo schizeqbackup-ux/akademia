@@ -9,8 +9,20 @@ import {
   TrackedModuleId,
   WordAttemptRecord,
 } from './types';
+import { CAT_BY_ID } from '../content/catsCatalog';
 
 const PROFILE_KEY = 'kocia_akademia_profile_v1';
+
+const LEGACY_CARD_MAP: Record<string, string> = {
+  'card-kitty-princess': 'card-kitty-princess',
+  'card-sylvanian-bunny': 'cat-royal-ribbon',
+  'card-purple-castle': 'cat-royal-empress',
+  'card-magic-tiara': 'cat-royal-tiara',
+  'card-frog-prince': 'cat-party-mint',
+  'card-puppy-knight': 'cat-royal-goldie',
+  'card-teddy-royal': 'cat-cozy-yarn',
+  'card-star-fairy': 'cat-magic-fairy',
+};
 
 export function getTodayKey(): string {
   const d = new Date();
@@ -60,7 +72,7 @@ export function createEmptyStats(): PlayerStats {
 export function createDefaultProfile(): PlayerProfile {
   const now = Date.now();
   return {
-    version: 4,
+    version: 5,
     parentPin: '1234',
     childName: '',
     locale: 'pl',
@@ -72,12 +84,13 @@ export function createDefaultProfile(): PlayerProfile {
     level: 1,
     stars: 10,
     activeSkinId: 'royal-pink',
-    activeAvatarId: 'kitty-princess',
+    activeAvatarId: 'card-kitty-princess',
     unlockedCardIds: ['card-kitty-princess'],
     completedPackIds: [],
     crosswordsCompleted: 0,
     mathRoundsCompleted: 0,
     rebusRoundsCompleted: 0,
+    perfectRoundsCompleted: 0,
     equippedOutfit: {},
     dollhouseRooms: {},
     pet: {
@@ -275,18 +288,39 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     },
   };
 
+  // Remap legacy v0.1–v0.4 card IDs into the 48-cat Neocat collection
+  const rawUnlocked = Array.isArray(raw.unlockedCardIds) ? raw.unlockedCardIds : ['card-kitty-princess'];
+  const mappedUnlocked = Array.from(
+    new Set(
+      rawUnlocked
+        .map((id) => LEGACY_CARD_MAP[id] ?? id)
+        .filter((id) => id in CAT_BY_ID)
+    )
+  );
+  if (mappedUnlocked.length === 0) {
+    mappedUnlocked.push('card-kitty-princess');
+  }
+
+  const candidateAvatar = raw.activeAvatarId
+    ? LEGACY_CARD_MAP[raw.activeAvatarId] ?? raw.activeAvatarId
+    : 'card-kitty-princess';
+  const validAvatar = candidateAvatar in CAT_BY_ID ? candidateAvatar : 'card-kitty-princess';
+
   return {
     ...base,
     ...raw,
-    version: 4,
+    version: 5,
     parentPin: raw.parentPin && raw.parentPin.length === 4 ? raw.parentPin : '1234',
     childName: typeof raw.childName === 'string' ? raw.childName : '',
     maxWordLevel: raw.maxWordLevel === 2 ? 2 : 1,
     mathLevel: raw.mathLevel === 2 ? 2 : 1,
     crosswordKeyboard: raw.crosswordKeyboard === 'full' ? 'full' : 'easy',
+    activeAvatarId: validAvatar,
+    unlockedCardIds: mappedUnlocked,
     crosswordsCompleted: typeof raw.crosswordsCompleted === 'number' ? raw.crosswordsCompleted : 0,
     mathRoundsCompleted: typeof raw.mathRoundsCompleted === 'number' ? raw.mathRoundsCompleted : 0,
     rebusRoundsCompleted: typeof raw.rebusRoundsCompleted === 'number' ? raw.rebusRoundsCompleted : 0,
+    perfectRoundsCompleted: typeof raw.perfectRoundsCompleted === 'number' ? raw.perfectRoundsCompleted : 0,
     stats: mergedStats,
   };
 }

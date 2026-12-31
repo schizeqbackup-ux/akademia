@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -17,6 +17,7 @@ import { Locale, PlayerProfile } from '../../core/types';
 import { migrateProfile } from '../../core/profileStore';
 import { UI_TEXT } from '../../core/i18n';
 import { GameButton } from '../../shared/components/GameButton';
+import { FlagIcon } from '../../shared/components/FlagIcon';
 import { sfx } from '../../shared/utils/audio';
 
 interface Props {
@@ -61,6 +62,25 @@ export const ParentPanel: React.FC<Props> = ({
   const [notice, setNotice] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Physical keyboard support on PIN lock screen
+  useEffect(() => {
+    if (unlocked) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        handleDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleBackspace();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   const handleDigit = (digit: string) => {
     if (pinInput.length >= 4) return;
@@ -240,7 +260,7 @@ export const ParentPanel: React.FC<Props> = ({
 
   // Unlocked Parent Dashboard
   return (
-    <div className="flex flex-col h-full w-full max-w-md mx-auto px-4 pb-5 pt-1 overflow-hidden">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-3xl mx-auto px-4 md:px-6 pb-5 pt-1 overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between mb-3 shrink-0">
         <GameButton variant="dark" onClick={onClose} className="px-3 py-2">
@@ -321,7 +341,7 @@ export const ParentPanel: React.FC<Props> = ({
                     className="bg-plum-950/70 rounded-xl p-2.5 flex items-center justify-between gap-2"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-lg">{FLAG_BY_LOCALE[loc]}</span>
+                      <FlagIcon locale={loc} className="w-6 h-4" />
                       <div>
                         <div className="text-xs font-bold text-white uppercase">
                           {loc} • {formatDuration(ls.activeSeconds)}
@@ -421,8 +441,8 @@ export const ParentPanel: React.FC<Props> = ({
                       key={`${w.locale}:${w.wordId}`}
                       className="flex items-center justify-between bg-plum-950/70 rounded-xl px-3 py-2 text-xs"
                     >
-                      <span className="font-bold text-white">
-                        {FLAG_BY_LOCALE[w.locale]} {w.wordText}
+                      <span className="font-bold text-white flex items-center gap-1.5">
+                        <FlagIcon locale={w.locale} className="w-4 h-3" /> {w.wordText}
                       </span>
                       <span className="text-rose-300 font-semibold">
                         {t.statMistakesShort}: {w.mistakes} • {t.statSkipsShort}: {w.skips}

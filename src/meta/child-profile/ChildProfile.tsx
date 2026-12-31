@@ -1,28 +1,50 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowLeft, BookOpen, CheckCircle2, Sparkles, Star } from 'lucide-react';
 import { Locale, PlayerProfile } from '../../core/types';
 import { xpNeededForNextLevel } from '../../core/profileStore';
 import { UI_TEXT } from '../../core/i18n';
-import { CARDS_CATALOG, TOTAL_CATEGORY_PACKS } from '../../content/packs';
-import { Illustration } from '../../content/illustrations';
+import { CAT_BY_ID, CATS_CATALOG } from '../../content/catsCatalog';
+import { TOTAL_CATEGORY_PACKS } from '../../content/packs';
+import { NeocatArt } from '../../content/NeocatArt';
+import { FlagIcon } from '../../shared/components/FlagIcon';
 import { GameButton } from '../../shared/components/GameButton';
+import { formatWordCount } from '../../shared/utils/text';
+import { sfx } from '../../shared/utils/audio';
 
 interface Props {
   profile: PlayerProfile;
+  onOpenAlbum: () => void;
+  onOpenPacks: () => void;
   onBack: () => void;
 }
 
-const LANG_ROWS: { code: Locale; flag: string; label: string; bar: string }[] = [
-  { code: 'pl', flag: '🇵🇱', label: 'Polski', bar: 'from-pink-400 to-candy-pink' },
-  { code: 'en', flag: '🇬🇧', label: 'English', bar: 'from-purple-400 to-candy-purple' },
-  { code: 'nl', flag: '🇳🇱', label: 'Nederlands', bar: 'from-amber-300 to-candy-gold' },
+const LANG_ROWS: { code: Locale; label: string; bar: string }[] = [
+  { code: 'pl', label: 'Polski', bar: 'from-pink-400 to-candy-pink' },
+  { code: 'en', label: 'English', bar: 'from-purple-400 to-candy-purple' },
+  { code: 'nl', label: 'Nederlands', bar: 'from-amber-300 to-candy-gold' },
 ];
 
-export const ChildProfile: React.FC<Props> = ({ profile, onBack }) => {
+export const ChildProfile: React.FC<Props> = ({
+  profile,
+  onOpenAlbum,
+  onOpenPacks,
+  onBack,
+}) => {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onBack();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onBack]);
+
   const locale = profile.locale;
   const t = UI_TEXT[locale];
   const needed = xpNeededForNextLevel(profile.level);
   const xpPct = Math.min(100, Math.round((profile.xp / needed) * 100));
+
+  const avatarCard = CAT_BY_ID[profile.activeAvatarId] ?? CATS_CATALOG[0];
 
   const maxSolved = Math.max(
     10,
@@ -32,7 +54,7 @@ export const ChildProfile: React.FC<Props> = ({ profile, onBack }) => {
   );
 
   return (
-    <div className="flex flex-col h-full w-full max-w-md mx-auto px-4 pb-5 pt-1 overflow-y-auto no-scrollbar">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-5 pt-1 overflow-y-auto no-scrollbar">
       <div className="flex items-center justify-between mb-4 shrink-0">
         <GameButton variant="dark" onClick={onBack} className="px-3 py-2">
           <ArrowLeft className="w-5 h-5" />
@@ -44,13 +66,25 @@ export const ChildProfile: React.FC<Props> = ({ profile, onBack }) => {
         <div className="w-11" />
       </div>
 
+      <div className="flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-start">
+      <div className="md:col-span-5">
+      {/* Avatar & Level Card */}
       <div className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/50 rounded-[2rem] p-5 flex flex-col items-center text-center shadow-xl mb-4">
-        <div className="relative">
-          <Illustration id="card-kitty-princess" className="w-28 h-28" />
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.94 }}
+          onClick={() => {
+            sfx.pop();
+            onOpenAlbum();
+          }}
+          className="relative group"
+          aria-label={t.changeAvatarHint}
+        >
+          <NeocatArt card={avatarCard} className="w-28 h-28" />
           <div className="absolute -bottom-1 -right-1 bg-candy-gold text-plum-950 font-bold text-sm px-3 py-0.5 rounded-full border-2 border-plum-900 shadow">
             {t.levelShort} {profile.level}
           </div>
-        </div>
+        </motion.button>
 
         <h2 className="text-2xl font-bold text-white mt-3">
           {profile.childName || t.defaultChildName}
@@ -72,31 +106,59 @@ export const ChildProfile: React.FC<Props> = ({ profile, onBack }) => {
         </div>
       </div>
 
+      {/* Clickable Reward Tiles */}
       <div className="grid grid-cols-3 gap-2.5 mb-4">
-        <div className="bg-plum-900/90 border-2 border-candy-gold/40 rounded-3xl p-3 flex flex-col items-center text-center">
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.93 }}
+          onClick={() => {
+            sfx.pop();
+            onOpenAlbum();
+          }}
+          className="bg-plum-900/90 hover:bg-plum-800/90 border-2 border-candy-gold/45 rounded-3xl p-3 flex flex-col items-center text-center shadow-lg transition-colors"
+        >
           <Star className="w-7 h-7 text-candy-gold fill-candy-gold mb-1" />
           <span className="text-xl font-bold text-candy-gold">{profile.stars}</span>
           <span className="text-[11px] font-semibold text-purple-200">{t.statStars}</span>
-        </div>
+        </motion.button>
 
-        <div className="bg-plum-900/90 border-2 border-candy-pink/40 rounded-3xl p-3 flex flex-col items-center text-center">
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.93 }}
+          onClick={() => {
+            sfx.pop();
+            onOpenAlbum();
+          }}
+          className="bg-plum-900/90 hover:bg-plum-800/90 border-2 border-candy-pink/45 rounded-3xl p-3 flex flex-col items-center text-center shadow-lg transition-colors"
+        >
           <BookOpen className="w-7 h-7 text-candy-pink mb-1" />
           <span className="text-xl font-bold text-white">
-            {profile.unlockedCardIds.length}/{CARDS_CATALOG.length}
+            {profile.unlockedCardIds.length}/{CATS_CATALOG.length}
           </span>
           <span className="text-[11px] font-semibold text-purple-200">{t.statCards}</span>
-        </div>
+        </motion.button>
 
-        <div className="bg-plum-900/90 border-2 border-candy-mint/40 rounded-3xl p-3 flex flex-col items-center text-center">
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.93 }}
+          onClick={() => {
+            sfx.pop();
+            onOpenPacks();
+          }}
+          className="bg-plum-900/90 hover:bg-plum-800/90 border-2 border-candy-mint/45 rounded-3xl p-3 flex flex-col items-center text-center shadow-lg transition-colors"
+        >
           <CheckCircle2 className="w-7 h-7 text-candy-mint mb-1" />
           <span className="text-xl font-bold text-white">
             {profile.completedPackIds.length}/{TOTAL_CATEGORY_PACKS}
           </span>
           <span className="text-[11px] font-semibold text-purple-200">{t.statPacks}</span>
-        </div>
+        </motion.button>
       </div>
 
-      <div className="bg-plum-900/90 border border-white/10 rounded-3xl p-4 space-y-3">
+      </div>
+
+      {/* Language Progress Bars with SVG Flags */}
+      <div className="md:col-span-7 bg-plum-900/90 border border-white/10 rounded-3xl p-4 md:p-5 space-y-3.5">
         <h3 className="text-sm font-bold uppercase tracking-wider text-purple-300">
           {t.myLanguages}
         </h3>
@@ -106,11 +168,12 @@ export const ChildProfile: React.FC<Props> = ({ profile, onBack }) => {
           return (
             <div key={row.code}>
               <div className="flex items-center justify-between text-sm font-bold mb-1">
-                <span className="text-white">
-                  {row.flag} {row.label}
+                <span className="text-white flex items-center gap-2">
+                  <FlagIcon locale={row.code} className="w-5 h-3.5" />
+                  {row.label}
                 </span>
                 <span className="text-purple-200">
-                  {count} {t.solvedWords}
+                  {formatWordCount(count, locale)}
                 </span>
               </div>
               <div className="w-full h-3.5 bg-plum-950 rounded-full overflow-hidden p-0.5">
@@ -122,6 +185,7 @@ export const ChildProfile: React.FC<Props> = ({ profile, onBack }) => {
             </div>
           );
         })}
+      </div>
       </div>
     </div>
   );

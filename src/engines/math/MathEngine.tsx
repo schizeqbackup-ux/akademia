@@ -234,10 +234,100 @@ export const MathEngine: React.FC<Props> = ({
     setMode(selectedMode);
   };
 
+
+  // Physical keyboard support (0-9, Backspace, Enter, Space, Escape)
+  const kbdRef = useRef({
+    mode,
+    problem,
+    mathLevel,
+    inputVal,
+    status,
+    canCheck: false,
+    learnCooldown,
+    locale,
+    handleDigitSelect: (d: string) => {},
+    handleBackspace: () => {},
+    handleCheck: () => {},
+    handleAcceptLearn: () => {},
+    clearPendingTimers,
+    setMode,
+    onExit,
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const st = kbdRef.current;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (st.mode) {
+          st.clearPendingTimers();
+          st.setMode(null);
+        } else {
+          st.onExit();
+        }
+        return;
+      }
+
+      if (!st.mode || !st.problem) return;
+
+      if (e.key === ' ') {
+        e.preventDefault();
+        sfx.pop();
+        speakEquation(st.problem, st.locale);
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (st.status === 'learning') {
+          if (st.learnCooldown === 0) st.handleAcceptLearn();
+        } else if (st.canCheck) {
+          st.handleCheck();
+        }
+        return;
+      }
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        st.handleBackspace();
+        return;
+      }
+
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        if (st.mathLevel === 1 && st.inputVal === '1' && e.key === '0') {
+          st.handleDigitSelect('10');
+        } else {
+          st.handleDigitSelect(e.key);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Update kbdRef on mode select screen too
+  kbdRef.current = {
+    ...kbdRef.current,
+    mode,
+    problem,
+    mathLevel,
+    inputVal,
+    status,
+    learnCooldown,
+    locale,
+    clearPendingTimers,
+    setMode,
+    onExit,
+  };
+
   // Mode Selection Screen
   if (!mode || !currentItem || !problem) {
     return (
-      <div className="flex flex-col h-full w-full max-w-md mx-auto px-4 pb-5 pt-2">
+      <div className="flex flex-col h-full w-full max-w-md md:max-w-3xl mx-auto px-4 md:px-6 pb-5 pt-2">
         <div className="flex items-center justify-between mb-4">
           <GameButton variant="dark" onClick={onExit} className="px-3 py-2">
             <ArrowLeft className="w-5 h-5" />
@@ -249,54 +339,41 @@ export const MathEngine: React.FC<Props> = ({
           <div className="w-11" />
         </div>
 
-        <p className="text-center text-sm text-purple-200 mb-5">
-          {t.mathChooseMode}
-        </p>
-
-        <div className="space-y-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4 mt-2">
           <motion.button
             type="button"
-            whileTap={{ scale: 0.97 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => startMode('add')}
-            className="w-full rounded-3xl p-4 bg-gradient-to-r from-plum-900 to-plum-800 border-2 border-candy-pink/60 flex items-center gap-4 text-left shadow-xl"
+            className="rounded-3xl p-5 bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/60 flex flex-col items-center justify-center gap-2.5 shadow-xl"
           >
-            <div className="w-14 h-14 rounded-2xl bg-candy-pink text-white text-3xl font-bold flex items-center justify-center shadow">
+            <div className="w-16 h-16 rounded-2xl bg-candy-pink text-white text-4xl font-bold flex items-center justify-center shadow">
               +
             </div>
-            <div>
-              <div className="text-lg font-bold text-white">{t.mathModeAdd}</div>
-              <div className="text-xs text-purple-200/80">{t.mathModeAddSub}</div>
-            </div>
+            <div className="text-base font-bold text-white">{t.mathModeAddShort}</div>
           </motion.button>
 
           <motion.button
             type="button"
-            whileTap={{ scale: 0.97 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => startMode('sub')}
-            className="w-full rounded-3xl p-4 bg-gradient-to-r from-plum-900 to-plum-800 border-2 border-candy-purple/60 flex items-center gap-4 text-left shadow-xl"
+            className="rounded-3xl p-5 bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-purple/60 flex flex-col items-center justify-center gap-2.5 shadow-xl"
           >
-            <div className="w-14 h-14 rounded-2xl bg-candy-purple text-white text-3xl font-bold flex items-center justify-center shadow">
+            <div className="w-16 h-16 rounded-2xl bg-candy-purple text-white text-4xl font-bold flex items-center justify-center shadow">
               −
             </div>
-            <div>
-              <div className="text-lg font-bold text-white">{t.mathModeSub}</div>
-              <div className="text-xs text-purple-200/80">{t.mathModeSubSub}</div>
-            </div>
+            <div className="text-base font-bold text-white">{t.mathModeSubShort}</div>
           </motion.button>
 
           <motion.button
             type="button"
-            whileTap={{ scale: 0.97 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => startMode('mixed')}
-            className="w-full rounded-3xl p-4 bg-gradient-to-r from-plum-900 to-plum-800 border-2 border-candy-gold/60 flex items-center gap-4 text-left shadow-xl"
+            className="col-span-2 md:col-span-1 rounded-3xl p-4 md:p-5 bg-gradient-to-r md:bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-gold/60 flex md:flex-col items-center justify-center gap-4 md:gap-2.5 shadow-xl"
           >
-            <div className="w-14 h-14 rounded-2xl bg-candy-gold text-plum-950 text-2xl font-bold flex items-center justify-center shadow">
+            <div className="w-14 h-14 rounded-2xl bg-candy-gold text-plum-950 text-3xl font-bold flex items-center justify-center shadow">
               🎲
             </div>
-            <div>
-              <div className="text-lg font-bold text-white">{t.mathModeMixed}</div>
-              <div className="text-xs text-purple-200/80">{t.mathModeMixedSub}</div>
-            </div>
+            <div className="text-xl font-bold text-white">{t.mathModeMixed}</div>
           </motion.button>
         </div>
 
@@ -539,8 +616,26 @@ export const MathEngine: React.FC<Props> = ({
   const itemSizeClass =
     totalVisuals > 12 ? 'w-7 h-7 sm:w-8 sm:h-8' : 'w-9 h-9 sm:w-10 sm:h-10';
 
+  kbdRef.current = {
+    mode,
+    problem,
+    mathLevel,
+    inputVal,
+    status,
+    canCheck,
+    learnCooldown,
+    locale,
+    handleDigitSelect,
+    handleBackspace,
+    handleCheck,
+    handleAcceptLearn,
+    clearPendingTimers,
+    setMode,
+    onExit,
+  };
+
   return (
-    <div className="flex flex-col h-full w-full max-w-md mx-auto px-4 pb-4 pt-1 justify-between">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 pt-1 justify-between">
       {/* Top Nav */}
       <div className="flex items-center justify-between gap-2 shrink-0">
         <GameButton variant="dark" onClick={() => { clearPendingTimers(); setMode(null); }} className="px-3 py-2 text-sm">
@@ -581,8 +676,11 @@ export const MathEngine: React.FC<Props> = ({
         </GameButton>
       </div>
 
+      {/* Responsive Content: vertical on mobile, 2-column on PC */}
+      <div className="flex-1 flex flex-col justify-evenly md:grid md:grid-cols-12 md:gap-8 md:items-center min-h-0">
+      <div className="md:col-span-7 flex flex-col gap-3">
       {/* Visual Fruit/Object Scene */}
-      <div className="relative bg-plum-900/90 border-2 border-candy-purple/40 rounded-3xl p-3.5 my-2 shadow-2xl flex flex-col items-center">
+      <div className="relative bg-plum-900/90 border-2 border-candy-purple/40 rounded-3xl p-3.5 md:p-5 my-1 shadow-2xl flex flex-col items-center">
         {currentItem.isRetry && status !== 'correct' && (
           <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-candy-gold text-plum-950 text-[11px] font-bold px-3 py-0.5 rounded-full shadow">
             {t.retryBadge}
@@ -686,7 +784,10 @@ export const MathEngine: React.FC<Props> = ({
         </div>
       </motion.div>
 
-      {/* Bottom Keypad OR Learning Confirm */}
+      </div>
+
+      {/* Right Column on PC: Bottom Keypad OR Learning Confirm */}
+      <div className="md:col-span-5">
       {status === 'learning' ? (
         <div className="bg-plum-900/90 border border-candy-gold/30 rounded-3xl p-4 shadow-xl shrink-0">
           <p className="text-center text-xs font-bold text-candy-gold mb-2">
@@ -780,6 +881,8 @@ export const MathEngine: React.FC<Props> = ({
           </div>
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 };

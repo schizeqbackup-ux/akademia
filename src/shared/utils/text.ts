@@ -44,3 +44,20 @@ export function buildScrambledTiles(
     char,
   }));
 }
+
+
+export function formatWordCount(count: number, locale: 'pl' | 'en' | 'nl'): string {
+  if (locale === 'pl') {
+    if (count === 1) return `${count} słowo`;
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) {
+      return `${count} słowa`;
+    }
+    return `${count} słów`;
+  }
+  if (locale === 'nl') {
+    return count === 1 ? `${count} woord` : `${count} woorden`;
+  }
+  return count === 1 ? `${count} word` : `${count} words`;
+}

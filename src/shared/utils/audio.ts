@@ -1,9 +1,37 @@
 import { Locale } from '../../core/types';
 
+const MUTE_KEY = 'kocia_akademia_muted';
 let audioCtx: AudioContext | null = null;
+let mutedState = false;
+
+try {
+  if (typeof window !== 'undefined') {
+    mutedState = window.localStorage.getItem(MUTE_KEY) === '1';
+  }
+} catch {
+  // Ignore storage errors
+}
+
+export function isAudioMuted(): boolean {
+  return mutedState;
+}
+
+export function setAudioMuted(muted: boolean): void {
+  mutedState = muted;
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+      if (muted && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function getCtx(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || mutedState) return null;
   if (!audioCtx) {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (Ctx) audioCtx = new Ctx();
@@ -21,6 +49,7 @@ function playTone(
   volume = 0.14,
   delay = 0
 ) {
+  if (mutedState) return;
   const ctx = getCtx();
   if (!ctx) return;
 
@@ -71,7 +100,7 @@ const LANG_MAP: Record<Locale, string> = {
 };
 
 export function speakWord(text: string, locale: Locale): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (mutedState || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text.toLowerCase());

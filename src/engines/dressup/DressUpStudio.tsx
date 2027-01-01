@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
+  Camera,
   Check,
   Dices,
   Gift,
@@ -18,7 +19,7 @@ import {
   EquippedOutfit,
   PlayerProfile,
 } from '../../core/types';
-import { CAT_CARDS } from '../../content/catAlbum';
+import { CAT_CARD_BY_ID, CAT_CARDS } from '../../content/catAlbum';
 import {
   DEFAULT_EQUIPPED_OUTFIT,
   DRESS_ITEMS,
@@ -39,6 +40,7 @@ interface Props {
   onSetCustomAvatar: () => void;
   onUnlockSingleItem: (itemId: string, cost: number) => void;
   onBuyAnyFashionBooster: () => DressItemDef | null;
+  onSaveOutfitToGallery: (outfit: EquippedOutfit, title: string) => void;
   onExit: () => void;
 }
 
@@ -60,17 +62,21 @@ export const DressUpStudio: React.FC<Props> = ({
   onSetCustomAvatar,
   onUnlockSingleItem,
   onBuyAnyFashionBooster,
+  onSaveOutfitToGallery,
   onExit,
 }) => {
   const locale = profile.locale;
   const outfit = profile.equippedOutfit;
   const unlockedFashion = profile.unlockedFashionIds ?? [];
   const unlockedCats = CAT_CARDS.filter((c) => (profile.catCardTiers?.[c.id] ?? 0) > 0);
+  const currentCat = CAT_CARD_BY_ID[outfit.catId] ?? CAT_CARDS[0];
+  const displayName = (profile.childName && profile.childName.trim()) || currentCat.name[locale];
 
   const [mode, setMode] = useState<'wardrobe' | 'shop'>(initialMode);
   const [tab, setTab] = useState<StudioTab>('clothes');
   const [bounceKey, setBounceKey] = useState(0);
   const [showHearts, setShowHearts] = useState(false);
+  const [justSnapped, setJustSnapped] = useState(false);
   const [buyPreviewItem, setBuyPreviewItem] = useState<DressItemDef | null>(null);
   const [wonBoosterItem, setWonBoosterItem] = useState<DressItemDef | null>(null);
 
@@ -102,10 +108,22 @@ export const DressUpStudio: React.FC<Props> = ({
     window.setTimeout(() => setShowHearts(false), 800);
   };
 
+  const handleSnapToGallery = () => {
+    sfx.fanfare();
+    pulseKitty();
+    onSaveOutfitToGallery(outfit, displayName);
+    setJustSnapped(true);
+    window.setTimeout(() => setJustSnapped(false), 1800);
+  };
+
   const applyItemToOutfit = (item: DressItemDef) => {
     const next: EquippedOutfit = { ...outfit };
-    if (item.slot === 'eyes' || item.slot === 'mouth' || item.slot === 'scene') {
-      next[item.slot] = item.id;
+    if (item.slot === 'eyes') {
+      next.eyes = next.eyes === item.id ? 'eyes-sparkle' : item.id;
+    } else if (item.slot === 'mouth') {
+      next.mouth = next.mouth === item.id ? 'mouth-cat' : item.id;
+    } else if (item.slot === 'scene') {
+      next.scene = item.id;
     } else if (item.slot === 'dress') {
       if (next.dress === item.id) {
         next.dress = '';
@@ -209,10 +227,20 @@ export const DressUpStudio: React.FC<Props> = ({
     });
   };
 
+  const sortOrFilter = (items: DressItemDef[]) =>
+    mode === 'shop'
+      ? items.filter((i) => !isDressItemOwned(i.id, unlockedFashion))
+      : [...items].sort((a, b) => {
+          const ao = isDressItemOwned(a.id, unlockedFashion) ? 0 : 1;
+          const bo = isDressItemOwned(b.id, unlockedFashion) ? 0 : 1;
+          return ao - bo;
+        });
+
+  const eyeItems = sortOrFilter(getItemsBySlots(['eyes']));
+  const mouthItems = sortOrFilter(getItemsBySlots(['mouth']));
+
   const rawTabItems: DressItemDef[] =
-    tab === 'face'
-      ? getItemsBySlots(['eyes', 'mouth'])
-      : tab === 'head'
+    tab === 'head'
       ? getItemsBySlots(['head'])
       : tab === 'clothes'
       ? getItemsBySlots(['dress', 'top', 'bottom', 'shoes'])
@@ -222,14 +250,7 @@ export const DressUpStudio: React.FC<Props> = ({
       ? getItemsBySlots(['scene'])
       : [];
 
-  const displayItems =
-    mode === 'shop'
-      ? rawTabItems.filter((i) => !isDressItemOwned(i.id, unlockedFashion))
-      : [...rawTabItems].sort((a, b) => {
-          const ao = isDressItemOwned(a.id, unlockedFashion) ? 0 : 1;
-          const bo = isDressItemOwned(b.id, unlockedFashion) ? 0 : 1;
-          return ao - bo;
-        });
+  const displayItems = sortOrFilter(rawTabItems);
 
   const totalUnowned = DRESS_ITEMS.filter((i) => !isDressItemOwned(i.id, unlockedFashion)).length;
   const totalOwned = DRESS_ITEMS.length - totalUnowned;
@@ -244,15 +265,65 @@ export const DressUpStudio: React.FC<Props> = ({
       }
     : outfit;
 
+  const renderItemTile = (item: DressItemDef) => {
+    const owned = isDressItemOwned(item.id, unlockedFashion);
+    const equipped = outfit[item.slot] === item.id;
+    return (
+      <motion.button
+        key={item.id}
+        type="button"
+        whileTap={{ scale: 0.93 }}
+        onClick={() => handleToggleItem(item)}
+        className={`relative rounded-2xl p-2 flex flex-col items-center justify-center gap-1 border-2 transition-all ${
+          equipped
+            ? 'bg-candy-purple/45 border-candy-mint shadow-md'
+            : owned
+            ? 'bg-plum-950/80 border-white/15 hover:border-candy-pink/50'
+            : 'bg-plum-950/65 border-candy-gold/25 hover:border-candy-gold/70'
+        }`}
+      >
+        {equipped && (
+          <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center">
+            <Check className="w-3 h-3 stroke-[3]" />
+          </div>
+        )}
+        {!owned && (
+          <div className="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-plum-900/95 border border-candy-gold/50 text-candy-gold text-[9px] font-extrabold flex items-center gap-0.5">
+            <Lock className="w-2.5 h-2.5" />
+            <span>{SINGLE_ITEM_COST}⭐</span>
+          </div>
+        )}
+
+        <span
+          className="w-10 h-10 rounded-xl flex items-center justify-center text-2xl shadow-inner border border-white/10"
+          style={{ backgroundColor: item.color ? `${item.color}33` : 'rgba(255,255,255,0.06)' }}
+        >
+          {item.emoji}
+        </span>
+        <span className="text-[11px] font-bold text-white truncate w-full text-center">
+          {item.label[locale]}
+        </span>
+      </motion.button>
+    );
+  };
+
   return (
     <div className="flex flex-col h-full w-full max-w-md md:max-w-5xl mx-auto px-3 md:px-6 pb-3 pt-1 overflow-hidden">
-      {/* Compact Top Bar: Single Back + Studio Tools */}
-      <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
+      {/* Compact Top Bar */}
+      <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0">
         <GameButton variant="dark" onClick={onExit} className="px-3 py-2">
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
 
         <div className="flex items-center gap-1.5">
+          <GameButton
+            variant={justSnapped ? 'mint' : 'pink'}
+            onClick={handleSnapToGallery}
+            className="px-3 py-2"
+            aria-label="Save to Gallery"
+          >
+            {justSnapped ? <Check className="w-5 h-5 stroke-[3]" /> : <Camera className="w-5 h-5" />}
+          </GameButton>
           <GameButton
             variant="purple"
             onClick={handleRandomize}
@@ -285,8 +356,30 @@ export const DressUpStudio: React.FC<Props> = ({
 
       {/* Main 2-Column Layout */}
       <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-center min-h-0">
-        {/* Animated Chibi Kitty Stage */}
-        <div className="md:col-span-5 flex items-center justify-center my-1">
+        {/* Left: Rainbow Cat Name Tag + Animated Kitty Stage */}
+        <div className="md:col-span-5 flex flex-col items-center justify-center my-1 gap-2">
+          <div className="relative pt-2.5">
+            <svg
+              viewBox="0 0 120 22"
+              className="w-28 h-5 absolute -top-0.5 left-1/2 -translate-x-1/2 pointer-events-none"
+              aria-hidden="true"
+            >
+              <path d="M16 22 L24 2 L42 22 Z" fill="#FF5CA8" stroke="#FFFFFF" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M22 20 L26 9 L36 20 Z" fill="#FDE047" />
+              <path d="M104 22 L96 2 L78 22 Z" fill="#8B5CF6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M98 20 L94 9 L84 20 Z" fill="#38BDF8" />
+            </svg>
+            <div className="p-[3px] rounded-full bg-gradient-to-r from-[#FF5CA8] via-[#FACC15] via-[#34D399] via-[#38BDF8] to-[#A855F7] shadow-lg">
+              <div className="bg-plum-900/95 rounded-full px-5 py-1 md:py-1.5 flex items-center gap-2">
+                <span className="text-sm">🐾</span>
+                <span className="text-sm md:text-lg font-extrabold text-white tracking-wide truncate max-w-[180px] md:max-w-[240px]">
+                  {displayName}
+                </span>
+                <span className="text-sm">✨</span>
+              </div>
+            </div>
+          </div>
+
           <motion.button
             type="button"
             key={bounceKey}
@@ -294,9 +387,21 @@ export const DressUpStudio: React.FC<Props> = ({
             animate={{ scale: 1 }}
             transition={{ type: 'spring', stiffness: 360, damping: 18 }}
             onClick={handleTapKitty}
-            className="relative w-full max-w-[260px] md:max-w-[420px] aspect-[12/13] rounded-[2.2rem] border-4 border-white/70 shadow-2xl overflow-hidden cursor-pointer focus:outline-none bg-plum-900"
+            className="relative w-full max-w-[235px] md:max-w-[400px] aspect-[12/13] rounded-[2.2rem] border-4 border-white/75 shadow-2xl overflow-hidden cursor-pointer focus:outline-none bg-plum-900"
           >
             <AnimatedKitty outfit={stageOutfit} showScene animate className="w-full h-full" />
+
+            <AnimatePresence>
+              {justSnapped && (
+                <motion.div
+                  initial={{ opacity: 0.85 }}
+                  animate={{ opacity: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.45 }}
+                  className="absolute inset-0 bg-white pointer-events-none"
+                />
+              )}
+            </AnimatePresence>
 
             <AnimatePresence>
               {showHearts && (
@@ -313,9 +418,8 @@ export const DressUpStudio: React.FC<Props> = ({
           </motion.button>
         </div>
 
-        {/* Unified Wardrobe & Shop Panel */}
+        {/* Right: Unified Wardrobe & Shop Panel */}
         <div className="md:col-span-7 bg-plum-900/95 border-2 border-white/20 rounded-3xl p-3 md:p-4 shadow-2xl flex flex-col gap-2.5 min-h-0 flex-1 md:max-h-[540px]">
-          {/* Mode Switcher: Szafa <-> Sklep */}
           <div className="grid grid-cols-2 gap-2 shrink-0">
             <button
               type="button"
@@ -352,7 +456,6 @@ export const DressUpStudio: React.FC<Props> = ({
             </button>
           </div>
 
-          {/* Unified Single Booster Banner in Shop Mode (no 4-series split!) */}
           {mode === 'shop' && totalUnowned > 0 && (
             <button
               type="button"
@@ -388,7 +491,6 @@ export const DressUpStudio: React.FC<Props> = ({
             </button>
           )}
 
-          {/* Category Tabs */}
           <div className="grid grid-cols-6 gap-1.5 shrink-0">
             {TABS.map((tb) => {
               if (mode === 'shop' && tb.id === 'cats') {
@@ -422,7 +524,6 @@ export const DressUpStudio: React.FC<Props> = ({
             })}
           </div>
 
-          {/* Grid of Cats or Wardrobe/Shop Items */}
           <div className="flex-1 overflow-y-auto no-scrollbar pr-0.5">
             {mode === 'wardrobe' && tab === 'cats' ? (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -457,6 +558,38 @@ export const DressUpStudio: React.FC<Props> = ({
                   );
                 })}
               </div>
+            ) : tab === 'face' ? (
+              eyeItems.length === 0 && mouthItems.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-center py-8 text-purple-200/80 gap-2">
+                  <Sparkles className="w-8 h-8 text-candy-gold" />
+                  <p className="text-sm font-bold">
+                    {locale === 'pl' ? 'Masz już wszystkie minki!' : 'You own all expressions!'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {eyeItems.length > 0 && (
+                    <div>
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-pink-200 mb-1.5 px-1">
+                        👀 {locale === 'pl' ? 'Oczy' : locale === 'nl' ? 'Ogen' : 'Eyes'}
+                      </div>
+                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                        {eyeItems.map(renderItemTile)}
+                      </div>
+                    </div>
+                  )}
+                  {mouthItems.length > 0 && (
+                    <div>
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-pink-200 mb-1.5 px-1">
+                        👄 {locale === 'pl' ? 'Buzia' : locale === 'nl' ? 'Mondje' : 'Mouth'}
+                      </div>
+                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                        {mouthItems.map(renderItemTile)}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
             ) : displayItems.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center py-8 text-purple-200/80 gap-2">
                 <Sparkles className="w-8 h-8 text-candy-gold" />
@@ -470,47 +603,7 @@ export const DressUpStudio: React.FC<Props> = ({
               </div>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                {displayItems.map((item) => {
-                  const owned = isDressItemOwned(item.id, unlockedFashion);
-                  const equipped = outfit[item.slot] === item.id;
-                  return (
-                    <motion.button
-                      key={item.id}
-                      type="button"
-                      whileTap={{ scale: 0.93 }}
-                      onClick={() => handleToggleItem(item)}
-                      className={`relative rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 border-2 transition-all ${
-                        equipped
-                          ? 'bg-candy-purple/45 border-candy-mint shadow-md'
-                          : owned
-                          ? 'bg-plum-950/80 border-white/15 hover:border-candy-pink/50'
-                          : 'bg-plum-950/65 border-candy-gold/25 hover:border-candy-gold/70'
-                      }`}
-                    >
-                      {equipped && (
-                        <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center">
-                          <Check className="w-3 h-3 stroke-[3]" />
-                        </div>
-                      )}
-                      {!owned && (
-                        <div className="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-plum-900/95 border border-candy-gold/50 text-candy-gold text-[9px] font-extrabold flex items-center gap-0.5">
-                          <Lock className="w-2.5 h-2.5" />
-                          <span>{SINGLE_ITEM_COST}⭐</span>
-                        </div>
-                      )}
-
-                      <span
-                        className="w-10 h-10 rounded-xl flex items-center justify-center text-2xl shadow-inner border border-white/10"
-                        style={{ backgroundColor: item.color ? `${item.color}33` : 'rgba(255,255,255,0.06)' }}
-                      >
-                        {item.emoji}
-                      </span>
-                      <span className="text-[11px] font-bold text-white truncate w-full text-center">
-                        {item.label[locale]}
-                      </span>
-                    </motion.button>
-                  );
-                })}
+                {displayItems.map(renderItemTile)}
               </div>
             )}
           </div>
@@ -525,7 +618,7 @@ export const DressUpStudio: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Inline Purchase Modal (stays inside DressUpStudio!) */}
+      {/* Inline Purchase Modal */}
       <AnimatePresence>
         {buyPreviewItem && (
           <motion.div

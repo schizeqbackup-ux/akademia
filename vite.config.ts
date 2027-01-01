@@ -29,10 +29,10 @@ export default defineConfig({
       },
       manifest: {
         name: 'Kocia Akademia',
-        short_name: 'KociaGra',
-        description: 'Magiczne zagadki, krzyżówki, słownik, domek, kotki i księżniczki (PL / EN / NL)',
-        theme_color: '#130D1E',
-        background_color: '#130D1E',
+        short_name: 'Kocia Akademia',
+        description: 'Kocia Akademia — słowa, krzyżówki, liczby, kolorowanki, ubieranka i galeria (PL / EN / NL)',
+        theme_color: '#F7B7D8',
+        background_color: '#FAD0E4',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

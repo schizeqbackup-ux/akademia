@@ -54,6 +54,7 @@ export function createEmptyStats(): PlayerStats {
       'cat-album': { visits: 0, activeSeconds: 0 },
       'fashion-shop': { visits: 0, activeSeconds: 0 },
       'child-profile': { visits: 0, activeSeconds: 0 },
+      'gallery': { visits: 0, activeSeconds: 0 },
     },
     wordStats: {},
     mathByOp: {
@@ -87,6 +88,8 @@ export function createDefaultProfile(): PlayerProfile {
     catBoosters: 1, // Welcome Cat Booster!
     unlockedFashionIds: [],
     coloringCompletedIds: [],
+    savedOutfits: [],
+    savedColorings: [],
     petRewardClaimedAt: 0,
     boostersOpened: 0,
     crosswordsCompleted: 0,
@@ -369,6 +372,8 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     catCardTiers,
     catBoosters: typeof raw.catBoosters === 'number' ? raw.catBoosters : 1,
     unlockedFashionIds,
+    savedOutfits: Array.isArray(raw.savedOutfits) ? raw.savedOutfits : [],
+    savedColorings: Array.isArray(raw.savedColorings) ? raw.savedColorings : [],
     coloringCompletedIds: Array.isArray(raw.coloringCompletedIds) ? raw.coloringCompletedIds : [],
     petRewardClaimedAt: typeof raw.petRewardClaimedAt === 'number' ? raw.petRewardClaimedAt : 0,
     boostersOpened: typeof raw.boostersOpened === 'number' ? raw.boostersOpened : 0,

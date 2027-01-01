@@ -63,6 +63,7 @@ import { DressUpStudio } from './engines/dressup/DressUpStudio';
 import { CatAlbumScreen } from './meta/cat-album/CatAlbumScreen';
 import { FashionShopScreen } from './meta/fashion-shop/FashionShopScreen';
 import { ChildProfile } from './meta/child-profile/ChildProfile';
+import { GalleryScreen } from './meta/gallery/GalleryScreen';
 import { ParentPanel } from './meta/parent-panel/ParentPanel';
 import { sfx } from './shared/utils/audio';
 import { saveBackupToDevice } from './shared/utils/backup';
@@ -79,6 +80,7 @@ type Screen =
   | 'cat-album'
   | 'fashion-shop'
   | 'child-profile'
+  | 'gallery'
   | 'parent';
 
 function screenToModule(screen: Screen): TrackedModuleId | null {
@@ -91,6 +93,7 @@ function screenToModule(screen: Screen): TrackedModuleId | null {
   if (screen === 'cat-album') return 'cat-album';
   if (screen === 'fashion-shop') return 'fashion-shop';
   if (screen === 'child-profile') return 'child-profile';
+  if (screen === 'gallery') return 'gallery';
   if (screen === 'home') return 'home';
   return null;
 }
@@ -331,16 +334,69 @@ export default function App() {
     return item;
   };
 
-  const handleFinishColoring = (pageId: string) => {
-    const already = (profile.coloringCompletedIds ?? []).includes(pageId);
-    let updated = applyRewards(profile, already ? 10 : 25, already ? 2 : 6);
-    if (!already) {
+  const handleFinishColoring = (pageId: string, fills: Record<string, string>) => {
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const already = (prev.coloringCompletedIds ?? []).includes(pageId);
+      let updated = applyRewards(prev, already ? 10 : 25, already ? 2 : 6);
+      const newEntry = {
+        id: `col-${Date.now()}`,
+        createdAt: Date.now(),
+        pageId,
+        fills: { ...fills },
+      };
       updated = {
         ...updated,
-        coloringCompletedIds: [...(updated.coloringCompletedIds ?? []), pageId],
+        coloringCompletedIds: already
+          ? updated.coloringCompletedIds ?? []
+          : [...(updated.coloringCompletedIds ?? []), pageId],
+        savedColorings: [newEntry, ...(updated.savedColorings ?? [])].slice(0, 40),
       };
-    }
-    updateProfile(updated);
+      saveProfile(updated);
+      return updated;
+    });
+  };
+
+  const handleSaveOutfitToGallery = (outfitToSave: EquippedOutfit, title: string) => {
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const newEntry = {
+        id: `out-${Date.now()}`,
+        createdAt: Date.now(),
+        title,
+        outfit: { ...outfitToSave },
+      };
+      const next: PlayerProfile = {
+        ...prev,
+        savedOutfits: [newEntry, ...(prev.savedOutfits ?? [])].slice(0, 40),
+      };
+      saveProfile(next);
+      return next;
+    });
+  };
+
+  const handleDeleteSavedOutfit = (id: string) => {
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const next: PlayerProfile = {
+        ...prev,
+        savedOutfits: (prev.savedOutfits ?? []).filter((o) => o.id !== id),
+      };
+      saveProfile(next);
+      return next;
+    });
+  };
+
+  const handleDeleteSavedColoring = (id: string) => {
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const next: PlayerProfile = {
+        ...prev,
+        savedColorings: (prev.savedColorings ?? []).filter((c) => c.id !== id),
+      };
+      saveProfile(next);
+      return next;
+    });
   };
 
   const handleChangeOutfit = (nextOutfit: EquippedOutfit) => {
@@ -414,7 +470,7 @@ export default function App() {
       <main className="flex-1 overflow-hidden relative">
         {/* HOME MENU: 4 Learning Tiles + 3 Creative Tiles */}
         {screen === 'home' && (
-          <div className="h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 md:pb-5 pt-2 flex flex-col justify-center gap-3.5 overflow-y-auto no-scrollbar">
+          <div className="h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 md:pb-5 pt-2 flex flex-col justify-start md:justify-center gap-3 overflow-y-auto no-scrollbar">
             {/* Compact Hero: Cat Album + Fashion Boosters + Icon Save + Avatar */}
             <div className="relative bg-gradient-to-br from-plum-800 via-plum-900 to-plum-950 border-2 border-candy-pink/45 rounded-[2rem] px-4 py-3 flex items-center justify-between gap-3 shadow-xl shrink-0">
               <div className="min-w-0">
@@ -484,8 +540,8 @@ export default function App() {
               </motion.button>
             </div>
 
-            {/* 4 Big Visual Learning Tiles */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 my-2.5 md:my-4 flex-1 max-h-[360px] md:max-h-[260px]">
+            {/* Uniform 8-Tile Grid (2 cols mobile, 4 cols desktop) */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 my-1.5 pb-2">
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.95 }}
@@ -493,9 +549,9 @@ export default function App() {
                   sfx.pop();
                   navigateTo('scramble-levels');
                 }}
-                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/60 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
               >
-                <GameTileArtwork game="words" className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28" />
+                <GameTileArtwork game="words" className="w-20 h-20 sm:w-24 sm:h-24" />
                 <span className="text-base md:text-lg font-bold text-white">{t.tileWords}</span>
               </motion.button>
 
@@ -507,9 +563,9 @@ export default function App() {
                   setRunKey((k) => k + 1);
                   navigateTo('play-crossword');
                 }}
-                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-gold/60 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-gold/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
               >
-                <GameTileArtwork game="crossword" className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28" />
+                <GameTileArtwork game="crossword" className="w-20 h-20 sm:w-24 sm:h-24" />
                 <span className="text-base md:text-lg font-bold text-white">{t.tileCrossword}</span>
               </motion.button>
 
@@ -521,9 +577,9 @@ export default function App() {
                   setRunKey((k) => k + 1);
                   navigateTo('play-math');
                 }}
-                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-mint/55 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-mint/55 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
               >
-                <GameTileArtwork game="math" className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28" />
+                <GameTileArtwork game="math" className="w-20 h-20 sm:w-24 sm:h-24" />
                 <span className="text-base md:text-lg font-bold text-white">{t.tileMath}</span>
               </motion.button>
 
@@ -534,35 +590,67 @@ export default function App() {
                   sfx.pop();
                   navigateTo('dictionary');
                 }}
-                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-purple/60 rounded-[2rem] p-3 flex flex-col items-center justify-center gap-1.5 shadow-xl"
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-purple/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
               >
-                <GameTileArtwork game="dictionary" className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28" />
+                <GameTileArtwork game="dictionary" className="w-20 h-20 sm:w-24 sm:h-24" />
                 <span className="text-base md:text-lg font-bold text-white">{t.tileDictionary}</span>
               </motion.button>
-            </div>
 
-            {/* 3 Equal Creative Modules (Coloring, DressUp 2.0, Kitty Pet) */}
-            <div className="grid grid-cols-2 gap-3 md:gap-4 shrink-0 [&>*]:min-w-0">
-              {creativeModules.map((mod) => {
-                const Icon = mod.icon;
-                return (
-                  <motion.button
-                    key={mod.id}
-                    type="button"
-                    whileTap={{ scale: 0.94 }}
-                    onClick={() => {
-                      sfx.pop();
-                      navigateTo(mod.id);
-                    }}
-                    className={`bg-gradient-to-b from-plum-800 to-plum-900 border-2 ${mod.border} rounded-2xl md:rounded-3xl py-3 md:py-4 px-2 flex flex-col items-center justify-center text-center shadow-lg hover:brightness-110 transition-all`}
-                  >
-                    <Icon className={`w-7 h-7 md:w-9 md:h-9 ${mod.iconColor} mb-1`} />
-                    <span className="text-xs md:text-sm font-bold text-white truncate w-full">
-                      {mod.label}
-                    </span>
-                  </motion.button>
-                );
-              })}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  navigateTo('coloring');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="coloring" className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-base md:text-lg font-bold text-white">{t.soonColoring}</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  navigateTo('dressup');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-gold/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="dressup" className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-base md:text-lg font-bold text-white">{t.soonDressup}</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  navigateTo('gallery');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-sky-400/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="gallery" className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-base md:text-lg font-bold text-white">
+                  {profile.locale === 'pl' ? 'Galeria' : profile.locale === 'nl' ? 'Galerij' : 'Gallery'}
+                </span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  navigateTo('parent');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-purple-400/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="settings" className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-base md:text-lg font-bold text-white">
+                  {profile.locale === 'pl' ? 'Ustawienia' : profile.locale === 'nl' ? 'Instellingen' : 'Settings'}
+                </span>
+              </motion.button>
             </div>
           </div>
         )}
@@ -738,6 +826,7 @@ export default function App() {
             }
             onUnlockSingleItem={handleUnlockSingleItem}
             onBuyAnyFashionBooster={handleBuyAnyFashionBooster}
+            onSaveOutfitToGallery={handleSaveOutfitToGallery}
             onExit={() => {
               sfx.back();
               navigateTo('home');
@@ -746,6 +835,24 @@ export default function App() {
         )}
 
 
+
+                {screen === 'gallery' && (
+          <GalleryScreen
+            profile={profile}
+            onWearOutfit={(savedOutfit) => {
+              handleChangeOutfit(savedOutfit);
+              navigateTo('dressup');
+            }}
+            onDeleteOutfit={handleDeleteSavedOutfit}
+            onDeleteColoring={handleDeleteSavedColoring}
+            onGoDressUp={() => navigateTo('dressup')}
+            onGoColoring={() => navigateTo('coloring')}
+            onBack={() => {
+              sfx.back();
+              navigateTo('home');
+            }}
+          />
+        )}
 
         {screen === 'cat-album' && (
           <CatAlbumScreen

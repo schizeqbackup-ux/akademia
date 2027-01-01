@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        game: ['"Fredoka"', '"Nunito"', 'system-ui', 'sans-serif'],
+        game: ['"Baloo 2"', '"Nunito"', 'system-ui', 'sans-serif'],
       },
       colors: {
         plum: {

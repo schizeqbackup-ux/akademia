@@ -667,6 +667,76 @@ export const AnimatedKitty: React.FC<Props> = ({
               <path d="M142 90 L145 97 L152 98 L146 103 L148 110 L142 106 L136 110 L138 103 L132 98 L139 97 Z" />
             </g>
           )}
+          {outfit.eyes === 'eyes-giggle' && (
+            <g stroke={ink} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none">
+              <path d="M88 94 L104 100 L88 106" />
+              <path d="M152 94 L136 100 L152 106" />
+            </g>
+          )}
+          {outfit.eyes === 'eyes-anime' && (
+            <g>
+              <circle cx="98" cy="100" r="10.5" fill={ink} />
+              <circle cx="94.5" cy="95.5" r="4" fill="#FFF" />
+              <circle cx="102" cy="104" r="2.2" fill="#FFF" />
+              <circle cx="98" cy="105.5" r="1.2" fill="#FF94C6" />
+              <circle cx="142" cy="100" r="10.5" fill={ink} />
+              <circle cx="138.5" cy="95.5" r="4" fill="#FFF" />
+              <circle cx="146" cy="104" r="2.2" fill="#FFF" />
+              <circle cx="142" cy="105.5" r="1.2" fill="#FF94C6" />
+            </g>
+          )}
+          {outfit.eyes === 'eyes-cat-slit' && (
+            <g>
+              <ellipse cx="98" cy="100" rx="9" ry="8" fill="#34D399" stroke={ink} strokeWidth="2.5" />
+              <ellipse cx="98" cy="100" rx="2.6" ry="6.5" fill={ink} />
+              <circle cx="95.5" cy="97" r="1.8" fill="#FFF" />
+              <ellipse cx="142" cy="100" rx="9" ry="8" fill="#34D399" stroke={ink} strokeWidth="2.5" />
+              <ellipse cx="142" cy="100" rx="2.6" ry="6.5" fill={ink} />
+              <circle cx="139.5" cy="97" r="1.8" fill="#FFF" />
+            </g>
+          )}
+          {outfit.eyes === 'eyes-dizzy' && (
+            <g stroke={ink} strokeWidth="2.8" strokeLinecap="round" fill="none">
+              <path d="M98 100 m-1 0 a1 1 0 1 0 2 0 a3.5 3.5 0 1 0 -7 0 a6 6 0 1 0 12 0 a8.5 8.5 0 1 0 -17 0" />
+              <path d="M142 100 m-1 0 a1 1 0 1 0 2 0 a3.5 3.5 0 1 0 -7 0 a6 6 0 1 0 12 0 a8.5 8.5 0 1 0 -17 0" />
+            </g>
+          )}
+          {outfit.eyes === 'eyes-cool' && (
+            <g>
+              <path d="M88 96 H108" stroke={ink} strokeWidth="3.5" strokeLinecap="round" />
+              <path d="M90 96 A8 8 0 0 0 106 96 Z" fill={ink} />
+              <circle cx="96" cy="99" r="2" fill="#FFF" />
+              <path d="M132 96 H152" stroke={ink} strokeWidth="3.5" strokeLinecap="round" />
+              <path d="M134 96 A8 8 0 0 0 150 96 Z" fill={ink} />
+              <circle cx="140" cy="99" r="2" fill="#FFF" />
+            </g>
+          )}
+          {outfit.eyes === 'eyes-joy' && (
+            <g>
+              <path d="M88 101 Q98 92 108 101" stroke={ink} strokeWidth="3.8" strokeLinecap="round" fill="none" />
+              <path d="M132 101 Q142 92 152 101" stroke={ink} strokeWidth="3.8" strokeLinecap="round" fill="none" />
+              <path d="M85 104 Q81 112 86 114 Q91 112 85 104 Z" fill="#38BDF8" />
+              <path d="M155 104 Q159 112 154 114 Q149 112 155 104 Z" fill="#38BDF8" />
+            </g>
+          )}
+          {outfit.eyes === 'eyes-dreamy' && (
+            <g>
+              <ellipse cx="98" cy="100" rx="8.5" ry="7.5" fill="#A855F7" stroke={ink} strokeWidth="2.2" />
+              <circle cx="95" cy="97" r="2.8" fill="#FFF" />
+              <circle cx="101" cy="102" r="1.4" fill="#FDE047" />
+              <ellipse cx="142" cy="100" rx="8.5" ry="7.5" fill="#A855F7" stroke={ink} strokeWidth="2.2" />
+              <circle cx="139" cy="97" r="2.8" fill="#FFF" />
+              <circle cx="145" cy="102" r="1.4" fill="#FDE047" />
+            </g>
+          )}
+          {outfit.eyes === 'eyes-curious' && (
+            <g>
+              <circle cx="98" cy="100" r="10" fill={ink} />
+              <circle cx="95" cy="96.5" r="3.5" fill="#FFF" />
+              <circle cx="142" cy="101" r="6.5" fill={ink} />
+              <circle cx="140" cy="99" r="2.2" fill="#FFF" />
+            </g>
+          )}
           {(outfit.eyes === 'eyes-sparkle' || !outfit.eyes) && (
             <g>
               <circle cx="98" cy="100" r="8.5" fill={ink} />
@@ -723,6 +793,42 @@ export const AnimatedKitty: React.FC<Props> = ({
         )}
         {outfit.mouth === 'mouth-o' && (
           <circle cx="120" cy="126" r="5" fill="#FF5CA8" stroke={ink} strokeWidth="2.5" />
+        )}
+        {outfit.mouth === 'mouth-grin' && (
+          <g>
+            <path d="M106 120 Q120 137 134 120 Z" fill="#FF5CA8" stroke={ink} strokeWidth="2.6" strokeLinejoin="round" />
+            <path d="M111 122 H129" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" />
+          </g>
+        )}
+        {outfit.mouth === 'mouth-fang' && (
+          <g>
+            <path d="M108 122 Q114 128 120 122 Q126 128 132 122" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none" />
+            <path d="M124 124 L128 131 L130 123 Z" fill="#FFFFFF" stroke={ink} strokeWidth="1.6" strokeLinejoin="round" />
+          </g>
+        )}
+        {outfit.mouth === 'mouth-kiss' && (
+          <path d="M116 120 Q124 122 118 125 Q124 128 116 130" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none" />
+        )}
+        {outfit.mouth === 'mouth-yum' && (
+          <g>
+            <path d="M108 122 Q120 132 132 122" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none" />
+            <path d="M124 125 Q134 134 134 123 Z" fill="#FF5CA8" stroke={ink} strokeWidth="1.8" />
+          </g>
+        )}
+        {outfit.mouth === 'mouth-smirk' && (
+          <path d="M110 126 Q124 127 133 119" stroke={ink} strokeWidth="3.2" strokeLinecap="round" fill="none" />
+        )}
+        {outfit.mouth === 'mouth-whistle' && (
+          <g>
+            <circle cx="122" cy="125" r="4" fill="#FF5CA8" stroke={ink} strokeWidth="2.4" />
+            <text x="132" y="124" fontSize="11" fill="#FACC15">♪</text>
+          </g>
+        )}
+        {outfit.mouth === 'mouth-yawn' && (
+          <ellipse cx="120" cy="127" rx="7" ry="9" fill="#FF5CA8" stroke={ink} strokeWidth="2.6" />
+        )}
+        {outfit.mouth === 'mouth-uwu' && (
+          <path d="M106 121 Q113 130 120 121 Q127 130 134 121" stroke={ink} strokeWidth="3.2" strokeLinecap="round" fill="none" />
         )}
         {(outfit.mouth === 'mouth-cat' || !outfit.mouth) && (
           <path d="M108 122 Q114 128 120 122 Q126 128 132 122" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none" />

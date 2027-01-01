@@ -35,7 +35,8 @@ export type TrackedModuleId =
   | 'pet'
   | 'cat-album'
   | 'fashion-shop'
-  | 'child-profile';
+  | 'child-profile'
+  | 'gallery';
 
 export interface WordAttemptRecord {
   wordId: string;
@@ -236,6 +237,20 @@ export interface DressItemDef {
   label: LocalizedText;
 }
 
+export interface SavedOutfitEntry {
+  id: string;
+  createdAt: number;
+  title?: string;
+  outfit: EquippedOutfit;
+}
+
+export interface SavedColoringEntry {
+  id: string;
+  createdAt: number;
+  pageId: string;
+  fills: Record<string, string>;
+}
+
 export interface EquippedOutfit {
   catId: string;
   eyes: string;
@@ -320,6 +335,8 @@ export interface PlayerProfile {
   catBoosters: number;
   unlockedFashionIds: string[];
   coloringCompletedIds: string[];
+  savedOutfits?: SavedOutfitEntry[];
+  savedColorings?: SavedColoringEntry[];
   petRewardClaimedAt: number;
   boostersOpened: number;
   crosswordsCompleted: number;

@@ -180,12 +180,28 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'eyes-heart', slot: 'eyes', series: 'royal', emoji: '😍', label: { pl: 'Serduszka', en: 'Hearts', nl: 'Hartjes' } },
   { id: 'eyes-star', slot: 'eyes', series: 'magic', emoji: '🤩', label: { pl: 'Gwiazdki', en: 'Stars', nl: 'Sterren' } },
   { id: 'eyes-sleepy', slot: 'eyes', series: 'casual', emoji: '😴', label: { pl: 'Śpioch', en: 'Sleepy', nl: 'Slaperig' } },
+  { id: 'eyes-giggle', slot: 'eyes', series: 'casual', starter: true, emoji: '😆', label: { pl: 'Chichot', en: 'Giggle', nl: 'Giechel' } },
+  { id: 'eyes-anime', slot: 'eyes', series: 'magic', starter: true, emoji: '🥺', label: { pl: 'Kawaii', en: 'Kawaii', nl: 'Kawaii' } },
+  { id: 'eyes-cat-slit', slot: 'eyes', series: 'casual', starter: true, emoji: '😼', label: { pl: 'Kocie', en: 'Feline', nl: 'Kattenogen' } },
+  { id: 'eyes-dizzy', slot: 'eyes', series: 'magic', starter: true, emoji: '😵‍💫', label: { pl: 'Zakręcone', en: 'Dizzy', nl: 'Duizelig' } },
+  { id: 'eyes-cool', slot: 'eyes', series: 'royal', emoji: '😏', label: { pl: 'Pewne', en: 'Cool', nl: 'Stoer' } },
+  { id: 'eyes-joy', slot: 'eyes', series: 'casual', emoji: '😂', label: { pl: 'Łezki', en: 'Joy Tears', nl: 'Tranendal' } },
+  { id: 'eyes-dreamy', slot: 'eyes', series: 'magic', emoji: '🥰', label: { pl: 'Rozmarzone', en: 'Dreamy', nl: 'Dromerig' } },
+  { id: 'eyes-curious', slot: 'eyes', series: 'casual', emoji: '🧐', label: { pl: 'Ciekawe', en: 'Curious', nl: 'Nieuwsgierig' } },
 
   // === MOUTH (4) ===
   { id: 'mouth-cat', slot: 'mouth', series: 'casual', starter: true, emoji: '🐱', label: { pl: 'Kocia', en: 'Kitty', nl: 'Katje' } },
   { id: 'mouth-smile', slot: 'mouth', series: 'casual', starter: true, emoji: '😄', label: { pl: 'Uśmiech', en: 'Smile', nl: 'Lach' } },
   { id: 'mouth-blep', slot: 'mouth', series: 'casual', emoji: '😛', label: { pl: 'Języczek', en: 'Blep', nl: 'Tongetje' } },
   { id: 'mouth-o', slot: 'mouth', series: 'magic', emoji: '😮', label: { pl: 'Zdziwiona', en: 'Surprised', nl: 'Verrast' } },
+  { id: 'mouth-grin', slot: 'mouth', series: 'casual', starter: true, emoji: '😁', label: { pl: 'Śmiech', en: 'Big Grin', nl: 'Grote Lach' } },
+  { id: 'mouth-fang', slot: 'mouth', series: 'casual', starter: true, emoji: '😺', label: { pl: 'Ząbek', en: 'Cute Fang', nl: 'Tandje' } },
+  { id: 'mouth-kiss', slot: 'mouth', series: 'royal', starter: true, emoji: '😗', label: { pl: 'Buziak', en: 'Kiss', nl: 'Kusje' } },
+  { id: 'mouth-yum', slot: 'mouth', series: 'casual', starter: true, emoji: '😋', label: { pl: 'Mniam', en: 'Yummy', nl: 'Lekker' } },
+  { id: 'mouth-smirk', slot: 'mouth', series: 'royal', emoji: '😼', label: { pl: 'Psotna', en: 'Smirk', nl: 'Ondeugend' } },
+  { id: 'mouth-whistle', slot: 'mouth', series: 'magic', emoji: '😙', label: { pl: 'Gwizdek', en: 'Whistle', nl: 'Fluitje' } },
+  { id: 'mouth-yawn', slot: 'mouth', series: 'casual', emoji: '🥱', label: { pl: 'Ziew', en: 'Yawn', nl: 'Gaap' } },
+  { id: 'mouth-uwu', slot: 'mouth', series: 'magic', emoji: '😸', label: { pl: 'Słodka', en: 'Sweet', nl: 'Lief' } },
 
   // === HEADGEAR (10) ===
   { id: 'head-crown', slot: 'head', series: 'royal', starter: true, emoji: '👑', label: { pl: 'Korona', en: 'Crown', nl: 'Kroon' } },

@@ -308,6 +308,7 @@ export const ChildProfile: React.FC<Props> = ({
                       <span className="text-2xl shrink-0">{def.emoji}</span>
                       <div className="min-w-0">
                         <div className="text-xs font-extrabold text-white truncate">{def.title[profile.locale]}</div>
+                        <div className="text-[10px] leading-snug text-purple-100/85">{def.description[profile.locale]}</div>
                         <div className="text-[10px] font-bold text-purple-200">
                           {tierMeta.label[profile.locale]} · {val}/{nextThreshold}
                         </div>

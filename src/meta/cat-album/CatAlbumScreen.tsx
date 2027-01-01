@@ -35,6 +35,8 @@ import { sfx, speakWord } from '../../shared/utils/audio';
 
 interface Props {
   profile: PlayerProfile;
+  rewardUnboxResult?: CatBoosterRollResult | null;
+  onRewardUnboxHandled?: () => void;
   onOpenCatBooster: (seriesId: CatSeriesId) => CatBoosterRollResult | null;
   onDressCat: (catId: string) => void;
   onSelectAvatar: (catId: string) => void;
@@ -43,6 +45,8 @@ interface Props {
 
 export const CatAlbumScreen: React.FC<Props> = ({
   profile,
+  rewardUnboxResult,
+  onRewardUnboxHandled,
   onOpenCatBooster,
   onDressCat,
   onSelectAvatar,
@@ -55,6 +59,12 @@ export const CatAlbumScreen: React.FC<Props> = ({
   const [selectedCard, setSelectedCard] = useState<CatCardDef | null>(null);
   const [unboxResult, setUnboxResult] = useState<CatBoosterRollResult | null>(null);
   const [petTapKey, setPetTapKey] = useState(0);
+
+  useEffect(() => {
+    if (!rewardUnboxResult) return;
+    setUnboxResult(rewardUnboxResult);
+    onRewardUnboxHandled?.();
+  }, [rewardUnboxResult]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -244,9 +254,19 @@ export const CatAlbumScreen: React.FC<Props> = ({
                     <Sparkles className="w-5 h-5 text-candy-gold absolute -top-1 -right-2 animate-pulse" />
                   </motion.button>
 
-                  <h2 className="text-2xl font-bold text-white mt-3">
-                    {selectedCard.name[locale]}
-                  </h2>
+                  <div className="flex items-center justify-center gap-2 mt-3">
+                    <h2 className="text-2xl font-bold text-white">
+                      {selectedCard.name[locale]}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => speakWord(selectedCard.name[locale], locale)}
+                      aria-label={locale === 'pl' ? 'Odczytaj imię kotka' : locale === 'nl' ? 'Lees de kattennaam voor' : 'Read the cat name aloud'}
+                      className="w-9 h-9 rounded-full bg-plum-950/80 border border-candy-mint/60 text-candy-mint flex items-center justify-center hover:bg-plum-800"
+                    >
+                      <Volume2 className="w-5 h-5" aria-hidden="true" />
+                    </button>
+                  </div>
                   <p className="text-xs text-pink-200 mt-0.5">
                     {selectedCard.tagline[locale]}
                   </p>

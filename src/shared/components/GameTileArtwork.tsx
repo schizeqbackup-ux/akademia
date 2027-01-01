@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface Props {
-  game: 'words' | 'crossword' | 'math' | 'dictionary' | 'coloring' | 'dressup' | 'gallery' | 'settings';
+  game: 'words' | 'crossword' | 'math' | 'memo' | 'dictionary' | 'coloring' | 'dressup' | 'gallery' | 'settings';
   className?: string;
 }
 
@@ -67,6 +67,20 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
         <path d="M96 33 Q99 27 104 29" stroke="#22C55E" strokeWidth="3" strokeLinecap="round" />
         <rect x="18" y="74" width="84" height="30" rx="12" fill="#2B1B45" stroke="#FF5CA8" strokeWidth="2.5" />
         <text x="60" y="95" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800" fontFamily="Baloo 2, sans-serif">2 + 1 = 3</text>
+      </svg>
+    );
+  }
+
+  if (game === 'memo') {
+    return (
+      <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
+        <circle cx="60" cy="60" r="48" fill="#8B5CF6" fillOpacity="0.2" />
+        <rect x="17" y="20" width="37" height="42" rx="9" fill="#FF5CA8" stroke="#FBCFE8" strokeWidth="3" transform="rotate(-8 17 20)" />
+        <rect x="66" y="18" width="37" height="42" rx="9" fill="#34D399" stroke="#D1FAE5" strokeWidth="3" transform="rotate(7 66 18)" />
+        <rect x="39" y="62" width="42" height="42" rx="10" fill="#FACC15" stroke="#FEF08A" strokeWidth="3" />
+        <text x="35" y="52" textAnchor="middle" fill="#FFFFFF" fontSize="22">🐱</text>
+        <text x="84" y="50" textAnchor="middle" fill="#FFFFFF" fontSize="22">🐾</text>
+        <text x="60" y="91" textAnchor="middle" fill="#2B1638" fontSize="23" fontWeight="900">?</text>
       </svg>
     );
   }

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Volume2, Sparkles, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Sparkles, RotateCcw } from 'lucide-react';
 import { DictionaryWord, EngineResult, Locale, WordAttemptRecord, WordCategoryId } from '../../core/types';
 import { DICTIONARY_WORDS, getUnlockedWordsPool } from '../../content/dictionary';
 import { Illustration } from '../../content/illustrations';
@@ -32,19 +32,6 @@ function shuffleArray<T>(arr: T[]): T[] {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
-}
-
-function speakWord(text: string, locale: Locale) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = locale === 'pl' ? 'pl-PL' : locale === 'nl' ? 'nl-NL' : 'en-US';
-    utter.rate = 0.9;
-    window.speechSynthesis.speak(utter);
-  } catch {
-    // ignore speech errors
-  }
 }
 
 export const ReadingModeEngine: React.FC<Props> = ({
@@ -97,11 +84,6 @@ export const ReadingModeEngine: React.FC<Props> = ({
   }, [pool, sessionKey]);
 
   const current = questions[roundIdx];
-
-  useEffect(() => {
-    if (!current) return;
-    speakWord(current.target.words[locale], locale);
-  }, [current, locale]);
 
   if (!current) return null;
 
@@ -193,23 +175,14 @@ export const ReadingModeEngine: React.FC<Props> = ({
         <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-candy-gold">
           <Sparkles className="w-4 h-4" />
           {locale === 'pl'
-            ? 'Wybierz właściwy obrazek'
+            ? 'Przeczytaj słowo i wybierz obrazek'
             : locale === 'nl'
-            ? 'Kies het juiste plaatje'
-            : 'Pick the matching picture'}
+            ? 'Lees het woord en kies het plaatje'
+            : 'Read the word and pick the picture'}
         </div>
         <div className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-widest text-white select-all">
           {current.target.words[locale]}
         </div>
-        <button
-          type="button"
-          onClick={() => speakWord(current.target.words[locale], locale)}
-            aria-label={locale === 'pl' ? 'Odsłuchaj słowo' : locale === 'nl' ? 'Luister naar het woord' : 'Listen to the word'}
-          className="mt-1 inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-plum-950/80 border border-white/20 text-purple-100 text-xs font-bold hover:border-candy-pink"
-        >
-          <Volume2 className="w-4 h-4 text-candy-mint" />
-          {locale === 'pl' ? 'Posłuchaj' : locale === 'nl' ? 'Luister' : 'Listen'}
-        </button>
       </div>
 
       {/* 4 Picture Choices */}

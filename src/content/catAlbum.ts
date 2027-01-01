@@ -46,7 +46,7 @@ export const CAT_CARDS: CatCardDef[] = [
   {
     id: 'cat-royal-1',
     series: 'royal',
-    name: { pl: 'Różyczka', en: 'Rosie', nl: 'Roosje' },
+    name: { pl: 'Kicia', en: 'Rosie', nl: 'Roosje' },
     tagline: { pl: 'Różowa księżniczka', en: 'Pink princess', nl: 'Roze prinsesje' },
     visual: { fur: '#FFE4F0', furShade: '#F472B6', earInner: '#FF5CA8', blush: '#FB7185', bg: '#2B1638', pattern: 'solid', eyes: 'sparkle', mouth: 'cat', accessory: 'crown', prop: 'sparkles' },
   },
@@ -294,18 +294,15 @@ export function rollCatBooster(
   series: CatSeriesId,
   tiers: Record<string, CardTier>
 ): CatBoosterRollResult | null {
-  const candidates = getCatSeriesCards(series).filter((c) => (tiers[c.id] ?? 0) < 4);
+  const seriesCards = getCatSeriesCards(series);
+  const unownedCards = seriesCards.filter((c) => (tiers[c.id] ?? 0) === 0);
+  const candidates = unownedCards.length > 0
+    ? unownedCards
+    : seriesCards.filter((c) => (tiers[c.id] ?? 0) < 4);
   if (candidates.length === 0) return null;
 
-  // Slightly favor unowned cards so collecting feels rewarding
-  const weighted: CatCardDef[] = [];
-  for (const c of candidates) {
-    const owned = (tiers[c.id] ?? 0) > 0;
-    weighted.push(c);
-    if (!owned) weighted.push(c);
-  }
-
-  const card = weighted[Math.floor(Math.random() * weighted.length)];
+  // Always unlock every cat in a series before boosters start upgrading duplicates.
+  const card = candidates[Math.floor(Math.random() * candidates.length)];
   const prev = (tiers[card.id] ?? 0) as 0 | CardTier;
 
   if (prev === 0) {

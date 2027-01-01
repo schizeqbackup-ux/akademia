@@ -89,7 +89,7 @@ export const ChildProfile: React.FC<Props> = ({
         <GameButton variant="dark" onClick={onBack} className="px-3 py-2">
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
-        <h1 className="text-xl font-bold text-white flex items-center gap-1.5">
+        <h1 className="text-lg md:text-xl font-bold text-white flex items-center gap-1.5 bg-plum-900/90 border border-white/20 rounded-2xl px-4 py-1.5 shadow-md">
           <Sparkles className="w-5 h-5 text-candy-pink" />
           {t.myProfile}
         </h1>

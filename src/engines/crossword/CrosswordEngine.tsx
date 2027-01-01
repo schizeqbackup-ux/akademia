@@ -859,7 +859,7 @@ export const CrosswordEngine: React.FC<Props> = ({
               key="keys"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="order-3 bg-plum-900/92 border-2 border-white/15 rounded-3xl p-3 shrink-0 shadow-xl"
+              className="order-3 bg-plum-900/95 border-2 border-white/15 rounded-3xl p-3 shrink-0 shadow-xl"
             >
               {/* Active Word Strip right above keyboard (no need to glance left while typing) */}
               <div className="flex items-center justify-center gap-1.5 flex-wrap mb-2.5">

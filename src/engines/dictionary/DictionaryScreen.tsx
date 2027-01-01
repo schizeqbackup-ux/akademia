@@ -62,12 +62,12 @@ export const DictionaryScreen: React.FC<Props> = ({ locale, onBack }) => {
         <GameButton variant="dark" onClick={onBack} className="px-3 py-2">
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
-        <div className="text-center">
-          <h1 className="text-xl md:text-2xl font-bold text-white flex items-center justify-center gap-1.5">
+        <div className="text-center bg-plum-900/90 border border-white/20 rounded-2xl px-4 py-1.5 shadow-md">
+          <h1 className="text-lg md:text-xl font-bold text-white flex items-center justify-center gap-1.5 leading-tight">
             <BookOpen className="w-5 h-5 text-candy-pink" />
             {t.tileDictionary}
           </h1>
-          <p className="text-xs text-purple-300 font-bold">{words.length}</p>
+          <p className="text-xs text-pink-200 font-bold">{words.length}</p>
         </div>
         <div className="w-11" />
       </div>

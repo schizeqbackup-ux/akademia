@@ -101,11 +101,11 @@ export const CatAlbumScreen: React.FC<Props> = ({
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
 
-        <div className="text-center">
-          <h1 className="text-xl font-bold text-white flex items-center justify-center gap-1.5">
+        <div className="text-center bg-plum-900/90 border border-white/20 rounded-2xl px-4 py-1.5 shadow-md">
+          <h1 className="text-lg md:text-xl font-bold text-white flex items-center justify-center gap-1.5 leading-tight">
             🐱 {t.btnCatAlbum}
           </h1>
-          <p className="text-xs text-purple-300 font-bold">
+          <p className="text-xs text-pink-200 font-bold">
             {ownedTotal} / {CAT_CARDS.length}
           </p>
         </div>

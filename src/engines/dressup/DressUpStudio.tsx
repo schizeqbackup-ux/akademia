@@ -144,7 +144,7 @@ export const DressUpStudio: React.FC<Props> = ({
       sfx.error();
       return;
     }
-    sfx.levelUp();
+    sfx.fanfare();
     onUnlockSingleItem(buyPreviewItem.id, SINGLE_ITEM_COST);
     if (equipNow) {
       pulseKitty();
@@ -163,7 +163,7 @@ export const DressUpStudio: React.FC<Props> = ({
       sfx.error();
       return;
     }
-    sfx.levelUp();
+    sfx.fanfare();
     setWonBoosterItem(won);
   };
 

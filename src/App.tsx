@@ -317,11 +317,16 @@ export default function App() {
     const item = rollAnyFashionBooster(profile.unlockedFashionIds ?? []);
     if (!item) return null;
 
-    updateProfile({
-      ...profile,
-      stars: profile.stars - FASHION_BOOSTER_COST,
-      boostersOpened: (profile.boostersOpened ?? 0) + 1,
-      unlockedFashionIds: Array.from(new Set([...(profile.unlockedFashionIds ?? []), item.id])),
+    setProfile((prev) => {
+      if (!prev || prev.stars < FASHION_BOOSTER_COST) return prev;
+      const next: PlayerProfile = {
+        ...prev,
+        stars: prev.stars - FASHION_BOOSTER_COST,
+        boostersOpened: (prev.boostersOpened ?? 0) + 1,
+        unlockedFashionIds: Array.from(new Set([...(prev.unlockedFashionIds ?? []), item.id])),
+      };
+      saveProfile(next);
+      return next;
     });
     return item;
   };
@@ -339,13 +344,23 @@ export default function App() {
   };
 
   const handleChangeOutfit = (nextOutfit: EquippedOutfit) => {
-    updateProfile({ ...profile, equippedOutfit: nextOutfit });
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const next: PlayerProfile = { ...prev, equippedOutfit: nextOutfit };
+      saveProfile(next);
+      return next;
+    });
   };
 
   const handleDressSpecificCat = (catId: string) => {
-    updateProfile({
-      ...profile,
-      equippedOutfit: { ...profile.equippedOutfit, catId },
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const next: PlayerProfile = {
+        ...prev,
+        equippedOutfit: { ...prev.equippedOutfit, catId },
+      };
+      saveProfile(next);
+      return next;
     });
     navigateTo('dressup');
   };
@@ -361,11 +376,15 @@ export default function App() {
   };
 
   const handleUnlockSingleItem = (itemId: string, cost: number) => {
-    if (profile.stars < cost) return;
-    updateProfile({
-      ...profile,
-      stars: profile.stars - cost,
-      unlockedFashionIds: Array.from(new Set([...(profile.unlockedFashionIds ?? []), itemId])),
+    setProfile((prev) => {
+      if (!prev || prev.stars < cost) return prev;
+      const next: PlayerProfile = {
+        ...prev,
+        stars: prev.stars - cost,
+        unlockedFashionIds: Array.from(new Set([...(prev.unlockedFashionIds ?? []), itemId])),
+      };
+      saveProfile(next);
+      return next;
     });
   };
 

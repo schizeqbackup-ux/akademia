@@ -18,7 +18,7 @@ export const KittyProgressTrack: React.FC<KittyProgressTrackProps> = ({
 
   return (
     <div
-      className={`flex items-center gap-2.5 bg-plum-900/92 border-2 border-white/25 rounded-2xl px-3 py-1.5 shadow-lg min-w-[170px] sm:min-w-[230px] max-w-[300px] ${className}`}
+      className={`flex items-center gap-2.5 bg-plum-900/95 border-2 border-white/25 rounded-2xl px-3 py-1.5 shadow-lg min-w-[170px] sm:min-w-[230px] max-w-[300px] ${className}`}
       aria-label={`${clamped} / ${safeTotal}`}
     >
       {/* Track */}

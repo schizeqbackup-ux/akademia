@@ -75,7 +75,7 @@ export const CatAlbumScreen: React.FC<Props> = ({
     const seriesOrder: CatSeriesId[] = ['royal', 'sweet', 'magic', 'cozy'];
     // Collect every new cat across all series before spending task boosters on upgrades.
     for (const series of seriesOrder) {
-      if (getCatSeriesCards(series).some((card) => (tiers[card.id] ?? 0) === 0)) {
+      if (getCatSeriesCards(series).some((card) => !tiers[card.id])) {
         return series;
       }
     }

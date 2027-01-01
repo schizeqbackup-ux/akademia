@@ -295,7 +295,7 @@ export function rollCatBooster(
   tiers: Record<string, CardTier>
 ): CatBoosterRollResult | null {
   const seriesCards = getCatSeriesCards(series);
-  const unownedCards = seriesCards.filter((c) => (tiers[c.id] ?? 0) === 0);
+  const unownedCards = seriesCards.filter((c) => !tiers[c.id]);
   const candidates = unownedCards.length > 0
     ? unownedCards
     : seriesCards.filter((c) => (tiers[c.id] ?? 0) < 4);

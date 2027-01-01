@@ -1,0 +1,168 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+    font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif;
+    font-synthesis-weight: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    background-color: #FAD0E4;
+  }
+}
+
+.bg-magic-radial {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(255, 255, 255, 0.65), transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(255, 182, 219, 0.72), transparent 46%),
+    radial-gradient(circle at 50% 92%, rgba(244, 152, 200, 0.55), transparent 52%),
+    linear-gradient(160deg, #FDE2EF 0%, #FAD0E4 52%, #F4B4D5 100%);
+}
+
+/* Tier 2: Silver-Pearl Foil Shimmer */
+.foil-shimmer {
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0) 15%,
+    rgba(226, 232, 240, 0.35) 38%,
+    rgba(255, 255, 255, 0.58) 50%,
+    rgba(196, 181, 253, 0.32) 62%,
+    rgba(255, 255, 255, 0) 85%
+  );
+  background-size: 260% 260%;
+  animation: cardShimmer 3.6s ease-in-out infinite;
+}
+
+/* Tier 3: Metallic Gold Shimmer */
+.gold-shimmer {
+  background: linear-gradient(
+    120deg,
+    rgba(250, 204, 21, 0) 12%,
+    rgba(253, 224, 71, 0.42) 38%,
+    rgba(255, 251, 235, 0.65) 50%,
+    rgba(245, 158, 11, 0.42) 62%,
+    rgba(250, 204, 21, 0) 88%
+  );
+  background-size: 260% 260%;
+  animation: cardShimmer 3s ease-in-out infinite;
+}
+
+/* Tier 4: Secret Rare Prismatic Rainbow Shimmer */
+.rainbow-shimmer {
+  background: linear-gradient(
+    125deg,
+    rgba(255, 92, 168, 0.45) 0%,
+    rgba(250, 204, 21, 0.45) 22%,
+    rgba(52, 211, 153, 0.45) 45%,
+    rgba(56, 189, 248, 0.45) 68%,
+    rgba(168, 85, 247, 0.45) 88%,
+    rgba(255, 92, 168, 0.45) 100%
+  );
+  background-size: 300% 300%;
+  animation: rainbowMove 4s linear infinite;
+}
+
+.rainbow-border {
+  background: linear-gradient(
+    130deg,
+    #ff5ca8,
+    #facc15,
+    #34d399,
+    #38bdf8,
+    #a855f7,
+    #ff5ca8
+  );
+  background-size: 300% 300%;
+  animation: rainbowMove 4.5s linear infinite;
+}
+
+@keyframes cardShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes rainbowMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Printable Crossword Sheet (@media print) */
+.print-only {
+  display: none;
+}
+
+@media print {
+  html,
+  body,
+  #root,
+  .app-shell,
+  main {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+}
+
+/* === Animated Chibi Kitty Keyframes === */
+@keyframes kittyBreathe {
+  0%, 100% { transform: translateY(0px) scaleY(1); }
+  50% { transform: translateY(-2.5px) scaleY(1.015); }
+}
+@keyframes kittyTailWag {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(10deg); }
+}
+@keyframes kittyBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+@keyframes kittyWingL {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-10deg); }
+}
+@keyframes kittyWingR {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(10deg); }
+}
+@keyframes kittyFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+.kitty-breathe { animation: kittyBreathe 3.2s ease-in-out infinite; transform-origin: 120px 180px; }
+.kitty-tail { animation: kittyTailWag 2.4s ease-in-out infinite; transform-origin: 148px 188px; }
+.kitty-blink { animation: kittyBlink 4.6s ease-in-out infinite; transform-origin: 120px 104px; }
+.kitty-wing-l { animation: kittyWingL 1.8s ease-in-out infinite; transform-origin: 100px 156px; }
+.kitty-wing-r { animation: kittyWingR 1.8s ease-in-out infinite; transform-origin: 140px 156px; }
+.kitty-float { animation: kittyFloat 3s ease-in-out infinite; }

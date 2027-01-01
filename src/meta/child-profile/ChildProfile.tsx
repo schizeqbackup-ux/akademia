@@ -44,6 +44,7 @@ const LOCALE_META: { id: Locale; label: string }[] = [
 export const ChildProfile: React.FC<Props> = ({
   profile,
   onUpdateName,
+  onClaimAchievement,
   onOpenCatAlbum,
   onOpenFashionShop,
   onBack,

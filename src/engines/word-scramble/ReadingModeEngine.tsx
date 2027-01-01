@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Volume2, Sparkles, RotateCcw } from 'lucide-react';
 import { DictionaryWord, EngineResult, Locale, WordCategoryId } from '../../core/types';
@@ -17,6 +17,13 @@ interface Props {
 
 const PL_DIACRITICS_REGEX = /[ĄĆĘŁŃÓŚŹŻąćęłńóśźż]/;
 const ROUNDS_TOTAL = 6;
+const WORDS_BY_CATEGORY = new Map<WordCategoryId, DictionaryWord[]>();
+
+for (const word of DICTIONARY_WORDS) {
+  const categoryWords = WORDS_BY_CATEGORY.get(word.category) ?? [];
+  categoryWords.push(word);
+  WORDS_BY_CATEGORY.set(word.category, categoryWords);
+}
 
 function shuffleArray<T>(arr: T[]): T[] {
   const copy = [...arr];
@@ -60,18 +67,26 @@ export const ReadingModeEngine: React.FC<Props> = ({
 
   const [roundIdx, setRoundIdx] = useState(0);
   const [score, setScore] = useState(0);
-  const [mistakes, setMistakes] = useState(0);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [sessionKey, setSessionKey] = useState(0);
+  const advanceTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+    }
+  }, []);
 
   const questions = useMemo(() => {
     const targets = shuffleArray(pool).slice(0, Math.min(ROUNDS_TOTAL, pool.length));
     return targets.map((target) => {
-      const distractorsPool = DICTIONARY_WORDS.filter((w) => w.id !== target.id);
-      const sameCat = distractorsPool.filter((w) => w.category === target.category);
-      const distractors = shuffleArray(
-        sameCat.length >= 3 ? sameCat : distractorsPool
-      ).slice(0, 3);
+      const sameCat = (WORDS_BY_CATEGORY.get(target.category) ?? []).filter(
+        (w) => w.id !== target.id
+      );
+      const distractorPool = sameCat.length >= 3
+        ? sameCat
+        : DICTIONARY_WORDS.filter((w) => w.id !== target.id);
+      const distractors = shuffleArray(distractorPool).slice(0, 3);
       return {
         target,
         options: shuffleArray([target, ...distractors]),
@@ -100,10 +115,10 @@ export const ReadingModeEngine: React.FC<Props> = ({
       onWordMastered(current.target.id);
     } else {
       sfx.error();
-      setMistakes((m) => m + 1);
     }
 
-    window.setTimeout(() => {
+    advanceTimerRef.current = window.setTimeout(() => {
+      advanceTimerRef.current = null;
       if (roundIdx + 1 < questions.length) {
         setRoundIdx((r) => r + 1);
         setPickedId(null);
@@ -111,21 +126,25 @@ export const ReadingModeEngine: React.FC<Props> = ({
         const finalCorrect = score + (isCorrect ? 1 : 0);
         const starsEarned = Math.max(5, Math.round((finalCorrect * 3) / 5) * 5);
         onComplete({
+          completed: true,
+          isPerfect: finalCorrect === questions.length,
           xpEarned: finalCorrect * 15,
           starsEarned,
-          isPerfect: mistakes === 0 && isCorrect,
-          correctCount: finalCorrect,
-          totalCount: questions.length,
+          hintsUsed: 0,
+          wordEvents: [],
         });
       }
     }, 780);
   };
 
   const handleRestart = () => {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
     sfx.pop();
     setRoundIdx(0);
     setScore(0);
-    setMistakes(0);
     setPickedId(null);
     setSessionKey((k) => k + 1);
   };

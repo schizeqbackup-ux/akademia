@@ -58,6 +58,8 @@ export interface MathAttemptRecord {
 
 export interface EngineResult {
   completed: boolean;
+  /** True when the player completed the round without mistakes or hints. */
+  isPerfect?: boolean;
   xpEarned: number;
   starsEarned: number;
   hintsUsed: number;

@@ -56,7 +56,6 @@ import { TopBar } from './shared/components/TopBar';
 import { GameButton } from './shared/components/GameButton';
 import { GameTileArtwork } from './shared/components/GameTileArtwork';
 import { WordScrambleEngine } from './engines/word-scramble/WordScrambleEngine';
-import { ReadingModeEngine } from './engines/word-scramble/ReadingModeEngine';
 import { CrosswordEngine } from './engines/crossword/CrosswordEngine';
 import { MathEngine } from './engines/math/MathEngine';
 import { DictionaryScreen } from './engines/dictionary/DictionaryScreen';
@@ -73,9 +72,7 @@ import { saveBackupToDevice } from './shared/utils/backup';
 type Screen =
   | 'home'
   | 'scramble-levels'
-  | 'scramble-mode'
   | 'play-scramble'
-  | 'play-reading'
   | 'play-crossword'
   | 'play-math'
   | 'dictionary'
@@ -102,6 +99,17 @@ function screenToModule(screen: Screen): TrackedModuleId | null {
   return null;
 }
 
+type RewardMode = 'scramble' | 'crossword' | 'math';
+
+function isPerfectResult(result: EngineResult): boolean {
+  if (result.isPerfect !== undefined) return result.isPerfect;
+  return (
+    result.hintsUsed === 0 &&
+    result.wordEvents.every((event) => event.mistakes === 0 && !event.skipped) &&
+    (result.mathEvents ?? []).every((event) => event.mistakes === 0 && !event.skipped)
+  );
+}
+
 export default function App() {
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [screen, setScreen] = useState<Screen>('home');
@@ -111,7 +119,7 @@ export default function App() {
   const [justSavedBackup, setJustSavedBackup] = useState(false);
 
   const [rewardSummary, setRewardSummary] = useState<{
-    mode: 'scramble' | 'crossword' | 'math';
+    mode: RewardMode;
     result: EngineResult;
   } | null>(null);
 
@@ -245,48 +253,37 @@ export default function App() {
     navigateTo('play-scramble');
   };
 
-  // Every completed task awards +1 Cat Booster!
-  const handlePackComplete = (result: EngineResult) => {
-    if (!activePack) return;
-    let updated = applyRewards(profile, result.xpEarned, Math.max(5, Math.round((result.starsEarned) / 5) * 5));
-    updated = recordWordEvents(updated, result.wordEvents);
+  // Every completed task awards +1 Cat Booster.
+  const handleGameComplete = (mode: RewardMode, result: EngineResult) => {
+    if (mode === 'scramble' && !activePack) return;
+
+    let updated = applyRewards(
+      profile,
+      result.xpEarned,
+      Math.max(5, Math.round(result.starsEarned / 5) * 5)
+    );
+    updated = mode === 'math'
+      ? recordMathEvents(updated, result.mathEvents)
+      : recordWordEvents(updated, result.wordEvents);
     updated = {
       ...updated,
       catBoosters: (updated.catBoosters ?? 0) + 1,
       perfectRoundsCompleted:
-        (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
+        (updated.perfectRoundsCompleted ?? 0) + (isPerfectResult(result) ? 1 : 0),
+      ...(mode === 'crossword' && {
+        crosswordsCompleted: (updated.crosswordsCompleted ?? 0) + 1,
+      }),
+      ...(mode === 'math' && {
+        mathRoundsCompleted: (updated.mathRoundsCompleted ?? 0) + 1,
+      }),
     };
     updateProfile(updated);
-    setRewardSummary({ mode: 'scramble', result });
+    setRewardSummary({ mode, result });
   };
 
-  const handleCrosswordComplete = (result: EngineResult) => {
-    let updated = applyRewards(profile, result.xpEarned, Math.max(5, Math.round((result.starsEarned) / 5) * 5));
-    updated = recordWordEvents(updated, result.wordEvents);
-    updated = {
-      ...updated,
-      catBoosters: (updated.catBoosters ?? 0) + 1,
-      crosswordsCompleted: (updated.crosswordsCompleted ?? 0) + 1,
-      perfectRoundsCompleted:
-        (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
-    };
-    updateProfile(updated);
-    setRewardSummary({ mode: 'crossword', result });
-  };
-
-  const handleMathComplete = (result: EngineResult) => {
-    let updated = applyRewards(profile, result.xpEarned, Math.max(5, Math.round((result.starsEarned) / 5) * 5));
-    updated = recordMathEvents(updated, result.mathEvents);
-    updated = {
-      ...updated,
-      catBoosters: (updated.catBoosters ?? 0) + 1,
-      mathRoundsCompleted: (updated.mathRoundsCompleted ?? 0) + 1,
-      perfectRoundsCompleted:
-        (updated.perfectRoundsCompleted ?? 0) + (result.hintsUsed === 0 ? 1 : 0),
-    };
-    updateProfile(updated);
-    setRewardSummary({ mode: 'math', result });
-  };
+  const handlePackComplete = (result: EngineResult) => handleGameComplete('scramble', result);
+  const handleCrosswordComplete = (result: EngineResult) => handleGameComplete('crossword', result);
+  const handleMathComplete = (result: EngineResult) => handleGameComplete('math', result);
 
   const handleOpenCatBooster = (seriesId: CatSeriesId): CatBoosterRollResult | null => {
     if ((profile.catBoosters ?? 0) <= 0) return null;

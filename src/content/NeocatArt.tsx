@@ -338,7 +338,7 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
         </g>
       )}
       {v.prop === 'zzz' && (
-        <g fill="#C4B5FD" fontFamily="Fredoka, sans-serif" fontWeight="800">
+        <g fill="#C4B5FD" fontFamily="Baloo 2, sans-serif" fontWeight="800">
           <text x="86" y="34" fontSize="14">z</text>
           <text x="95" y="24" fontSize="17">Z</text>
         </g>
@@ -385,7 +385,7 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
         </g>
       )}
       {v.prop === 'music' && (
-        <g fill="#34D399" fontFamily="Fredoka, sans-serif" fontWeight="800" fontSize="18">
+        <g fill="#34D399" fontFamily="Baloo 2, sans-serif" fontWeight="800" fontSize="18">
           <text x="14" y="34">♪</text>
           <text x="92" y="32">♫</text>
         </g>

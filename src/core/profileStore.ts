@@ -90,6 +90,8 @@ export function createDefaultProfile(): PlayerProfile {
     coloringCompletedIds: [],
     savedOutfits: [],
     savedColorings: [],
+    itemFinishes: {},
+    claimedAchievements: [],
     petRewardClaimedAt: 0,
     boostersOpened: 0,
     crosswordsCompleted: 0,

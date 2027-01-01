@@ -36,20 +36,20 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
         <circle cx="60" cy="60" r="48" fill="#FACC15" fillOpacity="0.18" />
         <rect x="8" y="43" width="32" height="32" rx="8" fill="#FACC15" stroke="#FEF08A" strokeWidth="2.5" />
         <text x="13" y="53" fill="#130D1E" fontSize="9" fontWeight="800">1→</text>
-        <text x="24" y="67" textAnchor="middle" fill="#130D1E" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">A</text>
+        <text x="24" y="67" textAnchor="middle" fill="#130D1E" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">D</text>
 
         <rect x="44" y="43" width="32" height="32" rx="8" fill="#34D399" stroke="#FFFFFF" strokeWidth="2.5" />
-        <text x="60" y="67" textAnchor="middle" fill="#130D1E" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">U</text>
+        <text x="60" y="67" textAnchor="middle" fill="#130D1E" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">O</text>
 
         <rect x="80" y="43" width="32" height="32" rx="8" fill="#FF5CA8" stroke="#FBCFE8" strokeWidth="2.5" />
-        <text x="96" y="67" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">T</text>
+        <text x="96" y="67" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">M</text>
 
         <rect x="44" y="7" width="32" height="32" rx="8" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2.5" />
         <text x="49" y="17" fill="#FEF08A" fontSize="9" fontWeight="800">2↓</text>
-        <text x="60" y="31" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">B</text>
+        <text x="60" y="31" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">K</text>
 
         <rect x="44" y="79" width="32" height="32" rx="8" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2.5" />
-        <text x="60" y="103" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">S</text>
+        <text x="60" y="103" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">T</text>
       </svg>
     );
   }

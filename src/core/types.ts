@@ -251,6 +251,21 @@ export interface SavedColoringEntry {
   fills: Record<string, string>;
 }
 
+export type ItemFinish =
+  | 'none'
+  | 'foil'
+  | 'glitter'
+  | 'gold'
+  | 'neon'
+  | 'rainbow'
+  | 'crystal'
+  | 'pearl'
+  | 'galaxy'
+  | 'bubbles'
+  | 'candy'
+  | 'hearts'
+  | 'sunset';
+
 export interface EquippedOutfit {
   catId: string;
   eyes: string;
@@ -337,6 +352,8 @@ export interface PlayerProfile {
   coloringCompletedIds: string[];
   savedOutfits?: SavedOutfitEntry[];
   savedColorings?: SavedColoringEntry[];
+  itemFinishes?: Record<string, ItemFinish>;
+  claimedAchievements?: string[];
   petRewardClaimedAt: number;
   boostersOpened: number;
   crosswordsCompleted: number;

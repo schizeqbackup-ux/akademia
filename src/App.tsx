@@ -244,7 +244,7 @@ export default function App() {
   // Every completed task awards +1 Cat Booster!
   const handlePackComplete = (result: EngineResult) => {
     if (!activePack) return;
-    let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
+    let updated = applyRewards(profile, result.xpEarned, Math.max(5, Math.round((result.starsEarned) / 5) * 5));
     updated = recordWordEvents(updated, result.wordEvents);
     updated = {
       ...updated,
@@ -257,7 +257,7 @@ export default function App() {
   };
 
   const handleCrosswordComplete = (result: EngineResult) => {
-    let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
+    let updated = applyRewards(profile, result.xpEarned, Math.max(5, Math.round((result.starsEarned) / 5) * 5));
     updated = recordWordEvents(updated, result.wordEvents);
     updated = {
       ...updated,
@@ -271,7 +271,7 @@ export default function App() {
   };
 
   const handleMathComplete = (result: EngineResult) => {
-    let updated = applyRewards(profile, result.xpEarned, result.starsEarned);
+    let updated = applyRewards(profile, result.xpEarned, Math.max(5, Math.round((result.starsEarned) / 5) * 5));
     updated = recordMathEvents(updated, result.mathEvents);
     updated = {
       ...updated,
@@ -334,11 +334,40 @@ export default function App() {
     return item;
   };
 
+  const handleChangeItemFinish = (itemId: string, finish: ItemFinish) => {
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const next: PlayerProfile = {
+        ...prev,
+        itemFinishes: { ...(prev.itemFinishes ?? {}), [itemId]: finish },
+      };
+      saveProfile(next);
+      return next;
+    });
+  };
+
+  const handleClaimAchievement = (key: string, rewardStars: number) => {
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const claimed = new Set(prev.claimedAchievements ?? []);
+      if (claimed.has(key)) return prev;
+      claimed.add(key);
+      const roundedStars = Math.round(rewardStars / 5) * 5;
+      const next: PlayerProfile = {
+        ...prev,
+        stars: prev.stars + roundedStars,
+        claimedAchievements: Array.from(claimed),
+      };
+      saveProfile(next);
+      return next;
+    });
+  };
+
   const handleFinishColoring = (pageId: string, fills: Record<string, string>) => {
     setProfile((prev) => {
       if (!prev) return prev;
       const already = (prev.coloringCompletedIds ?? []).includes(pageId);
-      let updated = applyRewards(prev, already ? 10 : 25, already ? 2 : 6);
+      let updated = applyRewards(prev, already ? 10 : 25, already ? 5 : 10);
       const newEntry = {
         id: `col-${Date.now()}`,
         createdAt: Date.now(),
@@ -470,74 +499,45 @@ export default function App() {
       <main className="flex-1 overflow-hidden relative">
         {/* HOME MENU: 4 Learning Tiles + 3 Creative Tiles */}
         {screen === 'home' && (
-          <div className="h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 md:pb-5 pt-2 flex flex-col justify-start md:justify-center gap-3 overflow-y-auto no-scrollbar">
-            {/* Compact Hero: Cat Album + Fashion Boosters + Icon Save + Avatar */}
-            <div className="relative bg-gradient-to-br from-plum-800 via-plum-900 to-plum-950 border-2 border-candy-pink/45 rounded-[2rem] px-4 py-3 flex items-center justify-between gap-3 shadow-xl shrink-0">
-              <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl font-bold text-white leading-tight">
-                  {t.appTitle}
-                </h1>
-                <div className="flex flex-wrap items-center gap-2 mt-2">
-                  <GameButton
-                    variant="purple"
-                    onClick={() => {
-                      sfx.pop();
-                      navigateTo('cat-album');
-                    }}
-                    className="px-3.5 py-2 text-xs sm:text-sm relative"
-                  >
-                    <Cat className="w-4 h-4" />
-                    {catsOwned}/{CAT_CARDS.length}
-                    {catBoosters > 0 && (
-                      <span className="ml-1 px-1.5 py-0.5 rounded-full bg-candy-gold text-plum-950 text-[11px] font-extrabold">
-                        🎁 {catBoosters}
-                      </span>
-                    )}
-                  </GameButton>
-
-                  <GameButton
-                    variant="gold"
-                    onClick={() => {
-                      sfx.pop();
-                      navigateTo('fashion-shop');
-                    }}
-                    className="px-3.5 py-2 text-xs sm:text-sm"
-                  >
-                    <Gift className="w-4 h-4" />
-                    {t.btnFashionShop}
-                  </GameButton>
-
-                  <GameButton
-                    variant={justSavedBackup ? 'mint' : 'dark'}
-                    onClick={handleChildQuickSave}
-                    className="px-3 py-2"
-                    aria-label={t.btnSaveGame}
-                  >
-                    {justSavedBackup ? (
-                      <Check className="w-4 h-4 stroke-[3]" />
-                    ) : (
-                      <Save className="w-4 h-4 text-candy-mint" />
-                    )}
-                  </GameButton>
-                </div>
-              </div>
-
-              <motion.button
+          <div className="h-full w-full max-w-md md:max-w-6xl mx-auto px-4 md:px-6 pb-4 pt-1 flex flex-col justify-start gap-3 overflow-y-auto no-scrollbar">
+            {/* Slim Collection Bar */}
+            <div className="flex items-center justify-between gap-2 bg-plum-900/90 border border-candy-pink/35 rounded-2xl px-3 py-2 shadow-md shrink-0">
+              <button
                 type="button"
-                whileTap={{ scale: 0.92 }}
+                onClick={() => {
+                  sfx.pop();
+                  navigateTo('cat-album');
+                }}
+                className="flex-1 py-1.5 px-2.5 rounded-xl bg-plum-800/90 hover:bg-plum-700 text-white text-xs md:text-sm font-extrabold flex items-center justify-center gap-1.5"
+              >
+                <span>🐱</span>
+                <span>{catsOwned}/{CAT_CARDS.length}</span>
+                {catBoosters > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-candy-gold text-plum-950 text-[10px]">🎁 {catBoosters}</span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.pop();
+                  navigateTo('dressup');
+                }}
+                className="flex-1 py-1.5 px-2.5 rounded-xl bg-plum-800/90 hover:bg-plum-700 text-white text-xs md:text-sm font-extrabold flex items-center justify-center gap-1.5"
+              >
+                <span>👗</span>
+                <span>{(profile.unlockedFashionIds ?? []).length}</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   sfx.pop();
                   navigateTo('child-profile');
                 }}
-                aria-label={t.myProfile}
-                className="shrink-0"
+                className="flex-1 py-1.5 px-2.5 rounded-xl bg-plum-800/90 hover:bg-plum-700 text-candy-gold text-xs md:text-sm font-extrabold flex items-center justify-center gap-1.5"
               >
-                <AvatarArt
-                  avatarId={profile.activeAvatarId}
-                  outfit={profile.equippedOutfit}
-                  className="w-16 h-16 sm:w-20 sm:h-20"
-                />
-              </motion.button>
+                <span>🏆</span>
+                <span>{(profile.claimedAchievements ?? []).length}</span>
+              </button>
             </div>
 
             {/* Uniform 8-Tile Grid (2 cols mobile, 4 cols desktop) */}
@@ -827,6 +827,7 @@ export default function App() {
             onUnlockSingleItem={handleUnlockSingleItem}
             onBuyAnyFashionBooster={handleBuyAnyFashionBooster}
             onSaveOutfitToGallery={handleSaveOutfitToGallery}
+            onChangeItemFinish={handleChangeItemFinish}
             onExit={() => {
               sfx.back();
               navigateTo('home');
@@ -875,6 +876,7 @@ export default function App() {
           <ChildProfile
             profile={profile}
             onUpdateName={(name) => updateProfile({ ...profile, childName: name })}
+            onClaimAchievement={handleClaimAchievement}
             onOpenCatAlbum={() => navigateTo('cat-album')}
             onOpenFashionShop={() => navigateTo('fashion-shop')}
             onBack={() => {

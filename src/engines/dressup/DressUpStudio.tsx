@@ -32,6 +32,8 @@ import { NeocatArt } from '../../content/NeocatArt';
 import { AnimatedKitty } from '../../shared/components/AnimatedKitty';
 import { GameButton } from '../../shared/components/GameButton';
 import { sfx } from '../../shared/utils/audio';
+import { ITEM_FINISHES, ITEM_FINISH_BY_ID } from '../../content/itemFinishes';
+import { ItemFinish } from '../../core/types';
 
 interface Props {
   profile: PlayerProfile;
@@ -41,6 +43,7 @@ interface Props {
   onUnlockSingleItem: (itemId: string, cost: number) => void;
   onBuyAnyFashionBooster: () => DressItemDef | null;
   onSaveOutfitToGallery: (outfit: EquippedOutfit, title: string) => void;
+  onChangeItemFinish: (itemId: string, finish: ItemFinish) => void;
   onExit: () => void;
 }
 
@@ -63,6 +66,7 @@ export const DressUpStudio: React.FC<Props> = ({
   onUnlockSingleItem,
   onBuyAnyFashionBooster,
   onSaveOutfitToGallery,
+  onChangeItemFinish,
   onExit,
 }) => {
   const locale = profile.locale;
@@ -387,7 +391,7 @@ export const DressUpStudio: React.FC<Props> = ({
             animate={{ scale: 1 }}
             transition={{ type: 'spring', stiffness: 360, damping: 18 }}
             onClick={handleTapKitty}
-            className="relative w-full max-w-[235px] md:max-w-[400px] aspect-[12/13] rounded-[2.2rem] border-4 border-white/75 shadow-2xl overflow-hidden cursor-pointer focus:outline-none bg-plum-900"
+            className="relative w-full max-w-[245px] md:max-w-[480px] aspect-[12/13] rounded-[2.2rem] border-4 border-white/75 shadow-2xl overflow-hidden cursor-pointer focus:outline-none bg-plum-900"
           >
             <AnimatedKitty outfit={stageOutfit} showScene animate className="w-full h-full" />
 
@@ -419,7 +423,7 @@ export const DressUpStudio: React.FC<Props> = ({
         </div>
 
         {/* Right: Unified Wardrobe & Shop Panel */}
-        <div className="md:col-span-7 bg-plum-900/95 border-2 border-white/20 rounded-3xl p-3 md:p-4 shadow-2xl flex flex-col gap-2.5 min-h-0 flex-1 md:max-h-[540px]">
+        <div className="md:col-span-7 bg-plum-900/95 border-2 border-white/20 rounded-3xl p-3 md:p-5 shadow-2xl flex flex-col gap-2.5 min-h-0 flex-1 md:max-h-[620px]">
           <div className="grid grid-cols-2 gap-2 shrink-0">
             <button
               type="button"
@@ -608,6 +612,45 @@ export const DressUpStudio: React.FC<Props> = ({
             )}
           </div>
 
+          {/* 12-Finish Overlay Bar for Active Slot Item */}
+          {(() => {
+            const activeId =
+              tab === 'head'
+                ? outfit.head
+                : tab === 'clothes'
+                ? outfit.dress || outfit.top || outfit.bottom || outfit.shoes
+                : tab === 'extras'
+                ? outfit.glasses || outfit.wings || outfit.handheld || outfit.neck || outfit.aura
+                : tab === 'scenes'
+                ? outfit.scene
+                : '';
+            if (!activeId) return null;
+            const curFinish = (profile.itemFinishes?.[activeId] ?? 'none') as ItemFinish;
+            return (
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1 px-1.5 rounded-2xl bg-plum-950/85 border border-white/15 shrink-0">
+                <span className="text-[10px] font-extrabold text-pink-200 shrink-0 mr-0.5">✨</span>
+                {ITEM_FINISHES.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      sfx.pop();
+                      pulseKitty();
+                      onChangeItemFinish(activeId, f.id);
+                    }}
+                    className={`shrink-0 px-2 py-1 rounded-xl text-[10px] font-extrabold border transition-all ${
+                      curFinish === f.id
+                        ? `${f.badgeBg} scale-105`
+                        : 'bg-plum-900/80 text-purple-200 border-white/10 opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    {f.emoji} {f.label[locale]}
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
+
           <div className="flex items-center justify-between text-[11px] font-bold text-purple-200/80 shrink-0 px-1">
             <span className="inline-flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5 text-candy-gold" />
@@ -633,7 +676,7 @@ export const DressUpStudio: React.FC<Props> = ({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xs bg-plum-900 border-2 border-candy-gold/50 rounded-3xl p-5 shadow-2xl text-center relative"
+              className="w-full max-w-xs md:max-w-lg bg-plum-900 border-2 border-candy-gold/50 rounded-3xl p-5 md:p-6 shadow-2xl text-center relative"
             >
               <button
                 type="button"

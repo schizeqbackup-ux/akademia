@@ -24,10 +24,12 @@ import { RainbowXpBar } from '../../shared/components/RainbowXpBar';
 import { FlagIcon } from '../../shared/components/FlagIcon';
 import { GameButton } from '../../shared/components/GameButton';
 import { sfx } from '../../shared/utils/audio';
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, getAchievementTier } from '../../content/achievements';
 
 interface Props {
   profile: PlayerProfile;
   onUpdateName: (name: string) => void;
+  onClaimAchievement?: (key: string, rewardStars: number) => void;
   onOpenCatAlbum: () => void;
   onOpenFashionShop: () => void;
   onBack: () => void;
@@ -268,6 +270,63 @@ export const ChildProfile: React.FC<Props> = ({
                       className="h-full bg-gradient-to-r from-candy-pink via-candy-gold to-candy-mint rounded-full transition-all duration-500"
                       style={{ width: `${pct}%` }}
                     />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        {/* Achievements Card (12 cards x 4 tiers, +5⭐ claim) */}
+        <div className="bg-plum-900/90 border border-candy-gold/35 rounded-3xl p-4 shadow-xl">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-candy-gold mb-3">
+            🏆 {profile.locale === 'pl' ? 'Osiągnięcia' : profile.locale === 'nl' ? 'Prestaties' : 'Achievements'}
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+            {ACHIEVEMENTS.map((def) => {
+              const val = def.getValue(profile);
+              const tier = getAchievementTier(def, val);
+              const tierMeta = ACHIEVEMENT_TIERS[tier];
+              const nextThreshold = tier < 4 ? def.thresholds[tier] : def.thresholds[3];
+              const pct = Math.min(100, Math.round((val / Math.max(1, nextThreshold)) * 100));
+              const claimedSet = new Set(profile.claimedAchievements ?? []);
+              let nextClaimKey: string | null = null;
+              for (let t = 1; t <= tier; t++) {
+                const k = `${def.id}:t${t}`;
+                if (!claimedSet.has(k)) {
+                  nextClaimKey = k;
+                  break;
+                }
+              }
+              return (
+                <div
+                  key={def.id}
+                  className={`rounded-2xl p-3 border-2 ${tierMeta.border} ${tierMeta.bg} flex flex-col gap-1.5`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-2xl shrink-0">{def.emoji}</span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-white truncate">{def.title[profile.locale]}</div>
+                        <div className="text-[10px] font-bold text-purple-200">
+                          {tierMeta.label[profile.locale]} · {val}/{nextThreshold}
+                        </div>
+                      </div>
+                    </div>
+                    {nextClaimKey && onClaimAchievement && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sfx.fanfare();
+                          onClaimAchievement(nextClaimKey!, 5);
+                        }}
+                        className="shrink-0 px-2 py-1 rounded-xl bg-candy-gold text-plum-950 text-[10px] font-extrabold shadow active:scale-95"
+                      >
+                        +5⭐
+                      </button>
+                    )}
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-plum-950/80 overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-candy-pink to-candy-gold" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );

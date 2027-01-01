@@ -13,7 +13,7 @@ interface TopBarProps {
   onChangeLocale: (locale: Locale) => void;
   onOpenChildProfile: () => void;
   onOpenShop: () => void;
-  onOpenParent: () => void;
+  onOpenParent?: () => void;
 }
 
 const LOCALES: Locale[] = ['pl', 'en', 'nl'];
@@ -134,17 +134,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            sfx.pop();
-            onOpenParent();
-          }}
-          aria-label="Parent settings"
-          className="w-9 h-9 rounded-2xl bg-plum-900/95 border border-white/15 flex items-center justify-center text-purple-200 hover:text-white active:scale-95 transition-transform shadow-md"
-        >
-          <Settings className="w-4 h-4" />
-        </button>
+
       </div>
     </header>
   );

@@ -47,11 +47,11 @@ export const BoosterUnboxModal: React.FC<Props> = ({
   onClose,
 }) => {
   const t = UI_TEXT[locale];
-  const [stage, setStage] = useState<Stage>('sealed');
+  const [stage, setStage] = useState<Stage>('revealed');
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    setStage('sealed');
+    setStage('revealed');
     return () => {
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);

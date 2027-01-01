@@ -2,6 +2,8 @@ import React from 'react';
 import { EquippedOutfit } from '../../core/types';
 import { CAT_CARD_BY_ID } from '../../content/catAlbum';
 import { DRESS_ITEM_BY_ID } from '../../content/fashionCatalog';
+import { ITEM_FINISH_BY_ID } from '../../content/itemFinishes';
+import { ItemFinish } from '../../core/types';
 
 interface Props {
   outfit: EquippedOutfit;
@@ -835,6 +837,35 @@ export const AnimatedKitty: React.FC<Props> = ({
         )}
 
         {/* HEADGEAR */}
+
+        {outfit.head && outfit.head.startsWith('head-labubu-') && (
+          <g pointerEvents="none">
+            <path
+              d="M70 86 L46 28 L98 64 Z"
+              fill={getDynColor(outfit.head, '#F472B6')}
+              stroke="#1E1033"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M170 86 L194 28 L142 64 Z"
+              fill={getDynColor(outfit.head, '#F472B6')}
+              stroke="#1E1033"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M54 102 C54 58 186 58 186 102 C186 138 164 156 120 156 C76 156 54 138 54 102 Z"
+              fill={getDynColor(outfit.head, '#F472B6')}
+              fillOpacity="0.42"
+              stroke="#1E1033"
+              strokeWidth="3.5"
+            />
+            <path d="M98 134 L103 142 L108 134" fill="#FFFFFF" stroke="#1E1033" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M132 134 L137 142 L142 134" fill="#FFFFFF" stroke="#1E1033" strokeWidth="2" strokeLinejoin="round" />
+          </g>
+        )}
+
         {outfit.head === 'head-crown' && (
           <g>
             <path d="M90 64 L84 32 L104 48 L120 22 L136 48 L156 32 L150 64 Z" fill="#FACC15" stroke="#CA8A04" strokeWidth="3" strokeLinejoin="round" />

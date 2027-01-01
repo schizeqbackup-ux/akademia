@@ -214,6 +214,12 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'head-beret', slot: 'head', series: 'royal', emoji: '🎨', label: { pl: 'Beret', en: 'Beret', nl: 'Baret' } },
   { id: 'head-headphones', slot: 'head', series: 'casual', emoji: '🎧', label: { pl: 'Słuchawki', en: 'Headphones', nl: 'Koptelefoon' } },
   { id: 'head-party', slot: 'head', series: 'casual', emoji: '🎉', label: { pl: 'Czapeczka', en: 'Party Hat', nl: 'Feesthoed' } },
+  { id: 'head-labubu-pink', slot: 'head', series: 'magic', color: '#F472B6', emoji: '🧸', label: { pl: 'Labubu Róż', en: 'Labubu Pink', nl: 'Labubu Roze' } },
+  { id: 'head-labubu-mint', slot: 'head', series: 'magic', color: '#34D399', emoji: '🧸', label: { pl: 'Labubu Mięta', en: 'Labubu Mint', nl: 'Labubu Munt' } },
+  { id: 'head-labubu-sky', slot: 'head', series: 'magic', color: '#38BDF8', emoji: '🧸', label: { pl: 'Labubu Niebo', en: 'Labubu Sky', nl: 'Labubu Blauw' } },
+  { id: 'head-labubu-lilac', slot: 'head', series: 'magic', color: '#C084FC', emoji: '🧸', label: { pl: 'Labubu Liliowy', en: 'Labubu Lilac', nl: 'Labubu Lila' } },
+  { id: 'head-labubu-caramel', slot: 'head', series: 'royal', color: '#D97706', emoji: '🧸', label: { pl: 'Labubu Karmel', en: 'Labubu Caramel', nl: 'Labubu Karamel' } },
+  { id: 'head-labubu-rainbow', slot: 'head', series: 'scenes', color: '#FB7185', emoji: '🧸', label: { pl: 'Labubu Tęcza', en: 'Labubu Rainbow', nl: 'Labubu Regenboog' } },
 
   // === FULL DRESSES (7) ===
   { id: 'dress-pink-ball', slot: 'dress', series: 'royal', starter: true, emoji: '👗', label: { pl: 'Balowa', en: 'Ball Gown', nl: 'Baljurk' } },
@@ -276,6 +282,24 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'scene-beach', slot: 'scene', series: 'scenes', emoji: '🏖️', label: { pl: 'Plaża', en: 'Beach', nl: 'Strand' } },
   { id: 'scene-ice', slot: 'scene', series: 'scenes', emoji: '❄️', label: { pl: 'Kraina Lodu', en: 'Ice Land', nl: 'IJsland' } },
   { id: 'scene-clouds', slot: 'scene', series: 'scenes', emoji: '☁️', label: { pl: 'Chmurki', en: 'Clouds', nl: 'Wolken' } },
+  { id: 'scene-room', slot: 'scene', series: 'scenes', emoji: '🛋️', label: { pl: 'Koci Pokoik', en: 'Kitty Room', nl: 'Kattenkamer' } },
+  { id: 'scene-cafe', slot: 'scene', series: 'scenes', emoji: '🧁', label: { pl: 'Kawiarnia', en: 'Cupcake Cafe', nl: 'Cafétje' } },
+  { id: 'scene-stage', slot: 'scene', series: 'scenes', emoji: '🎤', label: { pl: 'Scena', en: 'Stage', nl: 'Podium' } },
+  { id: 'scene-library', slot: 'scene', series: 'scenes', emoji: '📚', label: { pl: 'Biblioteka', en: 'Library', nl: 'Bibliotheek' } },
+  { id: 'scene-picnic', slot: 'scene', series: 'scenes', emoji: '🧺', label: { pl: 'Piknik', en: 'Picnic', nl: 'Picknick' } },
+  { id: 'scene-fair', slot: 'scene', series: 'scenes', emoji: '🎡', label: { pl: 'Wesołe Miasteczko', en: 'Fairground', nl: 'Kermis' } },
+  { id: 'scene-autumn', slot: 'scene', series: 'scenes', emoji: '🍂', label: { pl: 'Jesienny Park', en: 'Autumn Park', nl: 'Herfstpark' } },
+  { id: 'scene-snowman', slot: 'scene', series: 'scenes', emoji: '⛄', label: { pl: 'Zimowy Bałwan', en: 'Snowman', nl: 'Sneeuwpop' } },
+  { id: 'scene-lavender', slot: 'scene', series: 'scenes', emoji: '💜', label: { pl: 'Lawendowe Pole', en: 'Lavender Field', nl: 'Lavendelveld' } },
+  { id: 'scene-sunflowers', slot: 'scene', series: 'scenes', emoji: '🌻', label: { pl: 'Słoneczniki', en: 'Sunflowers', nl: 'Zonnebloemen' } },
+  { id: 'scene-island', slot: 'scene', series: 'scenes', emoji: '🌴', label: { pl: 'Wyspa', en: 'Island', nl: 'Eiland' } },
+  { id: 'scene-sunset', slot: 'scene', series: 'scenes', emoji: '🌅', label: { pl: 'Zachód Słońca', en: 'Sunset Sea', nl: 'Zonsondergang' } },
+  { id: 'scene-reef', slot: 'scene', series: 'scenes', emoji: '🐠', label: { pl: 'Podwodna Rafa', en: 'Coral Reef', nl: 'Koraalrif' } },
+  { id: 'scene-woods', slot: 'scene', series: 'scenes', emoji: '🍄', label: { pl: 'Zaczarowany Las', en: 'Magic Woods', nl: 'Sprookjesbos' } },
+  { id: 'scene-skycastle', slot: 'scene', series: 'scenes', emoji: '☁️', label: { pl: 'Zamek w Chmurach', en: 'Sky Castle', nl: 'Wolkenkasteel' } },
+  { id: 'scene-candy', slot: 'scene', series: 'scenes', emoji: '🍭', label: { pl: 'Cukierkowa Kraina', en: 'Candy Land', nl: 'Snoepjesland' } },
+  { id: 'scene-waterfall', slot: 'scene', series: 'scenes', emoji: '🌈', label: { pl: 'Tęczowy Wodospad', en: 'Rainbow Falls', nl: 'Regenboogval' } },
+  { id: 'scene-station', slot: 'scene', series: 'scenes', emoji: '🪐', label: { pl: 'Stacja Kosmiczna', en: 'Space Station', nl: 'Ruimtestation' } },
 ];
 
 export const DRESS_ITEM_BY_ID: Record<string, DressItemDef> = Object.fromEntries(

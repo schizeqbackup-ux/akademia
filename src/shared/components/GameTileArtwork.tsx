@@ -36,25 +36,25 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
   if (game === 'crossword') {
     return (
       <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
-        <circle cx="60" cy="60" r="44" fill="#FACC15" fillOpacity="0.14" />
-        {/* Horizontal word */}
-        <rect x="16" y="42" width="26" height="26" rx="6" fill="#FACC15" stroke="#FEF08A" strokeWidth="2" />
-        <text x="21" y="51" fill="#130D1E" fontSize="8" fontWeight="800">1</text>
-        <text x="29" y="61" textAnchor="middle" fill="#130D1E" fontSize="15" fontWeight="800">A</text>
+        <circle cx="60" cy="60" r="48" fill="#FACC15" fillOpacity="0.18" />
+        {/* Horizontal word (bigger, bolder cells) */}
+        <rect x="8" y="43" width="32" height="32" rx="8" fill="#FACC15" stroke="#FEF08A" strokeWidth="2.5" />
+        <text x="13" y="53" fill="#130D1E" fontSize="9" fontWeight="800">1→</text>
+        <text x="24" y="67" textAnchor="middle" fill="#130D1E" fontSize="19" fontWeight="800" fontFamily="Fredoka, sans-serif">A</text>
 
-        <rect x="46" y="42" width="26" height="26" rx="6" fill="#34D399" stroke="#FFFFFF" strokeWidth="2" />
-        <text x="51" y="51" fill="#130D1E" fontSize="8" fontWeight="800">2</text>
-        <text x="59" y="61" textAnchor="middle" fill="#130D1E" fontSize="15" fontWeight="800">U</text>
+        <rect x="44" y="43" width="32" height="32" rx="8" fill="#34D399" stroke="#FFFFFF" strokeWidth="2.5" />
+        <text x="60" y="67" textAnchor="middle" fill="#130D1E" fontSize="19" fontWeight="800" fontFamily="Fredoka, sans-serif">U</text>
 
-        <rect x="76" y="42" width="26" height="26" rx="6" fill="#FF5CA8" stroke="#FBCFE8" strokeWidth="2" />
-        <text x="89" y="61" textAnchor="middle" fill="#FFFFFF" fontSize="15" fontWeight="800">T</text>
+        <rect x="80" y="43" width="32" height="32" rx="8" fill="#FF5CA8" stroke="#FBCFE8" strokeWidth="2.5" />
+        <text x="96" y="67" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Fredoka, sans-serif">T</text>
 
         {/* Vertical intersecting cells */}
-        <rect x="46" y="12" width="26" height="26" rx="6" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2" />
-        <text x="59" y="31" textAnchor="middle" fill="#FFFFFF" fontSize="15" fontWeight="800">B</text>
+        <rect x="44" y="7" width="32" height="32" rx="8" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2.5" />
+        <text x="49" y="17" fill="#FEF08A" fontSize="9" fontWeight="800">2↓</text>
+        <text x="60" y="31" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Fredoka, sans-serif">B</text>
 
-        <rect x="46" y="72" width="26" height="26" rx="6" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2" />
-        <text x="59" y="91" textAnchor="middle" fill="#FFFFFF" fontSize="15" fontWeight="800">S</text>
+        <rect x="44" y="79" width="32" height="32" rx="8" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2.5" />
+        <text x="60" y="103" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Fredoka, sans-serif">S</text>
       </svg>
     );
   }

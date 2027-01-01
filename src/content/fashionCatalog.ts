@@ -7,6 +7,7 @@ import {
 } from '../core/types';
 
 export const FASHION_BOOSTER_COST = 15;
+export const SINGLE_ITEM_COST = 10;
 
 export const FASHION_SERIES: FashionSeriesMeta[] = [
   {
@@ -320,4 +321,11 @@ export function rollFashionBooster(
 
 export function getItemsBySlots(slots: DressSlot[]): DressItemDef[] {
   return DRESS_ITEMS.filter((i) => slots.includes(i.slot));
+}
+
+
+export function rollAnyFashionBooster(unlockedIds: string[]): DressItemDef | null {
+  const unowned = DRESS_ITEMS.filter((i) => !isDressItemOwned(i.id, unlockedIds));
+  if (unowned.length === 0) return null;
+  return unowned[Math.floor(Math.random() * unowned.length)];
 }

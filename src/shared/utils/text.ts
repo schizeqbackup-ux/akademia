@@ -19,7 +19,7 @@ export interface LetterTile {
 export function buildScrambledTiles(
   word: string,
   ignoreDiacritics: boolean,
-  distractorCount = 2
+  distractorCount = 0
 ): LetterTile[] {
   const target = normalizeForGame(word, ignoreDiacritics).split('');
   const alphabet = 'ABCDEFGHIJKLMNOPRSTUWYZ';

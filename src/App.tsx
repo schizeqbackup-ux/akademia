@@ -48,6 +48,7 @@ import { CAT_CARDS, rollCatBooster } from './content/catAlbum';
 import {
   FASHION_BOOSTER_COST,
   rollFashionBooster,
+  rollAnyFashionBooster,
 } from './content/fashionCatalog';
 import { AvatarArt } from './shared/components/AvatarArt';
 import { TopBar } from './shared/components/TopBar';
@@ -311,6 +312,20 @@ export default function App() {
     return item;
   };
 
+  const handleBuyAnyFashionBooster = (): DressItemDef | null => {
+    if (profile.stars < FASHION_BOOSTER_COST) return null;
+    const item = rollAnyFashionBooster(profile.unlockedFashionIds ?? []);
+    if (!item) return null;
+
+    updateProfile({
+      ...profile,
+      stars: profile.stars - FASHION_BOOSTER_COST,
+      boostersOpened: (profile.boostersOpened ?? 0) + 1,
+      unlockedFashionIds: Array.from(new Set([...(profile.unlockedFashionIds ?? []), item.id])),
+    });
+    return item;
+  };
+
   const handleFinishColoring = (pageId: string) => {
     const already = (profile.coloringCompletedIds ?? []).includes(pageId);
     let updated = applyRewards(profile, already ? 10 : 25, already ? 2 : 6);
@@ -367,7 +382,7 @@ export default function App() {
 
   return (
     <div className="app-shell h-full w-full bg-magic-radial flex flex-col overflow-hidden relative">
-      {screen !== 'parent' && screen !== 'dressup' && (
+      {screen !== 'parent' && (
         <TopBar
           profile={profile}
           onChangeLocale={(loc) => updateProfile({ ...profile, locale: loc })}
@@ -694,14 +709,16 @@ export default function App() {
           />
         )}
 
-        {screen === 'dressup' && (
+        {(screen === 'dressup' || screen === 'fashion-shop') && (
           <DressUpStudio
             profile={profile}
+            initialMode={screen === 'fashion-shop' ? 'shop' : 'wardrobe'}
             onChangeOutfit={handleChangeOutfit}
             onSetCustomAvatar={() =>
               updateProfile({ ...profile, activeAvatarId: 'custom-kitty' })
             }
-            onOpenFashionShop={() => navigateTo('fashion-shop')}
+            onUnlockSingleItem={handleUnlockSingleItem}
+            onBuyAnyFashionBooster={handleBuyAnyFashionBooster}
             onExit={() => {
               sfx.back();
               navigateTo('home');
@@ -726,19 +743,7 @@ export default function App() {
           />
         )}
 
-        {screen === 'fashion-shop' && (
-          <FashionShopScreen
-            profile={profile}
-            onBuyFashionBooster={handleBuyFashionBooster}
-            onUnlockSingleItem={handleUnlockSingleItem}
-            onChangeOutfit={handleChangeOutfit}
-            onGoDressUp={() => navigateTo('dressup')}
-            onBack={() => {
-              sfx.back();
-              navigateTo('home');
-            }}
-          />
-        )}
+
 
         {screen === 'child-profile' && (
           <ChildProfile

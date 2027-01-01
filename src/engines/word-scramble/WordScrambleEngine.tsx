@@ -26,6 +26,7 @@ import {
 import { sfx, speakWord } from '../../shared/utils/audio';
 import { Illustration } from '../../content/illustrations';
 import { GameButton } from '../../shared/components/GameButton';
+import { KittyProgressTrack } from '../../shared/components/KittyProgressTrack';
 
 interface Props {
   pack: WordPack;
@@ -102,7 +103,7 @@ export const WordScrambleEngine: React.FC<Props> = ({
 
   // Reset per-word state when moving to next item or changing language
   useEffect(() => {
-    setPool(buildScrambledTiles(rawWord, ignoreDiacritics, 2));
+    setPool(buildScrambledTiles(rawWord, ignoreDiacritics, 0));
     setSlots(Array(targetWord.length).fill(null));
     setStatus('playing');
     setWrongIndices([]);
@@ -449,32 +450,15 @@ export const WordScrambleEngine: React.FC<Props> = ({
   }, []);
 
   return (
-    <div className="flex flex-col h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-5 pt-2 justify-between">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-5xl mx-auto px-4 md:px-6 pb-5 pt-2 justify-between">
       {/* Top Game Nav */}
       <div className="flex items-center justify-between gap-2">
         <GameButton variant="dark" onClick={onExit} className="px-3 py-2 text-sm">
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
 
-        {/* Progress Dots */}
-        <div className="flex items-center gap-1.5 flex-wrap justify-center max-w-[200px]">
-          {queue.map((item, i) => (
-            <div
-              key={`${item.entry.id}-${i}`}
-              className={`h-2.5 rounded-full transition-all duration-300 ${
-                i < index
-                  ? 'w-2.5 bg-candy-mint'
-                  : i === index
-                  ? item.isRetry
-                    ? 'w-6 bg-candy-gold shadow-md shadow-candy-gold/50'
-                    : 'w-6 bg-candy-pink shadow-md shadow-candy-pink/50'
-                  : item.isRetry
-                  ? 'w-2.5 bg-candy-gold/40'
-                  : 'w-2.5 bg-plum-800'
-              }`}
-            />
-          ))}
-        </div>
+        {/* Walking Kitty Progress Track */}
+        <KittyProgressTrack current={index} total={queue.length} />
 
         <GameButton
           variant="gold"
@@ -506,7 +490,7 @@ export const WordScrambleEngine: React.FC<Props> = ({
             </div>
           )}
 
-          <Illustration id={entry.illustrationId} className="w-32 h-32 sm:w-40 sm:h-40 md:w-56 md:h-56" />
+          <Illustration id={entry.illustrationId} className="w-36 h-36 sm:w-44 sm:h-44 md:w-64 md:h-64" />
 
           <div className="mt-2.5 flex items-center gap-2">
             <button

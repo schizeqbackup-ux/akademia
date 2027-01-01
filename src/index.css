@@ -10,20 +10,21 @@
     width: 100%;
     overflow: hidden;
     font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+    font-synthesis-weight: none;
     touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
-    background-color: #130D1E;
+    background-color: #FAD0E4;
   }
 }
 
 .bg-magic-radial {
   background:
-    radial-gradient(circle at 15% 15%, rgba(255, 92, 168, 0.22), transparent 45%),
-    radial-gradient(circle at 85% 20%, rgba(139, 92, 246, 0.26), transparent 45%),
-    radial-gradient(circle at 50% 90%, rgba(255, 92, 168, 0.14), transparent 50%),
-    #130D1E;
+    radial-gradient(circle at 12% 14%, rgba(255, 255, 255, 0.65), transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(255, 182, 219, 0.72), transparent 46%),
+    radial-gradient(circle at 50% 92%, rgba(244, 152, 200, 0.55), transparent 52%),
+    linear-gradient(160deg, #FDE2EF 0%, #FAD0E4 52%, #F4B4D5 100%);
 }
 
 /* Tier 2: Silver-Pearl Foil Shimmer */
@@ -107,52 +108,6 @@
   scrollbar-width: none;
 }
 
-/* Boutique style character studio */
-.dress-studio { color: #fff; }
-.studio-layout { grid-template-columns: minmax(0, 1fr) minmax(340px, .92fr); }
-.studio-stage-panel { min-height: 0; }
-.studio-icon-btn,
-.studio-tool-btn,
-.studio-shop-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
-  min-width: 40px; height: 40px; padding: 0 .7rem; border-radius: 14px;
-  border: 1px solid rgba(255,255,255,.11); color: rgba(255,255,255,.78);
-  background: rgba(255,255,255,.055); transition: .18s ease;
-}
-.studio-icon-btn:hover, .studio-tool-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
-.studio-icon-active { color: #a7f3d0; border-color: rgba(110,231,183,.45); background: rgba(16,185,129,.12); }
-.studio-tool-btn { color: #e9d5ff; }
-.studio-shop-btn { color: #21172f; font-size: 12px; font-weight: 800; border-color: #f7d985; background: linear-gradient(135deg,#ffe6a1,#f4c968); box-shadow: 0 5px 16px rgba(245,190,75,.14); }
-.studio-shop-btn:hover { filter: brightness(1.06); }
-.studio-tab { display:flex; align-items:center; justify-content:center; gap:.4rem; min-width:max-content; padding:.62rem .8rem; border:1px solid transparent; border-radius:13px; color:rgba(255,255,255,.55); font-size:11px; font-weight:700; transition:.18s ease; }
-.studio-tab:hover { color:white; background:rgba(255,255,255,.05); }
-.studio-tab-active { color:#fff; border-color:rgba(216,180,254,.22); background:linear-gradient(135deg,rgba(168,85,247,.25),rgba(99,102,241,.13)); box-shadow:inset 0 1px rgba(255,255,255,.07); }
-.studio-item-card { position:relative; display:flex; min-width:0; flex-direction:column; align-items:center; overflow:hidden; padding:.48rem .35rem .5rem; border:1px solid rgba(255,255,255,.075); border-radius:16px; background:linear-gradient(155deg,rgba(255,255,255,.055),rgba(255,255,255,.018)); transition:transform .18s ease,border-color .18s ease,background .18s ease; }
-.studio-item-card:hover { transform:translateY(-2px); border-color:rgba(216,180,254,.3); background:rgba(255,255,255,.075); }
-.studio-item-selected { border-color:rgba(167,243,208,.72); background:linear-gradient(145deg,rgba(16,185,129,.15),rgba(139,92,246,.13)); box-shadow:inset 0 0 0 1px rgba(167,243,208,.16),0 4px 16px rgba(16,185,129,.08); }
-.studio-item-locked { opacity:.67; }
-.studio-item-art { display:flex; align-items:center; justify-content:center; width:100%; min-height:57px; border-radius:11px; background:radial-gradient(circle at 50% 30%,rgba(196,181,253,.12),transparent 72%); }
-.studio-item-name { width:100%; overflow:hidden; margin-top:.32rem; color:rgba(255,255,255,.9); font-size:10px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; text-align:center; }
-.studio-item-state { width:100%; margin-top:.18rem; color:rgba(255,255,255,.35); font-size:8px; text-transform:uppercase; letter-spacing:.08em; text-align:center; }
-.studio-item-selected .studio-item-state { color:#a7f3d0; }
-.studio-equipped, .studio-lock { position:absolute; top:5px; right:5px; display:flex; align-items:center; justify-content:center; width:19px; height:19px; border-radius:50%; }
-.studio-equipped { color:#10251c; background:#a7f3d0; box-shadow:0 2px 8px rgba(0,0,0,.2); }
-.studio-lock { color:#ffe4a3; background:rgba(12,9,20,.62); }
-@media (max-width: 767px) {
-  .studio-layout { display:flex; flex-direction:column; gap:.65rem; }
-  .studio-stage-panel { flex:0 0 min(38dvh, 310px); }
-  .studio-wardrobe { flex:1 1 0; }
-  .studio-item-art { min-height:48px; }
-  .studio-tab { padding:.55rem .68rem; }
-}
-@media (min-width: 768px) and (max-width: 1023px) {
-  .studio-layout { grid-template-columns:minmax(0,.92fr) minmax(340px,1fr); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .studio-item-card, .studio-tab, .studio-icon-btn, .studio-tool-btn, .studio-shop-btn { transition:none; }
-  .royal-kitty-breathe, .royal-kitty-tail, .royal-kitty-head { animation:none; }
-}
-
 /* Printable Crossword Sheet (@media print) */
 .print-only {
   display: none;
@@ -205,9 +160,6 @@
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-5px); }
 }
-.royal-kitty-breathe { animation: kittyBreathe 3.8s ease-in-out infinite; transform-origin: 180px 336px; }
-.royal-kitty-tail { animation: kittyTailWag 2.8s ease-in-out infinite; transform-origin: 258px 337px; }
-.royal-kitty-head { animation: kittyFloat 4.5s ease-in-out infinite; transform-origin: 180px 150px; }
 .kitty-breathe { animation: kittyBreathe 3.2s ease-in-out infinite; transform-origin: 120px 180px; }
 .kitty-tail { animation: kittyTailWag 2.4s ease-in-out infinite; transform-origin: 148px 188px; }
 .kitty-blink { animation: kittyBlink 4.6s ease-in-out infinite; transform-origin: 120px 104px; }

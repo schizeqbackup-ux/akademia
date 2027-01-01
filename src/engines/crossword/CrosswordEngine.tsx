@@ -22,6 +22,7 @@ import {
 import { UI_TEXT } from '../../core/i18n';
 import { Illustration } from '../../content/illustrations';
 import { GameButton } from '../../shared/components/GameButton';
+import { KittyProgressTrack } from '../../shared/components/KittyProgressTrack';
 import { sfx, speakWord } from '../../shared/utils/audio';
 import { normalizeForGame } from '../../shared/utils/text';
 import {
@@ -61,16 +62,8 @@ function getWordCells(word: PlacedWord): { row: number; col: number; index: numb
 function buildEasyKeysForWord(answer: string): string[] {
   const uniqueChars = Array.from(new Set(answer.split('')));
   const alphabet = 'ABCDEFGHIJKLMNOPRSTUWYZ';
-  const extras: string[] = [];
-  const targetExtras = Math.min(3, Math.max(2, 10 - uniqueChars.length));
-
-  while (extras.length < targetExtras) {
-    const ch = alphabet[Math.floor(Math.random() * alphabet.length)];
-    if (!uniqueChars.includes(ch) && !extras.includes(ch)) {
-      extras.push(ch);
-    }
-  }
-  const combined = [...uniqueChars, ...extras];
+  // v0.8.4: zero distractor letters — only letters from the active word
+  const combined = [...uniqueChars];
   // Deterministic-ish shuffle per word mount
   for (let i = combined.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -133,6 +126,8 @@ export const CrosswordEngine: React.FC<Props> = ({
   const [wrongCells, setWrongCells] = useState<Set<string>>(new Set());
   const [dirtyAfterWrong, setDirtyAfterWrong] = useState(true);
   const [shakeWord, setShakeWord] = useState(false);
+  const [flashCellKey, setFlashCellKey] = useState<string | null>(null);
+  const lastSkippedLockedRef = useRef<{ char: string; key: string } | null>(null);
 
   // Learning / Skip state
   const [learningWordId, setLearningWordId] = useState<string | null>(null);
@@ -428,35 +423,68 @@ export const CrosswordEngine: React.FC<Props> = ({
     const targetCell = activeCells[cursorIndex];
     if (!targetCell) return;
 
+    // Smart intersection absorption: if we just auto-skipped a locked intersection cell
+    // and the user types that exact letter from memory, absorb it cleanly instead of shifting!
+    if (lastSkippedLockedRef.current && lastSkippedLockedRef.current.char === char) {
+      const skippedKey = lastSkippedLockedRef.current.key;
+      lastSkippedLockedRef.current = null;
+      sfx.pop();
+      setFlashCellKey(skippedKey);
+      window.setTimeout(() => setFlashCellKey((prev) => (prev === skippedKey ? null : prev)), 380);
+      return;
+    }
+    lastSkippedLockedRef.current = null;
+
     let writeIdx = cursorIndex;
     let k = cellKey(targetCell.row, targetCell.col);
 
     // If cursor is on a locked intersection cell, hop to next unlocked cell
     if (lockedCells.has(k)) {
+      const lockedChar = entries[k];
       const nextIdx = findNextEditableIndex(activeWord, cursorIndex + 1, entries, lockedCells);
+      if (lockedChar === char) {
+        sfx.pop();
+        setFlashCellKey(k);
+        window.setTimeout(() => setFlashCellKey((prev) => (prev === k ? null : prev)), 380);
+        setCursorIndex(nextIdx);
+        return;
+      }
       writeIdx = nextIdx;
-      k = cellKey(activeCells[writeIdx].row, activeCells[writeIdx].col);
+      const nextCell = activeCells[writeIdx];
+      k = cellKey(nextCell.row, nextCell.col);
       if (lockedCells.has(k)) return;
     }
 
     sfx.pop();
     const nextEntries = { ...entries, [k]: char };
     setEntries(nextEntries);
-    setDirtyAfterWrong(true);
-    setWrongCells(new Set());
+    setWrongCells((prev) => {
+      if (!prev.has(k)) return prev;
+      const copy = new Set(prev);
+      copy.delete(k);
+      return copy;
+    });
 
-    // Advance cursor to next empty unlocked cell
+    // Advance cursor to next empty unlocked cell & remember if we jumped over a locked intersection
     const nextCursor = findNextEditableIndex(
       activeWord,
-      Math.min(activeCells.length - 1, writeIdx + 1),
+      writeIdx + 1,
       nextEntries,
       lockedCells
     );
+    if (nextCursor > writeIdx + 1) {
+      const jumpedCell = activeCells[writeIdx + 1];
+      const jumpedKey = cellKey(jumpedCell.row, jumpedCell.col);
+      if (lockedCells.has(jumpedKey) && nextEntries[jumpedKey]) {
+        lastSkippedLockedRef.current = { char: nextEntries[jumpedKey], key: jumpedKey };
+      }
+    }
     setCursorIndex(nextCursor);
   };
 
   const handleBackspace = () => {
     if (isWordSolved || learningWordId) return;
+    lastSkippedLockedRef.current = null;
     const curr = activeCells[cursorIndex];
     if (!curr) return;
     const currKey = cellKey(curr.row, curr.col);
@@ -657,11 +685,11 @@ export const CrosswordEngine: React.FC<Props> = ({
   const maxDim = Math.max(crossword.rows, crossword.cols);
   const cellSizeClass =
     maxDim <= 6
-      ? 'w-11 h-11 md:w-14 md:h-14 text-xl md:text-2xl'
+      ? 'w-11 h-11 md:w-16 md:h-16 text-xl md:text-2xl'
       : maxDim <= 7
-      ? 'w-10 h-10 md:w-12 md:h-12 text-lg md:text-2xl'
+      ? 'w-10 h-10 md:w-14 md:h-14 text-lg md:text-2xl'
       : maxDim <= 8
-      ? 'w-9 h-9 md:w-12 md:h-12 text-base md:text-xl'
+      ? 'w-9 h-9 md:w-[52px] md:h-[52px] text-base md:text-xl'
       : 'w-8 h-8 md:w-11 md:h-11 text-sm md:text-lg';
 
   const acrossWords = crossword.words.filter((w) => w.direction === 'across');
@@ -690,19 +718,14 @@ export const CrosswordEngine: React.FC<Props> = ({
   return (
     <>
       {/* INTERACTIVE RESPONSIVE GAME VIEW */}
-      <div className="no-print flex flex-col h-full w-full max-w-md md:max-w-6xl mx-auto px-3 md:px-6 pb-3 pt-1 justify-between">
+      <div className="no-print flex flex-col h-full w-full max-w-md md:max-w-5xl mx-auto px-3 md:px-6 pb-3 pt-1 justify-between">
         {/* 1. Top Nav */}
         <div className="flex items-center justify-between gap-2 shrink-0">
           <GameButton variant="dark" onClick={onExit} className="px-3 py-2 text-sm">
             <ArrowLeft className="w-5 h-5" />
           </GameButton>
 
-          <div className="flex items-center gap-2 bg-plum-900/90 border border-white/10 px-3 py-1.5 rounded-2xl">
-            <span className="text-xs font-bold text-candy-mint">
-              {solvedWordIds.size} / {crossword.words.length}
-            </span>
-            <span className="text-xs text-purple-300">{t.crosswordClues}</span>
-          </div>
+          <KittyProgressTrack current={solvedWordIds.size} total={crossword.words.length} />
 
           <div className="flex items-center gap-1.5">
             <GameButton
@@ -750,8 +773,8 @@ export const CrosswordEngine: React.FC<Props> = ({
         <div className="contents md:flex md:flex-col md:gap-4 md:col-span-5 md:order-2">
         <div className="order-1 bg-plum-900/90 border-2 border-candy-purple/40 rounded-2xl px-3 py-2 md:py-3 flex items-center justify-between gap-2.5 my-1.5 md:my-0 shrink-0 shadow-lg">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-12 h-12 rounded-xl bg-plum-950/80 border border-white/10 p-1.5 flex items-center justify-center shrink-0">
-              <Illustration id={activeWord.wordEntry.illustrationId} className="w-10 h-10" />
+            <div className="w-16 h-16 md:w-28 md:h-28 rounded-2xl bg-plum-950/85 border-2 border-white/15 p-2 flex items-center justify-center shrink-0 shadow-inner">
+              <Illustration id={activeWord.wordEntry.illustrationId} className="w-14 h-14 md:w-24 md:h-24" />
             </div>
 
             <div className="min-w-0">
@@ -836,8 +859,44 @@ export const CrosswordEngine: React.FC<Props> = ({
               key="keys"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="order-3 bg-plum-900/85 border border-white/10 rounded-3xl p-2.5 shrink-0 shadow-xl"
+              className="order-3 bg-plum-900/92 border-2 border-white/15 rounded-3xl p-3 shrink-0 shadow-xl"
             >
+              {/* Active Word Strip right above keyboard (no need to glance left while typing) */}
+              <div className="flex items-center justify-center gap-1.5 flex-wrap mb-2.5">
+                {activeCells.map((pos, idx) => {
+                  const ck = cellKey(pos.row, pos.col);
+                  const locked = lockedCells.has(ck);
+                  const wrong = wrongCells.has(ck);
+                  const isCurr = !isWordSolved && cursorIndex === idx;
+                  const isFlashing = flashCellKey === ck;
+                  const val = entries[ck] ?? '';
+                  return (
+                    <button
+                      key={`strip-${ck}`}
+                      type="button"
+                      onClick={() => {
+                        if (!locked && !isWordSolved) {
+                          lastSkippedLockedRef.current = null;
+                          setCursorIndex(idx);
+                        }
+                      }}
+                      className={`w-10 h-10 md:w-11 md:h-11 rounded-xl font-extrabold text-lg md:text-xl flex items-center justify-center border-2 transition-all ${
+                        isFlashing
+                          ? 'bg-candy-gold text-plum-950 border-white scale-110 shadow-lg'
+                          : locked
+                          ? 'bg-candy-mint text-plum-950 border-white/90'
+                          : wrong
+                          ? 'bg-rose-500/40 text-rose-100 border-rose-400'
+                          : isCurr
+                          ? 'bg-candy-pink/40 text-white border-candy-pink scale-105 shadow-md shadow-candy-pink/30'
+                          : 'bg-plum-950/90 text-white border-purple-300/40'
+                      }`}
+                    >
+                      {val}
+                    </button>
+                  );
+                })}
+              </div>
               {keyboardMode === 'easy' ? (
                 <div className="flex flex-wrap items-center justify-center gap-1.5 mb-2.5">
                   {easyKeys.map((ch, idx) => (
@@ -905,8 +964,8 @@ export const CrosswordEngine: React.FC<Props> = ({
         </AnimatePresence>
               </div>
 
-        {/* 3. Interactive Crossword Grid */}
-        <div className="order-2 md:order-1 md:col-span-7 flex-1 flex items-center justify-center overflow-hidden my-1">
+        {/* 3. Interactive Crossword Grid + Picture Clues Legend */}
+        <div className="order-2 md:order-1 md:col-span-7 flex-1 flex flex-col items-center justify-center gap-2.5 overflow-hidden my-1">
           <motion.div
             animate={shakeWord ? { x: [-6, 6, -5, 5, 0] } : { x: 0 }}
             transition={{ duration: 0.35 }}
@@ -950,6 +1009,8 @@ export const CrosswordEngine: React.FC<Props> = ({
                       className={`${cellSizeClass} relative rounded-xl font-bold flex items-center justify-center border-2 transition-all ${
                         isLearningThisCell
                           ? 'bg-plum-800 text-candy-gold border-candy-gold shadow-md'
+                          : flashCellKey === k
+                          ? 'bg-candy-gold text-plum-950 border-white scale-110 z-10'
                           : isLocked
                           ? 'bg-candy-mint text-plum-950 border-white/90'
                           : isWrong
@@ -961,15 +1022,19 @@ export const CrosswordEngine: React.FC<Props> = ({
                           : 'bg-plum-900/90 text-purple-100 border-purple-400/30'
                       }`}
                     >
-                      {cell.clueNumber !== undefined && (
-                        <span
-                          className={`absolute top-0.5 left-1 text-[9px] leading-none font-bold ${
-                            isLocked ? 'text-plum-950/80' : 'text-pink-200/90'
-                          }`}
-                        >
-                          {cell.clueNumber}
-                        </span>
-                      )}
+                      {cell.clueNumber !== undefined && (() => {
+                        const startsHere = crossword.words.filter((w) => w.row === r && w.col === c);
+                        const arrows = startsHere.map((w) => (w.direction === 'across' ? '→' : '↓')).join('');
+                        return (
+                          <span
+                            className={`absolute top-0.5 left-1 text-[9px] md:text-[10px] leading-none font-extrabold ${
+                              isLocked ? 'text-plum-950/90' : 'text-candy-gold'
+                            }`}
+                          >
+                            {cell.clueNumber}{arrows}
+                          </span>
+                        );
+                      })()}
                       <span>{displayChar}</span>
                     </button>
                   );
@@ -977,6 +1042,46 @@ export const CrosswordEngine: React.FC<Props> = ({
               )}
             </div>
           </motion.div>
+
+          {/* Picture Clues Legend below the crossword (numbered with → / ↓ arrows) */}
+          <div className="w-full max-w-md md:max-w-lg flex items-center justify-start md:justify-center gap-2 overflow-x-auto no-scrollbar py-1 px-1 shrink-0">
+            {crossword.words.map((w) => {
+              const solved = solvedWordIds.has(w.id);
+              const isAct = activeWord.id === w.id;
+              return (
+                <button
+                  key={`legend-${w.id}`}
+                  type="button"
+                  onClick={() => selectWord(w)}
+                  className={`relative shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-2xl p-1.5 flex items-center justify-center border-2 transition-all active:scale-95 ${
+                    solved
+                      ? 'bg-plum-900/90 border-candy-mint shadow-md'
+                      : isAct
+                      ? 'bg-plum-800 border-candy-pink scale-105 shadow-lg shadow-candy-pink/30'
+                      : 'bg-plum-900/85 border-white/15 hover:border-pink-300/60'
+                  }`}
+                >
+                  <span
+                    className={`absolute -top-1.5 -left-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shadow ${
+                      solved
+                        ? 'bg-candy-mint text-plum-950'
+                        : isAct
+                        ? 'bg-candy-pink text-white'
+                        : 'bg-plum-950 text-candy-gold border border-white/20'
+                    }`}
+                  >
+                    {w.number}{w.direction === 'across' ? '→' : '↓'}
+                  </span>
+                  {solved && (
+                    <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-candy-mint text-plum-950 text-xs font-extrabold flex items-center justify-center shadow">
+                      ✓
+                    </span>
+                  )}
+                  <Illustration id={w.wordEntry.illustrationId} className="w-11 h-11 md:w-14 md:h-14" />
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         </div>

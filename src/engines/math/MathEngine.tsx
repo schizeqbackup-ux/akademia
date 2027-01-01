@@ -23,6 +23,7 @@ import {
 import { UI_TEXT } from '../../core/i18n';
 import { Illustration } from '../../content/illustrations';
 import { GameButton } from '../../shared/components/GameButton';
+import { KittyProgressTrack } from '../../shared/components/KittyProgressTrack';
 import { sfx, speakWord } from '../../shared/utils/audio';
 
 interface Props {
@@ -642,25 +643,8 @@ export const MathEngine: React.FC<Props> = ({
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
 
-        {/* Progress Dots */}
-        <div className="flex items-center gap-1.5 flex-wrap justify-center max-w-[200px]">
-          {queue.map((item, i) => (
-            <div
-              key={`${item.problem.id}-${i}`}
-              className={`h-2.5 rounded-full transition-all duration-300 ${
-                i < index
-                  ? 'w-2.5 bg-candy-mint'
-                  : i === index
-                  ? item.isRetry
-                    ? 'w-6 bg-candy-gold'
-                    : 'w-6 bg-candy-pink'
-                  : item.isRetry
-                  ? 'w-2.5 bg-candy-gold/40'
-                  : 'w-2.5 bg-plum-800'
-              }`}
-            />
-          ))}
-        </div>
+        {/* Walking Kitty Progress Track */}
+        <KittyProgressTrack current={index} total={queue.length} />
 
         <GameButton
           variant="gold"

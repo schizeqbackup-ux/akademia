@@ -304,10 +304,8 @@ export const ColoringEngine: React.FC<Props> = ({
       <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-center min-h-0">
         {/* Big Coloring Canvas */}
         <div className="md:col-span-7 flex-1 flex items-center justify-center min-h-0 my-1">
-          <div className="bg-white rounded-[2rem] p-3 md:p-4 shadow-2xl border-4 border-candy-purple/50 h-full max-<ColoringPageSvg pageId={pageId} fills={currentFills} onPaintRegion={paintRegion} className="w-full h-full cursor-pointer select-none" />104" fill="none" strokeLinecap="round" />
-                </g>
-              )}
-            </svg>
+          <div className="bg-white rounded-[2rem] p-3 md:p-4 shadow-2xl border-4 border-candy-purple/50 h-full max-h-[34vh] md:max-h-[500px] aspect-square max-w-full flex items-center justify-center">
+            <ColoringPageSvg pageId={pageId} fills={currentFills} onPaintRegion={paintRegion} className="w-full h-full cursor-pointer select-none" />
           </div>
         </div>
 

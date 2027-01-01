@@ -156,6 +156,7 @@ const ColorWheel: React.FC<{
 };
 
 export const ColoringEngine: React.FC<Props> = ({
+  locale,
   completedIds,
   onFinishPage,
   onExit,
@@ -283,18 +284,19 @@ export const ColoringEngine: React.FC<Props> = ({
             setPageId(null);
           }}
           className="px-3 py-2"
+          aria-label={locale === 'pl' ? 'Wróć do menu' : locale === 'nl' ? 'Terug naar menu' : 'Back to menu'}
         >
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
 
         <div className="flex items-center gap-1.5">
-          <GameButton variant="dark" disabled={history.length === 0} onClick={handleUndo} className="px-3 py-2">
+          <GameButton variant="dark" disabled={history.length === 0} onClick={handleUndo} className="px-3 py-2" aria-label={locale === 'pl' ? 'Cofnij' : locale === 'nl' ? 'Ongedaan maken' : 'Undo'}>
             <Undo2 className="w-4 h-4 text-purple-200" />
           </GameButton>
-          <GameButton variant="dark" onClick={handleClear} className="px-3 py-2">
+          <GameButton variant="dark" onClick={handleClear} className="px-3 py-2" aria-label={locale === 'pl' ? 'Wyczyść kolorowanie' : locale === 'nl' ? 'Kleurplaat wissen' : 'Clear coloring'}>
             <RotateCcw className="w-4 h-4 text-purple-200" />
           </GameButton>
-          <GameButton variant="dark" onClick={() => { sfx.pop(); window.print(); }} className="px-3 py-2">
+          <GameButton variant="dark" onClick={() => { sfx.pop(); window.print(); }} className="px-3 py-2" aria-label={locale === 'pl' ? 'Drukuj' : locale === 'nl' ? 'Afdrukken' : 'Print'}>
             <Printer className="w-4 h-4 text-purple-200" />
           </GameButton>
         </div>
@@ -379,6 +381,7 @@ export const ColoringEngine: React.FC<Props> = ({
                 setEraserOn((v) => !v);
               }}
               className="px-4 py-2.5"
+              aria-label={locale === 'pl' ? 'Gumka' : locale === 'nl' ? 'Gum' : 'Eraser'}
             >
               <Eraser className="w-5 h-5" />
             </GameButton>
@@ -388,6 +391,7 @@ export const ColoringEngine: React.FC<Props> = ({
               disabled={coloredCount < 4 || justSaved}
               onClick={handleDone}
               className="flex-1 py-2.5 text-lg"
+              aria-label={locale === 'pl' ? 'Zapisz kolorowankę' : locale === 'nl' ? 'Kleurplaat opslaan' : 'Save coloring'}
             >
               {justSaved ? <Sparkles className="w-6 h-6" /> : <Check className="w-6 h-6 stroke-[3]" />}
             </GameButton>

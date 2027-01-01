@@ -43,20 +43,47 @@ export function supportsFileSystemAccess(): boolean {
 export function buildProfileFingerprint(profile: PlayerProfile): string {
   return JSON.stringify({
     n: profile.childName,
+    locale: profile.locale,
+    ignoreDiacritics: profile.ignoreDiacritics,
+    unlockAll: profile.unlockAllWordLevels,
+    mathLevel: profile.mathLevel,
+    crosswordKeyboard: profile.crosswordKeyboard,
     l: profile.level,
     xp: profile.xp,
     st: profile.stars,
     av: profile.activeAvatarId,
     mw: profile.masteredWords,
+    stats: {
+      ...profile.stats,
+      totalActiveSeconds: undefined,
+      todayActiveSeconds: undefined,
+      byLocale: Object.fromEntries(
+        Object.entries(profile.stats.byLocale).map(([locale, stats]) => [locale, {
+          solved: stats.solved,
+          hints: stats.hints,
+          skips: stats.skips,
+          mistakes: stats.mistakes,
+        }])
+      ),
+      byModule: Object.fromEntries(
+        Object.entries(profile.stats.byModule).map(([module, stats]) => [module, { visits: stats.visits }])
+      ),
+    },
     cc: profile.catCardTiers,
     cb: profile.catBoosters,
     uf: profile.unlockedFashionIds,
     cl: profile.coloringCompletedIds,
+    sc: profile.savedColorings,
+    so: profile.savedOutfits,
+    finishes: profile.itemFinishes,
+    claimed: profile.claimedAchievements,
     eq: profile.equippedOutfit,
     cw: profile.crosswordsCompleted,
     mr: profile.mathRoundsCompleted,
+    pr: profile.perfectRoundsCompleted,
     bo: profile.boostersOpened,
-    pet: profile.pet.name,
+    pet: profile.pet,
+    petRewardClaimedAt: profile.petRewardClaimedAt,
   });
 }
 

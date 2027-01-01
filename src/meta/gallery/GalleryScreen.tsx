@@ -182,7 +182,7 @@ export const GalleryScreen: React.FC<Props> = ({
                   className="bg-plum-900/95 border-2 border-white/25 hover:border-candy-pink rounded-3xl p-2.5 flex flex-col items-center gap-1.5 shadow-xl"
                 >
                   <div className="w-full aspect-[12/13] rounded-2xl overflow-hidden border border-white/15 bg-plum-950">
-                    <AnimatedKitty outfit={entry.outfit} showScene animate={false} className="w-full h-full" />
+                    <AnimatedKitty outfit={entry.outfit} itemFinishes={profile.itemFinishes} showScene animate={false} className="w-full h-full" />
                   </div>
                   <span className="text-xs font-extrabold text-white truncate w-full text-center">
                     {entry.title || '🐱'}
@@ -260,7 +260,7 @@ export const GalleryScreen: React.FC<Props> = ({
               </button>
               <h3 className="text-lg font-extrabold text-white">{selectedOutfit.title || '🐱'}</h3>
               <div ref={previewRef} className="w-64 aspect-[12/13] rounded-3xl overflow-hidden border-4 border-white/50 shadow-xl">
-                <AnimatedKitty outfit={selectedOutfit.outfit} showScene animate className="w-full h-full" />
+                <AnimatedKitty outfit={selectedOutfit.outfit} itemFinishes={profile.itemFinishes} showScene animate className="w-full h-full" />
               </div>
               <div className="flex items-center gap-2 w-full">
                 <GameButton

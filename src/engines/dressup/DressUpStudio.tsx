@@ -393,7 +393,13 @@ export const DressUpStudio: React.FC<Props> = ({
             onClick={handleTapKitty}
             className="relative w-full max-w-[245px] md:max-w-[480px] aspect-[12/13] rounded-[2.2rem] border-4 border-white/75 shadow-2xl overflow-hidden cursor-pointer focus:outline-none bg-plum-900"
           >
-            <AnimatedKitty outfit={stageOutfit} showScene animate className="w-full h-full" />
+            <AnimatedKitty
+              outfit={stageOutfit}
+              itemFinishes={profile.itemFinishes}
+              showScene
+              animate
+              className="w-full h-full"
+            />
 
             <AnimatePresence>
               {justSnapped && (

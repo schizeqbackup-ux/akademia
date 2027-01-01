@@ -6,6 +6,7 @@ import {
   LocaleStats,
   MathAttemptRecord,
   MathOpStat,
+  ItemFinish,
   PlayerProfile,
   PlayerStats,
   TrackedModuleId,
@@ -292,21 +293,26 @@ function sanitizeCatTiers(raw: Record<string, unknown> | undefined): Record<stri
 function sanitizeOutfit(raw: Partial<EquippedOutfit> | undefined): EquippedOutfit {
   const base = { ...DEFAULT_EQUIPPED_OUTFIT };
   if (!raw || typeof raw !== 'object') return base;
+  const validItem = (value: unknown, fallback: string) =>
+    typeof value === 'string' &&
+    (value === '' || Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, value))
+      ? value
+      : fallback;
   return {
     catId: raw.catId && raw.catId in CAT_CARD_BY_ID ? raw.catId : base.catId,
-    eyes: typeof raw.eyes === 'string' && raw.eyes in DRESS_ITEM_BY_ID ? raw.eyes : base.eyes,
-    mouth: typeof raw.mouth === 'string' && raw.mouth in DRESS_ITEM_BY_ID ? raw.mouth : base.mouth,
-    head: typeof raw.head === 'string' ? raw.head : base.head,
-    top: typeof raw.top === 'string' ? raw.top : base.top,
-    bottom: typeof raw.bottom === 'string' ? raw.bottom : base.bottom,
-    dress: typeof raw.dress === 'string' ? raw.dress : base.dress,
-    shoes: typeof raw.shoes === 'string' ? raw.shoes : base.shoes,
-    glasses: typeof raw.glasses === 'string' ? raw.glasses : base.glasses,
-    wings: typeof raw.wings === 'string' ? raw.wings : base.wings,
-    handheld: typeof raw.handheld === 'string' ? raw.handheld : base.handheld,
-    neck: typeof raw.neck === 'string' ? raw.neck : base.neck,
-    aura: typeof raw.aura === 'string' ? raw.aura : base.aura,
-    scene: typeof raw.scene === 'string' && raw.scene in DRESS_ITEM_BY_ID ? raw.scene : base.scene,
+    eyes: validItem(raw.eyes, base.eyes),
+    mouth: validItem(raw.mouth, base.mouth),
+    head: validItem(raw.head, base.head),
+    top: validItem(raw.top, base.top),
+    bottom: validItem(raw.bottom, base.bottom),
+    dress: validItem(raw.dress, base.dress),
+    shoes: validItem(raw.shoes, base.shoes),
+    glasses: validItem(raw.glasses, base.glasses),
+    wings: validItem(raw.wings, base.wings),
+    handheld: validItem(raw.handheld, base.handheld),
+    neck: validItem(raw.neck, base.neck),
+    aura: validItem(raw.aura, base.aura),
+    scene: validItem(raw.scene, base.scene),
   };
 }
 
@@ -341,7 +347,11 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     nl: Array.isArray(raw.masteredWords?.nl) ? [...raw.masteredWords!.nl] : [],
   };
   for (const ws of Object.values(mergedStats.wordStats)) {
-    if (ws.solved > 0 && !masteredWords[ws.locale].includes(ws.wordId)) {
+    if (
+      ws && (ws.locale === 'pl' || ws.locale === 'en' || ws.locale === 'nl') &&
+      typeof ws.wordId === 'string' && ws.solved > 0 &&
+      !masteredWords[ws.locale].includes(ws.wordId)
+    ) {
       masteredWords[ws.locale].push(ws.wordId);
     }
   }
@@ -357,14 +367,38 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
   );
 
   const unlockedFashionIds = Array.isArray(raw.unlockedFashionIds)
-    ? raw.unlockedFashionIds.filter((id) => id in DRESS_ITEM_BY_ID)
+    ? raw.unlockedFashionIds.filter(
+        (id): id is string =>
+          typeof id === 'string' && Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, id)
+      )
     : [];
+
+  const validFinishes = new Set<ItemFinish>([
+    'none', 'foil', 'glitter', 'gold', 'neon', 'rainbow', 'crystal', 'pearl',
+    'galaxy', 'bubbles', 'candy', 'hearts', 'sunset',
+  ]);
+  const itemFinishes: Record<string, ItemFinish> = {};
+  if (raw.itemFinishes && typeof raw.itemFinishes === 'object') {
+    for (const [itemId, finish] of Object.entries(raw.itemFinishes)) {
+      if (
+        Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, itemId) &&
+        typeof finish === 'string' && validFinishes.has(finish as ItemFinish)
+      ) {
+        itemFinishes[itemId] = finish as ItemFinish;
+      }
+    }
+  }
+
+  const locale: Locale = raw.locale === 'en' || raw.locale === 'nl' ? raw.locale : 'pl';
 
   return {
     ...base,
     ...raw,
     version: 8,
-    parentPin: raw.parentPin && raw.parentPin.length === 4 ? raw.parentPin : '1234',
+    parentPin: typeof raw.parentPin === 'string' && /^\d{4}$/.test(raw.parentPin)
+      ? raw.parentPin
+      : '1234',
+    locale,
     childName: typeof raw.childName === 'string' ? raw.childName : '',
     unlockAllWordLevels: Boolean(raw.unlockAllWordLevels),
     mathLevel: raw.mathLevel === 2 ? 2 : 1,
@@ -374,6 +408,7 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     catCardTiers,
     catBoosters: typeof raw.catBoosters === 'number' ? raw.catBoosters : 1,
     unlockedFashionIds,
+    itemFinishes,
     savedOutfits: Array.isArray(raw.savedOutfits) ? raw.savedOutfits : [],
     savedColorings: Array.isArray(raw.savedColorings) ? raw.savedColorings : [],
     coloringCompletedIds: Array.isArray(raw.coloringCompletedIds) ? raw.coloringCompletedIds : [],

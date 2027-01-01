@@ -73,6 +73,7 @@ type Screen =
   | 'home'
   | 'scramble-levels'
   | 'play-scramble'
+  | 'play-reading'
   | 'play-crossword'
   | 'play-math'
   | 'dictionary'
@@ -86,6 +87,7 @@ type Screen =
 
 function screenToModule(screen: Screen): TrackedModuleId | null {
   if (screen === 'play-scramble' || screen === 'scramble-levels') return 'word-scramble';
+  if (screen === 'play-reading') return 'word-scramble';
   if (screen === 'play-crossword') return 'crossword';
   if (screen === 'play-math') return 'math';
   if (screen === 'dictionary') return 'dictionary';
@@ -99,7 +101,7 @@ function screenToModule(screen: Screen): TrackedModuleId | null {
   return null;
 }
 
-type RewardMode = 'scramble' | 'crossword' | 'math';
+type RewardMode = 'scramble' | 'reading' | 'crossword' | 'math';
 
 function isPerfectResult(result: EngineResult): boolean {
   if (result.isPerfect !== undefined) return result.isPerfect;
@@ -671,7 +673,16 @@ export default function App() {
                 <ArrowLeft className="w-5 h-5" />
               </GameButton>
               <div className="text-2xl">🔤</div>
-              <div className="w-11" />
+              <GameButton
+                variant="purple"
+                onClick={() => {
+                  sfx.pop();
+                  navigateTo('play-reading');
+                }}
+                className="px-3 py-2 text-xs md:text-sm"
+              >
+                📖 {locale === 'pl' ? 'Czytanie' : locale === 'nl' ? 'Lezen' : 'Reading'}
+              </GameButton>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 md:gap-5 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
@@ -760,6 +771,20 @@ export default function App() {
             onExit={() => {
               sfx.back();
               setActivePack(null);
+              navigateTo('scramble-levels');
+            }}
+          />
+        )}
+
+        {screen === 'play-reading' && (
+          <ReadingModeEngine
+            key={runKey}
+            locale={locale}
+            masteredIds={profile.masteredWords?.[locale] ?? []}
+            unlockAllOverride={profile.unlockAllWordLevels}
+            onComplete={(result) => handleGameComplete('reading', result)}
+            onExit={() => {
+              sfx.back();
               navigateTo('scramble-levels');
             }}
           />
@@ -959,6 +984,21 @@ export default function App() {
                   </GameButton>
                 )}
 
+                {rewardSummary.mode === 'reading' && (
+                  <GameButton
+                    variant="purple"
+                    onClick={() => {
+                      sfx.pop();
+                      setRewardSummary(null);
+                      setRunKey((k) => k + 1);
+                    }}
+                    className="w-full py-2.5 text-base"
+                  >
+                    <Play className="w-5 h-5 fill-current" />
+                    {t.play}
+                  </GameButton>
+                )}
+
                 {rewardSummary.mode === 'crossword' && (
                   <GameButton
                     variant="purple"
@@ -994,7 +1034,9 @@ export default function App() {
                     setRewardSummary(null);
                     setActivePack(null);
                     navigateTo(
-                      rewardSummary.mode === 'scramble' ? 'scramble-levels' : 'home'
+                      rewardSummary.mode === 'scramble' || rewardSummary.mode === 'reading'
+                        ? 'scramble-levels'
+                        : 'home'
                     );
                   }}
                   className="w-full py-2.5 text-base"

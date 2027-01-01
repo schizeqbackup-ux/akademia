@@ -1,9 +1,7 @@
 import React from 'react';
-import { EquippedOutfit } from '../../core/types';
+import { EquippedOutfit, ItemFinish } from '../../core/types';
 import { CAT_CARD_BY_ID } from '../../content/catAlbum';
 import { DRESS_ITEM_BY_ID } from '../../content/fashionCatalog';
-import { ITEM_FINISH_BY_ID } from '../../content/itemFinishes';
-import { ItemFinish } from '../../core/types';
 
 interface Props {
   outfit: EquippedOutfit;
@@ -11,7 +9,39 @@ interface Props {
   showScene?: boolean;
   headOnly?: boolean;
   animate?: boolean;
+  itemFinishes?: Record<string, ItemFinish>;
 }
+
+const FINISH_COLORS: Record<Exclude<ItemFinish, 'none'>, [string, string, string]> = {
+  foil: ['#E2E8F0', '#F9A8D4', '#67E8F9'],
+  glitter: ['#F472B6', '#FDE047', '#C084FC'],
+  gold: ['#FDE68A', '#FACC15', '#B45309'],
+  neon: ['#E879F9', '#22D3EE', '#A3E635'],
+  rainbow: ['#FB7185', '#FDE047', '#38BDF8'],
+  crystal: ['#E0F2FE', '#67E8F9', '#818CF8'],
+  pearl: ['#FFF1F2', '#E9D5FF', '#BAE6FD'],
+  galaxy: ['#312E81', '#C084FC', '#EC4899'],
+  bubbles: ['#7DD3FC', '#FBCFE8', '#5EEAD4'],
+  candy: ['#F9A8D4', '#FFFFFF', '#FB7185'],
+  hearts: ['#FB7185', '#E879F9', '#F43F5E'],
+  sunset: ['#FBBF24', '#FB923C', '#F43F5E'],
+};
+
+const FINISH_REGIONS = {
+  head: { x: 65, y: 8, width: 110, height: 110, rx: 42 },
+  eyes: { x: 72, y: 78, width: 96, height: 42, rx: 18 },
+  mouth: { x: 91, y: 111, width: 58, height: 32, rx: 14 },
+  top: { x: 67, y: 136, width: 106, height: 70, rx: 22 },
+  bottom: { x: 65, y: 165, width: 110, height: 60, rx: 20 },
+  dress: { x: 63, y: 132, width: 114, height: 96, rx: 24 },
+  shoes: { x: 80, y: 202, width: 80, height: 36, rx: 16 },
+  glasses: { x: 72, y: 78, width: 96, height: 42, rx: 18 },
+  wings: { x: 28, y: 112, width: 184, height: 112, rx: 48 },
+  handheld: { x: 145, y: 120, width: 78, height: 100, rx: 28 },
+  neck: { x: 82, y: 128, width: 76, height: 38, rx: 16 },
+  aura: { x: 18, y: 34, width: 204, height: 194, rx: 54 },
+  scene: { x: 0, y: 0, width: 240, height: 260, rx: 0 },
+} as const;
 
 const SceneBackground: React.FC<{ sceneId: string }> = ({ sceneId }) => {
   if (sceneId === 'scene-meadow') {
@@ -194,6 +224,7 @@ export const AnimatedKitty: React.FC<Props> = ({
   showScene = true,
   headOnly = false,
   animate = true,
+  itemFinishes = {},
 }) => {
   const cat = CAT_CARD_BY_ID[outfit.catId] ?? CAT_CARD_BY_ID['cat-royal-1'];
   const { fur, furShade, earInner, blush, pattern } = cat.visual;
@@ -204,10 +235,34 @@ export const AnimatedKitty: React.FC<Props> = ({
   const getDynColor = (id: string | undefined, fallback: string) =>
     (id && DRESS_ITEM_BY_ID[id]?.color) || fallback;
 
+  const activeFinishes = Object.entries(outfit).flatMap(([itemId]) => {
+    const finish = itemFinishes[itemId];
+    const slot = DRESS_ITEM_BY_ID[itemId]?.slot;
+    return finish && finish !== 'none' && slot ? [{ slot, finish }] : [];
+  });
+
   const viewBox = headOnly ? '44 20 152 140' : '0 0 240 260';
 
   return (
     <svg data-contrast-backdrop="true" viewBox={viewBox} className={`${className} select-none`} fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        {Object.entries(FINISH_COLORS).map(([finish, colors]) => (
+          <linearGradient key={finish} id={`item-finish-${finish}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={colors[0]} />
+            <stop offset="52%" stopColor={colors[1]} />
+            <stop offset="100%" stopColor={colors[2]} />
+          </linearGradient>
+        ))}
+        <pattern id="item-finish-sparkles" width="22" height="22" patternUnits="userSpaceOnUse">
+          <path d="M5 2 L6.5 6.5 L11 8 L6.5 9.5 L5 14 L3.5 9.5 L-1 8 L3.5 6.5 Z" fill="#FFFFFF" />
+          <circle cx="16" cy="17" r="1.5" fill="#FFFFFF" />
+        </pattern>
+        {Object.entries(FINISH_REGIONS).map(([slot, region]) => (
+          <clipPath key={slot} id={`item-finish-clip-${slot}`}>
+            <rect {...region} />
+          </clipPath>
+        ))}
+      </defs>
       {/* 1. SCENE BACKGROUND */}
       {showScene && !headOnly && <SceneBackground sceneId={outfit.scene} />}
       {headOnly && <circle cx="120" cy="96" r="70" fill={cat.visual.bg} />}
@@ -987,6 +1042,19 @@ export const AnimatedKitty: React.FC<Props> = ({
           <text x="192" y="78" fontSize="22">✨</text>
         </g>
       )}
+
+      {!headOnly && activeFinishes.map(({ slot, finish }, index) => {
+        const region = FINISH_REGIONS[slot];
+        if (!region) return null;
+        const gradientId = `item-finish-${finish}`;
+        const clipId = `item-finish-clip-${slot}`;
+        return (
+          <g key={`${slot}-${finish}-${index}`} clipPath={`url(#${clipId})`} pointerEvents="none">
+            <rect {...region} fill={`url(#${gradientId})`} opacity={finish === 'galaxy' ? 0.3 : 0.34} />
+            <rect {...region} fill="url(#item-finish-sparkles)" opacity={finish === 'glitter' ? 0.8 : 0.42} />
+          </g>
+        );
+      })}
     </svg>
   );
 };

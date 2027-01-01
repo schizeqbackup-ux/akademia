@@ -253,7 +253,7 @@ export const DICTIONARY_WORDS: DictionaryWord[] = [
   { id: 'berry', category: 'produce', illustrationId: 'berry', fluentIcon: 'strawberries', emoji: '🍓', words: { pl: 'MALINA', en: 'BERRY', nl: 'BES' }, levels: { pl: 3, en: 2, nl: 1 } },
   { id: 'fig', category: 'produce', illustrationId: 'fig', fluentIcon: 'grapes', emoji: '🫐', words: { pl: 'FIGA', en: 'FIG', nl: 'VIJG' }, levels: { pl: 1, en: 1, nl: 2 } },
   { id: 'avocado', category: 'produce', illustrationId: 'avocado', fluentIcon: 'avocado', emoji: '🥑', words: { pl: 'AWOKADO', en: 'AVOCADO', nl: 'AVOCADO' }, levels: { pl: 3, en: 3, nl: 3 } },
-  { id: 'broccoli', category: 'produce', illustrationId: 'broccoli', fluentIcon: 'broccoli', emoji: '🥦', words: { pl: 3, en: 3, nl: 'BROCCOLI' }, levels: { pl: 3, en: 3, nl: 3 } },
+  { id: 'broccoli', category: 'produce', illustrationId: 'broccoli', fluentIcon: 'broccoli', emoji: '🥦', words: { pl: 'BROKUŁ', en: 'BROCCOLI', nl: 'BROCCOLI' }, levels: { pl: 3, en: 3, nl: 3 } },
   { id: 'bean', category: 'produce', illustrationId: 'bean', fluentIcon: 'beans', emoji: '🫘', words: { pl: 'FASOLA', en: 'BEAN', nl: 'BOON' }, levels: { pl: 3, en: 2, nl: 2 } },
 
   { id: 'ham', category: 'food', illustrationId: 'ham', fluentIcon: 'meat-on-bone', emoji: '🍖', words: { pl: 'SZYNKA', en: 'HAM', nl: 'HAM' }, levels: { pl: 3, en: 1, nl: 1 } },

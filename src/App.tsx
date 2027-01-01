@@ -21,6 +21,7 @@ import {
   EngineResult,
   EquippedOutfit,
   FashionSeriesId,
+  ItemFinish,
   Locale,
   PlayerProfile,
   TrackedModuleId,
@@ -55,6 +56,7 @@ import { TopBar } from './shared/components/TopBar';
 import { GameButton } from './shared/components/GameButton';
 import { GameTileArtwork } from './shared/components/GameTileArtwork';
 import { WordScrambleEngine } from './engines/word-scramble/WordScrambleEngine';
+import { ReadingModeEngine } from './engines/word-scramble/ReadingModeEngine';
 import { CrosswordEngine } from './engines/crossword/CrosswordEngine';
 import { MathEngine } from './engines/math/MathEngine';
 import { DictionaryScreen } from './engines/dictionary/DictionaryScreen';
@@ -71,7 +73,9 @@ import { saveBackupToDevice } from './shared/utils/backup';
 type Screen =
   | 'home'
   | 'scramble-levels'
+  | 'scramble-mode'
   | 'play-scramble'
+  | 'play-reading'
   | 'play-crossword'
   | 'play-math'
   | 'dictionary'

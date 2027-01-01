@@ -236,7 +236,7 @@ export const ChildProfile: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Right: Honest Language Progress Bars (out of 216 words!) */}
+        {/* Language progress bars */}
         <div className="md:col-span-6 bg-plum-900/90 border border-white/10 rounded-[2rem] p-5 space-y-4 shadow-xl">
           <h3 className="text-sm font-bold uppercase tracking-wider text-purple-200">
             {t.myLanguages}
@@ -278,7 +278,7 @@ export const ChildProfile: React.FC<Props> = ({
           </div>
         </div>
         {/* Achievements Card (12 cards x 4 tiers, +5⭐ claim) */}
-        <div className="bg-plum-900/90 border border-candy-gold/35 rounded-3xl p-4 shadow-xl">
+        <div className="md:col-span-12 bg-plum-900/90 border border-candy-gold/35 rounded-3xl p-4 shadow-xl min-w-0">
           <h3 className="text-sm font-bold uppercase tracking-wider text-candy-gold mb-3">
             🏆 {profile.locale === 'pl' ? 'Osiągnięcia' : profile.locale === 'nl' ? 'Prestaties' : 'Achievements'}
           </h3>

@@ -46,7 +46,7 @@ export const CAT_CARDS: CatCardDef[] = [
   {
     id: 'cat-royal-1',
     series: 'royal',
-    name: { pl: 'Kicia', en: 'Rosie', nl: 'Roosje' },
+    name: { pl: 'Różyczka', en: 'Rosie', nl: 'Roosje' },
     tagline: { pl: 'Różowa księżniczka', en: 'Pink princess', nl: 'Roze prinsesje' },
     visual: { fur: '#FFE4F0', furShade: '#F472B6', earInner: '#FF5CA8', blush: '#FB7185', bg: '#2B1638', pattern: 'solid', eyes: 'sparkle', mouth: 'cat', accessory: 'crown', prop: 'sparkles' },
   },
@@ -74,7 +74,7 @@ export const CAT_CARDS: CatCardDef[] = [
   {
     id: 'cat-royal-5',
     series: 'royal',
-    name: { pl: 'Rubinka', en: 'Ruby', nl: 'Robijn' },
+    name: { pl: 'Kicia', en: 'Ruby', nl: 'Robijn' },
     tagline: { pl: 'Czerwone serce', en: 'Ruby heart', nl: 'Robijnen hart' },
     visual: { fur: '#FECDD3', furShade: '#E11D48', earInner: '#FB7185', blush: '#F43F5E', bg: '#3B0A1D', pattern: 'heart', eyes: 'heart', mouth: 'cat', accessory: 'tiara', prop: 'hearts' },
   },

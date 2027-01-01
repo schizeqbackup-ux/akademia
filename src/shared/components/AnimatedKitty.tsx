@@ -1050,8 +1050,8 @@ export const AnimatedKitty: React.FC<Props> = ({
         const clipId = `item-finish-clip-${slot}`;
         return (
           <g key={`${slot}-${finish}-${index}`} clipPath={`url(#${clipId})`} pointerEvents="none">
-            <rect {...region} fill={`url(#${gradientId})`} opacity={finish === 'galaxy' ? 0.3 : 0.34} />
-            <rect {...region} fill="url(#item-finish-sparkles)" opacity={finish === 'glitter' ? 0.8 : 0.42} />
+            <rect {...region} fill={`url(#${gradientId})`} opacity={finish === 'galaxy' ? 0.46 : 0.62} />
+            <rect {...region} fill="url(#item-finish-sparkles)" opacity={finish === 'glitter' ? 0.86 : 0.56} />
           </g>
         );
       })}

@@ -621,7 +621,9 @@ export const DressUpStudio: React.FC<Props> = ({
           {/* 12-Finish Overlay Bar for Active Slot Item */}
           {(() => {
             const activeId =
-              tab === 'head'
+              tab === 'face'
+                ? outfit.eyes || outfit.glasses || outfit.mouth
+                : tab === 'head'
                 ? outfit.head
                 : tab === 'clothes'
                 ? outfit.dress || outfit.top || outfit.bottom || outfit.shoes

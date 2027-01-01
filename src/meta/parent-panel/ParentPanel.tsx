@@ -628,22 +628,6 @@ export const ParentPanel: React.FC<Props> = ({
               </div>
             </div>
 
-            {/* Diacritics Toggle */}
-            <label className="flex items-center justify-between gap-3 bg-plum-900/90 border border-white/10 p-3.5 rounded-2xl cursor-pointer">
-              <span className="text-sm text-purple-100">{t.diacriticsLabel}</span>
-              <input
-                type="checkbox"
-                checked={profile.ignoreDiacritics}
-                onChange={(e) =>
-                  onUpdateProfile({
-                    ...profile,
-                    ignoreDiacritics: e.target.checked,
-                  })
-                }
-                className="w-5 h-5 accent-candy-pink"
-              />
-            </label>
-
             {/* Change PIN */}
             <div className="bg-plum-900/90 border border-white/10 rounded-2xl p-3.5 space-y-2">
               <label className="block text-xs font-bold text-purple-200">

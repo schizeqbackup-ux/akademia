@@ -74,7 +74,7 @@ export function createDefaultProfile(): PlayerProfile {
     parentPin: '1234',
     childName: '',
     locale: 'pl',
-    ignoreDiacritics: true,
+    ignoreDiacritics: false,
     unlockAllWordLevels: false,
     mathLevel: 1,
     crosswordKeyboard: 'easy',
@@ -399,6 +399,8 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
       ? raw.parentPin
       : '1234',
     locale,
+    // Keep locale-specific letters (Ą, Ć, Ł, etc.) in all word exercises.
+    ignoreDiacritics: false,
     childName: typeof raw.childName === 'string' ? raw.childName : '',
     unlockAllWordLevels: Boolean(raw.unlockAllWordLevels),
     mathLevel: raw.mathLevel === 2 ? 2 : 1,

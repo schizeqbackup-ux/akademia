@@ -7,6 +7,7 @@ import {
   Shirt,
   Sparkles,
   UserCheck,
+  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -30,7 +31,7 @@ import {
 import { UI_TEXT } from '../../core/i18n';
 import { GameButton } from '../../shared/components/GameButton';
 import { BoosterUnboxModal } from '../boosters/BoosterUnboxModal';
-import { sfx } from '../../shared/utils/audio';
+import { sfx, speakWord } from '../../shared/utils/audio';
 
 interface Props {
   profile: PlayerProfile;
@@ -148,13 +149,17 @@ export const CatAlbumScreen: React.FC<Props> = ({
 
           if (!owned) {
             return (
-              <div
+              <button
                 key={card.id}
-                className="rounded-3xl bg-plum-950/70 border-2 border-dashed border-white/15 p-4 flex flex-col items-center justify-center gap-2 min-h-[152px] opacity-60"
+                type="button"
+                onClick={() => speakWord(card.name[locale], locale)}
+                aria-label={`${card.name[locale]} — ${locale === 'pl' ? 'odsłuchaj imię' : locale === 'nl' ? 'luister naar de naam' : 'hear the name'}`}
+                className="rounded-3xl bg-plum-950/70 border-2 border-dashed border-white/20 p-3 flex flex-col items-center justify-center gap-2 min-h-[152px] hover:border-candy-purple/70 transition-colors"
               >
-                <Lock className="w-8 h-8 text-purple-400" />
-                <span className="text-xs font-bold text-purple-300">???</span>
-              </div>
+                <Lock className="w-7 h-7 text-purple-300" aria-hidden="true" />
+                <span className="text-sm font-bold text-white text-center">{card.name[locale]}</span>
+                <Volume2 className="w-4 h-4 text-candy-mint" aria-hidden="true" />
+              </button>
             );
           }
 
@@ -165,8 +170,10 @@ export const CatAlbumScreen: React.FC<Props> = ({
               whileTap={{ scale: 0.95 }}
               onClick={() => {
                 sfx.pop();
+                speakWord(card.name[locale], locale);
                 setSelectedCard(card);
               }}
+              aria-label={`${card.name[locale]} — ${locale === 'pl' ? 'odsłuchaj imię i otwórz' : locale === 'nl' ? 'luister naar de naam en open' : 'hear the name and open'}`}
               className="text-left"
             >
               <CardFrame tier={tier} locale={locale} className="w-full">
@@ -179,8 +186,9 @@ export const CatAlbumScreen: React.FC<Props> = ({
                     isGoldRing={tier >= 3}
                     className="w-20 h-20"
                   />
-                  <div className="font-bold text-sm text-white mt-1.5 truncate w-full">
+                  <div className="flex items-center justify-center gap-1 font-bold text-sm text-white mt-1.5 w-full">
                     {card.name[locale]}
+                    <Volume2 className="w-3.5 h-3.5 shrink-0 text-candy-mint" aria-hidden="true" />
                   </div>
                 </div>
               </CardFrame>

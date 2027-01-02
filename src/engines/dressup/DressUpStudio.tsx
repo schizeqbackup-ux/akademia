@@ -98,6 +98,17 @@ const BASE_PREVIEW_OUTFIT: EquippedOutfit = {
   catId: 'cat-classic-1',
   eyes: 'eyes-happy',
   mouth: 'mouth-smile',
+  head: '',
+  top: '',
+  bottom: '',
+  dress: '',
+  shoes: '',
+  glasses: '',
+  wings: '',
+  handheld: '',
+  neck: '',
+  aura: '',
+  scene: '',
 };
 
 const ItemThumbnail = React.memo<{
@@ -216,10 +227,10 @@ export const DressUpStudio: React.FC<Props> = ({
   const stageOutfit: EquippedOutfit = useMemo(() => {
     const merged: EquippedOutfit = { ...outfit, ...tryOn };
     if (tryOn.dress) {
-      merged.top = undefined;
-      merged.bottom = undefined;
+      merged.top = '';
+      merged.bottom = '';
     } else if (tryOn.top || tryOn.bottom) {
-      merged.dress = undefined;
+      merged.dress = '';
     }
     return merged;
   }, [outfit, tryOn]);
@@ -250,16 +261,16 @@ export const DressUpStudio: React.FC<Props> = ({
     if (item.slot === 'eyes') next.eyes = item.id;
     else if (item.slot === 'mouth') next.mouth = item.id;
     else if (item.slot === 'dress') {
-      next.dress = next.dress === item.id ? undefined : item.id;
+      next.dress = next.dress === item.id ? '' : item.id;
       if (next.dress) {
-        next.top = undefined;
-        next.bottom = undefined;
+        next.top = '';
+        next.bottom = '';
       }
     } else if (item.slot === 'top' || item.slot === 'bottom') {
-      next[item.slot] = next[item.slot] === item.id ? undefined : item.id;
-      if (next[item.slot]) next.dress = undefined;
+      next[item.slot] = next[item.slot] === item.id ? '' : item.id;
+      if (next[item.slot]) next.dress = '';
     } else {
-      next[item.slot] = next[item.slot] === item.id ? undefined : item.id;
+      next[item.slot] = next[item.slot] === item.id ? '' : item.id;
     }
     return next;
   };
@@ -311,7 +322,7 @@ export const DressUpStudio: React.FC<Props> = ({
     const nextTryOn: Partial<EquippedOutfit> = { ...tryOn };
     for (const s of tabMeta.slots) {
       if (s === 'eyes' || s === 'mouth') continue;
-      nextOutfit[s] = undefined;
+      nextOutfit[s] = '';
       delete nextTryOn[s];
     }
     setTryOn(nextTryOn);
@@ -336,27 +347,27 @@ export const DressUpStudio: React.FC<Props> = ({
     sfx.pop();
     pulseKitty();
     setTryOn({});
-    const pickOwned = (slot: DressSlot) => {
+    const pickOwned = (slot: DressSlot): string => {
       const items = DRESS_ITEMS.filter((i) => i.slot === slot && isDressItemOwned(i.id, unlockedFashion));
-      if (items.length === 0) return undefined;
+      if (items.length === 0) return '';
       return items[Math.floor(Math.random() * items.length)].id;
     };
     const useDress = Math.random() > 0.35;
     const randCat = unlockedCats[Math.floor(Math.random() * unlockedCats.length)] ?? currentCat;
     const next: EquippedOutfit = {
       catId: randCat.id,
-      eyes: pickOwned('eyes') ?? 'eyes-happy',
-      mouth: pickOwned('mouth') ?? 'mouth-cat',
-      head: Math.random() > 0.2 ? pickOwned('head') : undefined,
-      dress: useDress ? pickOwned('dress') : undefined,
-      top: !useDress ? pickOwned('top') : undefined,
-      bottom: !useDress ? pickOwned('bottom') : undefined,
+      eyes: pickOwned('eyes') || 'eyes-happy',
+      mouth: pickOwned('mouth') || 'mouth-cat',
+      head: Math.random() > 0.2 ? pickOwned('head') : '',
+      dress: useDress ? pickOwned('dress') : '',
+      top: !useDress ? pickOwned('top') : '',
+      bottom: !useDress ? pickOwned('bottom') : '',
       shoes: pickOwned('shoes'),
-      glasses: Math.random() > 0.5 ? pickOwned('glasses') : undefined,
-      wings: Math.random() > 0.4 ? pickOwned('wings') : undefined,
-      handheld: Math.random() > 0.4 ? pickOwned('handheld') : undefined,
-      neck: Math.random() > 0.45 ? pickOwned('neck') : undefined,
-      aura: Math.random() > 0.45 ? pickOwned('aura') : undefined,
+      glasses: Math.random() > 0.5 ? pickOwned('glasses') : '',
+      wings: Math.random() > 0.4 ? pickOwned('wings') : '',
+      handheld: Math.random() > 0.4 ? pickOwned('handheld') : '',
+      neck: Math.random() > 0.45 ? pickOwned('neck') : '',
+      aura: Math.random() > 0.45 ? pickOwned('aura') : '',
       scene: pickOwned('scene'),
     };
     onChangeOutfit(next);
@@ -794,7 +805,7 @@ export const DressUpStudio: React.FC<Props> = ({
                           : 'bg-plum-950/75 border-white/10 hover:border-candy-pink/60'
                       }`}
                     >
-                      <NeocatArt cat={cat} className="w-full h-full rounded-xl" />
+                      <NeocatArt visual={cat.visual} imageUrl={cat.imageUrl} className="w-full h-full rounded-xl" />
                       {maxTier > 1 && (
                         <span
                           className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${getTierBadgeClasses(maxTier)}`}
@@ -853,8 +864,7 @@ export const DressUpStudio: React.FC<Props> = ({
 
                       {owned && finishMeta && (
                         <span
-                          className="absolute top-1 left-1 w-4 h-4 rounded-full border border-white shadow"
-                          style={{ background: finishMeta.badgeGradient }}
+                          className={`absolute top-1 left-1 w-4 h-4 rounded-full border shadow ${finishMeta.badgeBg}`}
                         />
                       )}
 
@@ -942,11 +952,10 @@ export const DressUpStudio: React.FC<Props> = ({
                               sfx.pop();
                               onChangeItemFinish(activeSelectedDef.id, fin);
                             }}
-                            style={{ background: meta.badgeGradient }}
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold text-plum-950 border ${
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${meta.badgeBg} ${
                               activeSelectedFinish === fin
-                                ? 'border-white ring-2 ring-white/80'
-                                : 'border-black/20 opacity-85'
+                                ? 'ring-2 ring-white/90'
+                                : 'opacity-85'
                             }`}
                           >
                             {meta.label[locale]}
@@ -1056,19 +1065,18 @@ export const DressUpStudio: React.FC<Props> = ({
               </div>
 
               <div className="w-32 h-32 mx-auto rounded-3xl bg-plum-950 border-2 border-white/25 p-2 mb-3 shadow-inner">
-                <ItemThumbnail item={wonBooster.item} finish={wonBooster.finishWon} />
+                <ItemThumbnail item={wonBooster.item} finish={wonBooster.finish} />
               </div>
 
               <h3 className="text-xl font-extrabold text-white mb-1">
                 {wonBooster.item.label[locale]}
               </h3>
 
-              {wonBooster.finishWon !== 'none' && ITEM_FINISH_BY_ID[wonBooster.finishWon] && (
+              {wonBooster.finish !== 'none' && ITEM_FINISH_BY_ID[wonBooster.finish] && (
                 <div
-                  style={{ background: ITEM_FINISH_BY_ID[wonBooster.finishWon].badgeGradient }}
-                  className="inline-block px-3 py-0.5 rounded-full text-xs font-extrabold text-plum-950 mb-4"
+                  className={`inline-block px-3 py-0.5 rounded-full text-xs font-extrabold border mb-4 ${ITEM_FINISH_BY_ID[wonBooster.finish].badgeBg}`}
                 >
-                  ✨ {ITEM_FINISH_BY_ID[wonBooster.finishWon].label[locale]}
+                  ✨ {ITEM_FINISH_BY_ID[wonBooster.finish].label[locale]}
                 </div>
               )}
 

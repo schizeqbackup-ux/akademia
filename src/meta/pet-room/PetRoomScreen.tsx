@@ -584,10 +584,10 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.6 }}
               style={{
-                left: `${Math.min(72, Math.max(26, catPos.x))}%`,
-                top: `${Math.max(14, catPos.y - 26)}%`,
+                left: `${Math.min(76, Math.max(24, catPos.x))}%`,
+                top: '18%',
               }}
-              className="absolute -translate-x-1/2 -translate-y-full z-40 flex items-center gap-2.5 bg-white/95 border-3 border-candy-mint rounded-3xl px-3 py-2 shadow-2xl"
+              className="absolute -translate-x-1/2 z-40 flex items-center gap-2.5 bg-white/95 border-3 border-candy-mint rounded-3xl px-3 py-2 shadow-2xl"
             >
               <motion.button
                 type="button"
@@ -662,16 +662,15 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
           🐭
         </motion.button>
 
-        {/* === KICIA (Moves across the room & swaps poses!) === */}
+        {/* === KICIA (Moves across the room & swaps poses, always visible) === */}
         <motion.div
           animate={{
-            left: `${catPos.x}%`,
-            top: `${catPos.y}%`,
+            left: `${Math.min(82, Math.max(18, catPos.x))}%`,
+            top: `${Math.min(78, Math.max(36, catPos.y))}%`,
           }}
           transition={{ type: 'spring', stiffness: 115, damping: 16 }}
           className="absolute -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center pointer-events-auto"
         >
-          {/* Ground contact shadow */}
           <div className="absolute bottom-2 w-32 sm:w-44 h-6 rounded-full bg-black/25 blur-md pointer-events-none" />
 
           <motion.button
@@ -680,13 +679,13 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
             aria-label="Kicia"
             animate={
               pose === 'sleep'
-                ? { scaleY: [1, 0.96, 1], y: 10 }
+                ? { scaleY: [1, 0.96, 1], y: 8 }
                 : pose === 'eat'
-                ? { y: [0, 8, -2, 8, 0], scaleY: [1, 0.94, 1.03, 0.94, 1] }
+                ? { y: [0, 6, -2, 6, 0], scaleY: [1, 0.94, 1.03, 0.94, 1] }
                 : pose === 'jump'
-                ? { y: [0, -24, 0, -14, 0], rotate: [0, -6, 6, 0] }
+                ? { y: [0, -20, 0, -12, 0], rotate: [0, -5, 5, 0] }
                 : pose === 'happy'
-                ? { scale: [1, 1.08, 0.96, 1.03, 1] }
+                ? { scale: [1, 1.07, 0.96, 1.03, 1] }
                 : { y: [0, -3, 0], scaleY: [1, 1.02, 1] }
             }
             transition={
@@ -704,7 +703,7 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
               style={{ transform: catFacingLeft ? 'scaleX(-1)' : 'scaleX(1)' }}
             >
               <img
-                src={`${POSE_SRC[pose]}?v=095`}
+                src={`${POSE_SRC[pose] || '/pet/kicia.png'}?v=097`}
                 alt="Kicia"
                 draggable={false}
                 onError={(e) => {

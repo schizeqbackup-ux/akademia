@@ -65,6 +65,7 @@ import { PawCrownEngine } from './engines/tic-tac-toe/PawCrownEngine';
 import { CatTetrisEngine } from './engines/tetris/CatTetrisEngine';
 import { CatArkanoidEngine } from './engines/arkanoid/CatArkanoidEngine';
 import { DictationEngine } from './engines/word-scramble/DictationEngine';
+import { WordBuilderEngine } from './engines/word-builder/WordBuilderEngine';
 import { DictionaryScreen } from './engines/dictionary/DictionaryScreen';
 import { ColoringEngine } from './engines/coloring/ColoringEngine';
 import { DressUpStudio } from './engines/dressup/DressUpStudio';
@@ -83,6 +84,7 @@ type Screen =
   | 'play-reading'
   | 'dictation'
   | 'play-crossword'
+  | 'play-word-builder'
   | 'play-math'
   | 'play-memo'
   | 'play-paw-crown'
@@ -99,7 +101,7 @@ type Screen =
 
 function screenToModule(screen: Screen): TrackedModuleId | null {
   if (screen === 'play-paw-crown' || screen === 'play-tetris' || screen === 'play-arkanoid') return 'arcade';
-  if (screen === 'play-scramble' || screen === 'scramble-levels' || screen === 'play-reading' || screen === 'dictation') return 'word-scramble';
+  if (screen === 'play-scramble' || screen === 'scramble-levels' || screen === 'play-reading' || screen === 'dictation' || screen === 'play-word-builder') return 'word-scramble';
   if (screen === 'play-crossword') return 'crossword';
   if (screen === 'play-math') return 'math';
   if (screen === 'dictionary') return 'dictionary';
@@ -113,7 +115,7 @@ function screenToModule(screen: Screen): TrackedModuleId | null {
   return null;
 }
 
-type RewardMode = 'scramble' | 'reading' | 'dictation' | 'crossword' | 'math' | 'memo';
+type RewardMode = 'scramble' | 'reading' | 'dictation' | 'crossword' | 'word-builder' | 'math' | 'memo';
 
 function isPerfectResult(result: EngineResult): boolean {
   if (result.isPerfect !== undefined) return result.isPerfect;
@@ -300,6 +302,12 @@ export default function App() {
       }),
       ...(mode === 'math' && {
         mathRoundsCompleted: (updated.mathRoundsCompleted ?? 0) + 1,
+      }),
+      ...(mode === 'word-builder' && {
+        wordBuilderRounds: (updated.wordBuilderRounds ?? 0) + 1,
+        wordBuilderWordsFound:
+          (updated.wordBuilderWordsFound ?? 0) +
+          result.wordEvents.filter((ev) => ev.solved).length,
       }),
     };
     updateProfile(updated);
@@ -705,6 +713,20 @@ export default function App() {
                 onClick={() => {
                   sfx.pop();
                   setRunKey((k) => k + 1);
+                  navigateTo('play-word-builder');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/70 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="word-builder" locale={locale} className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-base md:text-lg font-bold text-white">{t.tileWordBuilder}</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  setRunKey((k) => k + 1);
                   navigateTo('play-math');
                 }}
                 className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-mint/55 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
@@ -1018,6 +1040,18 @@ export default function App() {
           />
         )}
 
+        {screen === 'play-word-builder' && (
+          <WordBuilderEngine
+            key={runKey}
+            locale={locale}
+            onComplete={(result) => handleGameComplete('word-builder', result)}
+            onExit={() => {
+              sfx.back();
+              navigateTo('home');
+            }}
+          />
+        )}
+
         {screen === 'play-crossword' && (
           <CrosswordEngine
             key={runKey}
@@ -1307,6 +1341,21 @@ export default function App() {
                 )}
 
                 {rewardSummary.mode === 'memo' && (
+                  <GameButton
+                    variant="purple"
+                    onClick={() => {
+                      sfx.pop();
+                      setRewardSummary(null);
+                      setRunKey((k) => k + 1);
+                    }}
+                    className="w-full py-2.5 text-base"
+                  >
+                    <Play className="w-5 h-5 fill-current" />
+                    {t.play}
+                  </GameButton>
+                )}
+
+                {rewardSummary.mode === 'word-builder' && (
                   <GameButton
                     variant="purple"
                     onClick={() => {

@@ -116,6 +116,8 @@ export function createDefaultProfile(): PlayerProfile {
     boostersOpened: 0,
     crosswordsCompleted: 0,
     mathRoundsCompleted: 0,
+    wordBuilderRounds: 0,
+    wordBuilderWordsFound: 0,
     perfectRoundsCompleted: 0,
     equippedOutfit: { ...DEFAULT_EQUIPPED_OUTFIT },
     pet: {
@@ -491,6 +493,8 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     boostersOpened: safeCounter(raw.boostersOpened, 0),
     crosswordsCompleted: safeCounter(raw.crosswordsCompleted, 0),
     mathRoundsCompleted: safeCounter(raw.mathRoundsCompleted, 0),
+    wordBuilderRounds: safeCounter(raw.wordBuilderRounds, 0),
+    wordBuilderWordsFound: safeCounter(raw.wordBuilderWordsFound, 0),
     perfectRoundsCompleted: safeCounter(raw.perfectRoundsCompleted, 0),
     equippedOutfit: sanitizeOutfit(raw.equippedOutfit),
     pet: { ...base.pet, ...(raw.pet ?? {}) },

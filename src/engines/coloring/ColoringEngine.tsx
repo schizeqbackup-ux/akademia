@@ -74,6 +74,11 @@ const PAGES: ColoringPageDef[] = [
   { id: 'milk-butterfly-kitty', src: '/coloring/milk-butterfly-kitty.png', label: { pl: 'Kotek z mlekiem i motylem', en: 'Milk & Butterfly Kitty', nl: 'Katje met melk en vlinder' } },
   { id: 'fluffy-heart-kitty', src: '/coloring/fluffy-heart-kitty.png', label: { pl: 'Puchaty kotek z sercem', en: 'Fluffy Heart Kitty', nl: 'Pluizig katje met hart' } },
   { id: 'sun-stars-kitty', src: '/coloring/sun-stars-kitty.png', label: { pl: 'Kotek ze słoneczkiem', en: 'Sunny Kitty', nl: 'Katje met zonnetje' } },
+  { id: 'rainbow-clouds-kitties', src: '/coloring/rainbow-clouds-kitties.png', label: { pl: 'Tęcza na chmurkach', en: 'Rainbow Clouds Kitties', nl: 'Regenboogwolken katjes' } },
+  { id: 'rainbow-plush-kitty', src: '/coloring/rainbow-plush-kitty.png', label: { pl: 'Kotek na tęczy', en: 'Plush Kitty Rainbow', nl: 'Knuffelkatje op regenboog' } },
+  { id: 'plush-kitty', src: '/coloring/plush-kitty.png', label: { pl: 'Pluszowy kotek', en: 'Plush Kitty', nl: 'Knuffelkatje' } },
+  { id: 'striped-doll', src: '/coloring/striped-doll.png', label: { pl: 'Laleczka w paski', en: 'Striped Doll', nl: 'Gestreepte pop' } },
+  { id: 'ladybug-doll', src: '/coloring/ladybug-doll.png', label: { pl: 'Laleczka w biedronki', en: 'Ladybug Doll', nl: 'Lieveheersbeestjes pop' } },
 ];
 
 const CANVAS_W = 800;
@@ -514,7 +519,7 @@ export const ColoringEngine: React.FC<Props> = ({
                   setActivePage(p);
                 }}
                 aria-label={p.label[locale]}
-                className={`relative aspect-[800/976] rounded-[1.4rem] bg-white p-1.5 border-3 flex items-center justify-center shadow-xl transition-all hover:scale-[1.03] overflow-hidden ${
+                className={`relative w-full aspect-[800/976] rounded-[1.4rem] bg-white p-1.5 border-3 flex items-center justify-center shadow-xl transition-all hover:scale-[1.03] overflow-hidden ${
                   done ? 'border-candy-mint ring-2 ring-candy-mint/40' : 'border-candy-pink/55'
                 }`}
               >

@@ -1,0 +1,62 @@
+import { Locale } from '../core/types';
+
+/**
+ * Lightweight child-friendly bonus words (2-5 letters) accepted in Word Builder
+ * when a player forms a valid real word outside the round's picture-dictionary targets.
+ */
+export const BONUS_WORDS: Record<Locale, string[]> = {
+  pl: [
+    'MAMA', 'TATA', 'BABA', 'DZIAD', 'SYN', 'BRAT', 'PAN', 'PANI', 'ON', 'ONA', 'MY', 'WY',
+    'SEN', 'LOT', 'ROK', 'DZIEN', 'NOC', 'CZAS', 'WIEK', 'LATO', 'ZIMA', 'MAJ', 'MARZEC',
+    'SOK', 'SOS', 'SOL', 'SER', 'RYZ', 'MAKA', 'KREM', 'KAWA', 'WODA', 'MLEKO', 'CHLEB',
+    'DOM', 'DOMY', 'POKOJ', 'STOL', 'KOC', 'MUR', 'PLOT', 'MOST', 'PORT', 'TOR', 'DROGA',
+    'LAS', 'LASY', 'POLE', 'LAKA', 'STAW', 'RZEKA', 'GORA', 'KRAJ', 'PARK', 'SAD', 'OGROD',
+    'KOT', 'KOTY', 'PIES', 'PSY', 'MIS', 'LIS', 'LEW', 'KON', 'KURA', 'KOZA', 'OWCA', 'OSA',
+    'PAW', 'RAK', 'BYK', 'LOS', 'SARNA', 'WILK', 'MYSZ', 'SOWA', 'PTAK', 'RYBA', 'ZABA',
+    'OKO', 'NOS', 'UCHO', 'USTA', 'ZAB', 'REKA', 'NOGA', 'KOSC', 'WLOS', 'BRODA', 'DLON',
+    'BUT', 'BUTY', 'PAS', 'KASK', 'SZAL', 'STROJ', 'TORBA', 'KUBEK', 'KOSZ', 'KLUCZ',
+    'GRA', 'GRY', 'BAL', 'BOKS', 'GOL', 'KOLA', 'KOLO', 'KULA', 'LALKA', 'AUTO',
+    'TUSZ', 'KLIP', 'LIST', 'MAPA', 'KARTA', 'TOM', 'TEKST', 'ZNAK', 'KROK',
+    'BLASK', 'DAR', 'DARY', 'CUD', 'MOC', 'ROZA', 'LISC', 'KLOS', 'MECH', 'PIEN', 'FALA',
+    'WIATR', 'MGLA', 'SNIEG', 'LOD', 'OGIEN', 'DYM', 'PYL', 'PIASEK', 'GLINA', 'SKALA',
+    'TON', 'NUTA', 'RYM', 'GLOS', 'SMIECH', 'BIEG', 'SKOK', 'LOTY', 'REJS',
+    'WOZ', 'LODZ', 'SANKI', 'NARTY', 'WOREK', 'PUDLO', 'KOSZYK',
+    'MALA', 'MALY', 'DUZY', 'NOWY', 'STARY', 'MILY', 'DOBRY', 'ZLOTY', 'BIALY', 'SZARY',
+    'TAK', 'NIE', 'TU', 'TAM', 'JEST', 'MAM', 'MASZ', 'DAM', 'DASZ', 'BIEGA', 'LATA', 'SPI',
+  ],
+  en: [
+    'MOM', 'DAD', 'BOY', 'GIRL', 'MAN', 'SON', 'KID', 'PAL', 'PET', 'TOY', 'JOY', 'FUN',
+    'SUN', 'DAY', 'WAY', 'MAY', 'RAY', 'BAY', 'HAY', 'SKY', 'AIR', 'SEA', 'ICE', 'FOG',
+    'CAT', 'DOG', 'FOX', 'OWL', 'HEN', 'COW', 'PIG', 'BAT', 'RAT', 'ANT', 'BEE', 'BUG',
+    'APE', 'ELK', 'EEL', 'COD', 'RAM', 'EWE', 'CUB', 'PUP', 'KIT', 'JAY', 'EMU',
+    'CAR', 'BUS', 'VAN', 'CAB', 'JET', 'SUB', 'BOAT', 'SHIP', 'CART', 'SLED', 'BIKE', 'TRAM',
+    'HAT', 'CAP', 'TIE', 'TOP', 'BAG', 'BOX', 'CUP', 'MUG', 'POT', 'PAN', 'JAR', 'CAN',
+    'BED', 'RUG', 'MAT', 'KEY', 'PEN', 'PIN', 'MAP', 'LOG', 'NET', 'WEB', 'ROD', 'BOW',
+    'RED', 'TAN', 'GOLD', 'BLUE', 'PINK', 'GRAY', 'DARK', 'WARM', 'COOL', 'SOFT', 'FAST',
+    'EYE', 'EAR', 'ARM', 'LEG', 'TOE', 'LIP', 'JAW', 'RIB', 'HIP', 'PAW', 'FIN', 'FUR',
+    'TEA', 'PIE', 'JAM', 'HAM', 'EGG', 'NUT', 'PEA', 'FIG', 'OAT', 'RYE', 'BUN', 'DIP',
+    'RUN', 'HOP', 'SIT', 'NAP', 'EAT', 'SIP', 'WIN', 'HIT', 'DIG', 'CUT', 'MIX', 'FIX',
+    'STAR', 'MOON', 'RAIN', 'WIND', 'SNOW', 'WAVE', 'ROCK', 'SAND', 'LAND', 'TREE', 'LEAF',
+    'ROSE', 'LILY', 'MOSS', 'FERN', 'SEED', 'ROOT', 'STEM', 'BARK', 'WOOD', 'FIRE',
+    'CAKE', 'MILK', 'SALT', 'SOUP', 'RICE', 'CORN', 'BEAN', 'PEAR', 'PLUM', 'LIME', 'BEET',
+    'BOOK', 'BELL', 'DOOR', 'ROOF', 'WALL', 'ROOM', 'LAMP', 'SOFA', 'DESK', 'LOCK', 'RING',
+    'GAME', 'PLAY', 'SONG', 'NOTE', 'DRUM', 'HORN', 'BALL', 'GOAL', 'TEAM', 'RACE', 'JUMP',
+  ],
+  nl: [
+    'MAMA', 'PAPA', 'OPA', 'OMA', 'MAN', 'VROUW', 'KIND', 'ZOON', 'OOM', 'TANTE', 'VRIEND',
+    'KAT', 'HOND', 'VOS', 'UIL', 'KIP', 'KOE', 'VIS', 'BIJ', 'AAP', 'RAT', 'DAS', 'TOR',
+    'BEER', 'WOLF', 'HERT', 'EEND', 'GEIT', 'HAAN', 'KWAL', 'SPIN', 'RUPS', 'SLAK', 'MUIS',
+    'ZON', 'MAAN', 'STER', 'WOLK', 'WIND', 'GOLF', 'IJS', 'VUUR', 'ROOK', 'ZAND', 'LAND',
+    'BOS', 'BOOM', 'BLAD', 'TAK', 'ROOS', 'MOS', 'KIEM', 'NEST', 'VEER', 'BERG', 'ZEE',
+    'HUIS', 'DAK', 'MUUR', 'DEUR', 'RAAM', 'BED', 'BANK', 'TAFEL', 'LAMP', 'VAAS', 'SLOT',
+    'KOP', 'KOM', 'PAN', 'MES', 'VORK', 'BORD', 'TAS', 'DOOS', 'MAND', 'MAP', 'PEN', 'BOEK',
+    'AUTO', 'BUS', 'TRAM', 'BOOT', 'KANO', 'KAR', 'SLEE', 'BRUG', 'SPOOR', 'WEG', 'PAD',
+    'HOED', 'PET', 'JAS', 'TRUI', 'ROK', 'JURK', 'SOK', 'RING', 'HAK', 'RIEM',
+    'OOG', 'OOR', 'NEUS', 'MOND', 'TAND', 'HAND', 'VOET', 'BEEN', 'ARM', 'KNIE', 'HAAR',
+    'THEE', 'MELK', 'SAP', 'SOEP', 'KAAS', 'EI', 'HAM', 'JAM', 'PAP', 'ROOM', 'MEEL', 'ZOUT',
+    'PEER', 'PRUIM', 'BES', 'KOOL', 'BIET', 'BOON', 'NOOT', 'UI', 'MAIS', 'LIMOEN', 'MANGO',
+    'ROOD', 'GEEL', 'ROZE', 'WIT', 'PAARS', 'GRIJS', 'GOUD', 'GROEN', 'BLAUW', 'BRUIN',
+    'BAL', 'SPEL', 'DOEL', 'LIED', 'TENT', 'BOOG', 'SKI', 'TON', 'BEL', 'KLOK',
+    'DAG', 'JAAR', 'TIJD', 'UUR', 'NACHT', 'ZOMER', 'WINTER', 'LENTE', 'HERFST', 'FEEST',
+  ],
+};

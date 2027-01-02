@@ -2,7 +2,7 @@ import React from 'react';
 import { Locale } from '../../core/types';
 
 interface Props {
-  game: 'words' | 'reading' | 'dictation' | 'crossword' | 'math' | 'memo' | 'paw-crown' | 'tetris' | 'arkanoid' | 'dictionary' | 'coloring' | 'dressup' | 'gallery' | 'settings';
+  game: 'words' | 'reading' | 'dictation' | 'crossword' | 'word-builder' | 'math' | 'memo' | 'paw-crown' | 'tetris' | 'arkanoid' | 'dictionary' | 'coloring' | 'dressup' | 'gallery' | 'settings';
   className?: string;
   locale?: Locale;
 }
@@ -226,6 +226,32 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
           <circle cx="77" cy="55" r="2" fill="#1D132E" />
           <path d="M70 59 L74 59 L72 61 Z" fill="#FF5CA8" />
         </g>
+      </svg>
+    );
+  }
+
+  if (game === 'word-builder') {
+    const letters = locale === 'pl' ? ['K', 'O', 'T'] : locale === 'nl' ? ['K', 'A', 'T'] : ['C', 'A', 'T'];
+    return (
+      <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
+        <circle cx="60" cy="60" r="46" fill="#F472B6" fillOpacity="0.18" />
+        <g transform="translate(18 46) rotate(-10)">
+          <rect width="28" height="28" rx="8" fill="#FF5CA8" stroke="#FFF1F2" strokeWidth="2.5" />
+          <text x="14" y="20" textAnchor="middle" fill="#FFFFFF" fontSize="16" fontWeight="900">{letters[0]}</text>
+        </g>
+        <g transform="translate(46 34) rotate(5)">
+          <rect width="30" height="30" rx="8" fill="#A855F7" stroke="#F5F3FF" strokeWidth="2.5" />
+          <text x="15" y="21" textAnchor="middle" fill="#FFFFFF" fontSize="17" fontWeight="900">{letters[1]}</text>
+        </g>
+        <g transform="translate(74 48) rotate(11)">
+          <rect width="28" height="28" rx="8" fill="#34D399" stroke="#ECFDF5" strokeWidth="2.5" />
+          <text x="14" y="20" textAnchor="middle" fill="#130D1E" fontSize="16" fontWeight="900">{letters[2]}</text>
+        </g>
+        <rect x="24" y="82" width="72" height="14" rx="7" fill="#1D132E" stroke="#FACC15" strokeWidth="2.5" />
+        <circle cx="42" cy="89" r="3" fill="#FF5CA8" />
+        <circle cx="60" cy="89" r="3" fill="#A855F7" />
+        <circle cx="78" cy="89" r="3" fill="#34D399" />
+        <path d="M94 22 L97 29 L104 30 L98 35 L100 42 L94 38 L88 42 L90 35 L84 30 L91 29 Z" fill="#FACC15" />
       </svg>
     );
   }

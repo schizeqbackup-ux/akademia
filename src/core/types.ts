@@ -387,6 +387,8 @@ export interface PlayerProfile {
   boostersOpened: number;
   crosswordsCompleted: number;
   mathRoundsCompleted: number;
+  wordBuilderRounds?: number;
+  wordBuilderWordsFound?: number;
   perfectRoundsCompleted: number;
   equippedOutfit: EquippedOutfit;
   pet: PetState;

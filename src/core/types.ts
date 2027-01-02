@@ -36,7 +36,8 @@ export type TrackedModuleId =
   | 'cat-album'
   | 'fashion-shop'
   | 'child-profile'
-  | 'gallery';
+  | 'gallery'
+  | 'arcade';
 
 export interface WordAttemptRecord {
   wordId: string;

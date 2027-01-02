@@ -6,6 +6,9 @@ import {
   FashionSeriesId,
   FashionSeriesMeta,
   ItemFinish,
+  CatAccessory,
+  CatProp,
+  CatCardDef,
 } from '../core/types';
 
 export const FASHION_BOOSTER_COST = 15;
@@ -240,6 +243,11 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'head-headphones', slot: 'head', series: 'casual', emoji: '🎧', color: '#38BDF8', label: { pl: 'Słuchawki', en: 'Headphones', nl: 'Koptelefoon' } },
   { id: 'head-party', slot: 'head', series: 'casual', emoji: '🎉', color: '#34D399', label: { pl: 'Czapeczka', en: 'Party Hat', nl: 'Feesthoed' } },
   { id: 'head-chef', slot: 'head', series: 'casual', emoji: '👨‍🍳', color: '#F8FAFC', label: { pl: 'Czapka Szefa Kuchni', en: 'Chef Hat', nl: 'Koksmuts' } },
+  { id: 'head-berry', slot: 'head', series: 'casual', emoji: '🫐', color: '#7C3AED', label: { pl: 'Opaska Jagódki', en: 'Berry Headband', nl: 'Bessenband' } },
+  { id: 'head-laurel', slot: 'head', series: 'royal', emoji: '🌿', color: '#34D399', label: { pl: 'Wieniec Laurowy', en: 'Laurel Wreath', nl: 'Laurierkrans' } },
+  { id: 'head-pirate', slot: 'head', series: 'scenes', emoji: '🏴‍☠️', color: '#1E293B', label: { pl: 'Kapelusz Piratki', en: 'Pirate Hat', nl: 'Piratenhoed' } },
+  { id: 'head-astro', slot: 'head', series: 'magic', emoji: '🚀', color: '#CBD5E1', label: { pl: 'Hełm Kosmiczny', en: 'Space Helmet', nl: 'Ruimtehelm' } },
+  { id: 'head-sleep-cap', slot: 'head', series: 'casual', emoji: '🌙', color: '#818CF8', label: { pl: 'Czepek do Spania', en: 'Sleep Cap', nl: 'Slaapmuts' } },
   { id: 'head-labubu-pink', slot: 'head', series: 'magic', color: '#F472B6', emoji: '🧸', label: { pl: 'Labubu Róż', en: 'Labubu Pink', nl: 'Labubu Roze' } },
   { id: 'head-labubu-mint', slot: 'head', series: 'magic', color: '#34D399', emoji: '🧸', label: { pl: 'Labubu Mięta', en: 'Labubu Mint', nl: 'Labubu Munt' } },
   { id: 'head-labubu-sky', slot: 'head', series: 'magic', color: '#38BDF8', emoji: '🧸', label: { pl: 'Labubu Niebo', en: 'Labubu Sky', nl: 'Labubu Blauw' } },
@@ -308,6 +316,9 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'hand-mouse', slot: 'handheld', series: 'casual', emoji: '🐭', color: '#CBD5E1', label: { pl: 'Mała Myszka', en: 'Little Mouse', nl: 'Klein Muisje' } },
   { id: 'prop_donut', slot: 'handheld', series: 'casual', emoji: '🍩', color: '#F472B6', label: { pl: 'Pączek', en: 'Donut', nl: 'Donut' } },
   { id: 'prop_trophy', slot: 'handheld', series: 'royal', emoji: '🏆', color: '#FACC15', label: { pl: 'Trofeum', en: 'Trophy', nl: 'Trofee' } },
+  { id: 'hand-yarn', slot: 'handheld', series: 'casual', emoji: '🧶', color: '#F472B6', label: { pl: 'Kłębek Włóczki', en: 'Ball of Yarn', nl: 'Bol Wol' } },
+  { id: 'hand-teacup', slot: 'handheld', series: 'scenes', emoji: '🍵', color: '#F8FAFC', label: { pl: 'Filiżanka Herbaty', en: 'Cup of Tea', nl: 'Kopje Thee' } },
+  { id: 'hand-book', slot: 'handheld', series: 'casual', emoji: '📖', color: '#38BDF8', label: { pl: 'Kocia Książka', en: 'Kitty Book', nl: 'Kattenboek' } },
 
   // === NECK ===
   { id: 'neck-bowtie', slot: 'neck', series: 'royal', starter: true, emoji: '🎀', color: '#FF5CA8', label: { pl: 'Muszka', en: 'Bowtie', nl: 'Strikje' } },
@@ -318,6 +329,7 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'aura-sparkles', slot: 'aura', series: 'magic', starter: true, emoji: '✨', color: '#FACC15', label: { pl: 'Iskierki', en: 'Sparkles', nl: 'Sterretjes' } },
   { id: 'aura-hearts', slot: 'aura', series: 'royal', emoji: '💖', color: '#FF5CA8', label: { pl: 'Serduszka', en: 'Hearts', nl: 'Hartjes' } },
   { id: 'aura-rainbow', slot: 'aura', series: 'scenes', emoji: '🌈', color: '#34D399', label: { pl: 'Tęcza', en: 'Rainbow', nl: 'Regenboog' } },
+  { id: 'aura-moon', slot: 'aura', series: 'magic', emoji: '🌙', color: '#FDE68A', label: { pl: 'Księżycowa Aura', en: 'Moon Aura', nl: 'Maan Aura' } },
 
   // === SCENES (24 base + 5 extra = 29 unique drawn SVG scenes) ===
   { id: 'scene-palace', slot: 'scene', series: 'scenes', starter: true, emoji: '🏰', color: '#701A75', label: { pl: 'Pałac', en: 'Palace', nl: 'Paleis' } },
@@ -351,6 +363,25 @@ export const DRESS_ITEMS: DressItemDef[] = [
 export const DRESS_ITEM_BY_ID: Record<string, DressItemDef> = Object.fromEntries(
   DRESS_ITEMS.map((item) => [item.id, item])
 );
+
+const CAT_ACCESSORY_FASHION_ID: Partial<Record<CatAccessory, string>> = {
+  crown: 'head-crown', tiara: 'head-tiara', bow: 'head-bow', flower: 'head-flower',
+  'witch-hat': 'head-witch', halo: 'head-halo', 'party-hat': 'head-party',
+  headphones: 'head-headphones', 'sleep-cap': 'head-sleep-cap', unicorn: 'head-unicorn',
+  berry: 'head-berry', 'chef-hat': 'head-chef', laurel: 'head-laurel', pirate: 'head-pirate',
+  astro: 'head-astro', dino: 'hood-dino',
+};
+const CAT_PROP_FASHION_ID: Partial<Record<CatProp, string>> = {
+  sparkles: 'aura-sparkles', hearts: 'aura-hearts', cupcake: 'prop_cupcake', donut: 'prop_donut',
+  icecream: 'hand-icecream', wand: 'hand-wand', moon: 'aura-moon', yarn: 'hand-yarn',
+  teacup: 'hand-teacup', music: 'prop_mic', confetti: 'aura-sparkles', zzz: 'aura-moon',
+  trophy: 'prop_trophy', 'star-badge': 'prop_trophy', book: 'hand-book', rainbow: 'aura-rainbow',
+};
+
+export function getFashionIdsForCatCard(card: CatCardDef): string[] {
+  const candidates = [CAT_ACCESSORY_FASHION_ID[card.visual.accessory], CAT_PROP_FASHION_ID[card.visual.prop]];
+  return Array.from(new Set(candidates.filter((id): id is string => Boolean(id && DRESS_ITEM_BY_ID[id] && !DRESS_ITEM_BY_ID[id].starter))));
+}
 
 export const DEFAULT_EQUIPPED_OUTFIT: EquippedOutfit = {
   catId: 'cat-royal-1',

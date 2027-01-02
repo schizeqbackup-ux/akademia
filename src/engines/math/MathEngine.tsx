@@ -849,9 +849,9 @@ export const MathEngine: React.FC<Props> = ({
         </div>
       </motion.div>
 
-      </div>
       </>
       )}
+      </div>
 
       {/* Right Column on PC: Bottom Keypad OR Learning Confirm */}
       <div className="md:col-span-5">

@@ -50,6 +50,7 @@ import {
   FASHION_BOOSTER_COST,
   rollFashionBooster,
   rollUpgradedFashionBooster,
+  getFashionIdsForCatCard,
 } from './content/fashionCatalog';
 import { AvatarArt } from './shared/components/AvatarArt';
 import { TopBar } from './shared/components/TopBar';
@@ -61,6 +62,8 @@ import { CrosswordEngine } from './engines/crossword/CrosswordEngine';
 import { MathEngine } from './engines/math/MathEngine';
 import { MemoEngine } from './engines/memo/MemoEngine';
 import { PawCrownEngine } from './engines/tic-tac-toe/PawCrownEngine';
+import { CatTetrisEngine } from './engines/tetris/CatTetrisEngine';
+import { CatArkanoidEngine } from './engines/arkanoid/CatArkanoidEngine';
 import { DictationEngine } from './engines/word-scramble/DictationEngine';
 import { DictionaryScreen } from './engines/dictionary/DictionaryScreen';
 import { ColoringEngine } from './engines/coloring/ColoringEngine';
@@ -83,6 +86,8 @@ type Screen =
   | 'play-math'
   | 'play-memo'
   | 'play-paw-crown'
+  | 'play-tetris'
+  | 'play-arkanoid'
   | 'dictionary'
   | 'coloring'
   | 'dressup'
@@ -93,6 +98,7 @@ type Screen =
   | 'parent';
 
 function screenToModule(screen: Screen): TrackedModuleId | null {
+  if (screen === 'play-paw-crown' || screen === 'play-tetris' || screen === 'play-arkanoid') return 'arcade';
   if (screen === 'play-scramble' || screen === 'scramble-levels' || screen === 'play-reading' || screen === 'dictation') return 'word-scramble';
   if (screen === 'play-crossword') return 'crossword';
   if (screen === 'play-math') return 'math';
@@ -317,6 +323,10 @@ export default function App() {
         ...(profile.catCardTiers ?? {}),
         [roll.card.id]: roll.newTier,
       },
+      unlockedFashionIds: Array.from(new Set([
+        ...(profile.unlockedFashionIds ?? []),
+        ...getFashionIdsForCatCard(roll.card),
+      ])),
     });
     return roll;
   };
@@ -603,7 +613,7 @@ export default function App() {
               </button>
             </div>
 
-            {/* Uniform 8-Tile Grid (2 cols mobile, 4 cols desktop) */}
+            {/* Main game menu (2 cols mobile, 4 cols desktop) */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 my-1.5 pb-2">
               <motion.button
                 type="button"
@@ -686,6 +696,34 @@ export default function App() {
               >
                 <GameTileArtwork game="paw-crown" className="w-20 h-20 sm:w-24 sm:h-24" />
                 <span className="text-base md:text-lg font-bold text-white">{t.tilePawCrown}</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  setRunKey((k) => k + 1);
+                  navigateTo('play-tetris');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-mint/65 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="tetris" className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-base md:text-lg font-bold text-white">{t.tileTetris}</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  setRunKey((k) => k + 1);
+                  navigateTo('play-arkanoid');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/65 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="arkanoid" className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-base md:text-lg font-bold text-white">{t.tileArkanoid}</span>
               </motion.button>
 
               <motion.button
@@ -1007,6 +1045,28 @@ export default function App() {
 
         {screen === 'play-paw-crown' && (
           <PawCrownEngine
+            key={runKey}
+            locale={locale}
+            onExit={() => {
+              sfx.back();
+              navigateTo('home');
+            }}
+          />
+        )}
+
+        {screen === 'play-tetris' && (
+          <CatTetrisEngine
+            key={runKey}
+            locale={locale}
+            onExit={() => {
+              sfx.back();
+              navigateTo('home');
+            }}
+          />
+        )}
+
+        {screen === 'play-arkanoid' && (
+          <CatArkanoidEngine
             key={runKey}
             locale={locale}
             onExit={() => {

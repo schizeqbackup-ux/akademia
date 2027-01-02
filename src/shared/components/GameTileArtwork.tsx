@@ -2,7 +2,7 @@ import React from 'react';
 import { Locale } from '../../core/types';
 
 interface Props {
-  game: 'words' | 'reading' | 'crossword' | 'math' | 'memo' | 'paw-crown' | 'dictionary' | 'coloring' | 'dressup' | 'gallery' | 'settings';
+  game: 'words' | 'reading' | 'crossword' | 'math' | 'memo' | 'paw-crown' | 'tetris' | 'arkanoid' | 'dictionary' | 'coloring' | 'dressup' | 'gallery' | 'settings';
   className?: string;
   locale?: Locale;
 }
@@ -85,6 +85,43 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
         <path d="M96 33 Q99 27 104 29" stroke="#22C55E" strokeWidth="3" strokeLinecap="round" />
         <rect x="18" y="74" width="84" height="30" rx="12" fill="#2B1B45" stroke="#FF5CA8" strokeWidth="2.5" />
         <text x="60" y="95" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800" fontFamily="Baloo 2, sans-serif">2 + 1 = 3</text>
+      </svg>
+    );
+  }
+
+  if (game === 'arkanoid') {
+    return (
+      <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
+        <circle cx="60" cy="60" r="47" fill="#F472B6" fillOpacity="0.16" />
+        <rect x="16" y="18" width="26" height="12" rx="4" fill="#FF5CA8" stroke="#FFFFFF" strokeWidth="2" />
+        <rect x="46" y="18" width="26" height="12" rx="4" fill="#FACC15" stroke="#FFFFFF" strokeWidth="2" />
+        <rect x="76" y="18" width="26" height="12" rx="4" fill="#34D399" stroke="#FFFFFF" strokeWidth="2" />
+        <rect x="16" y="35" width="26" height="12" rx="4" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="2" />
+        <rect x="46" y="35" width="26" height="12" rx="4" fill="#A78BFA" stroke="#FFFFFF" strokeWidth="2" />
+        <rect x="76" y="35" width="26" height="12" rx="4" fill="#FB923C" stroke="#FFFFFF" strokeWidth="2" />
+        <circle cx="82" cy="67" r="7" fill="#FDE047" stroke="#FFFFFF" strokeWidth="2" />
+        <path d="M22 89 Q60 77 98 89" stroke="#FF5CA8" strokeWidth="11" strokeLinecap="round" />
+        <path d="M38 100 L42 106 L50 107 L44 112 L46 119 L38 115 L31 119 L32 112 L27 107 L34 106 Z" fill="#FACC15" />
+      </svg>
+    );
+  }
+
+  if (game === 'tetris') {
+    return (
+      <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
+        <circle cx="60" cy="60" r="47" fill="#34D399" fillOpacity="0.16" />
+        <rect x="26" y="12" width="19" height="19" rx="4" fill="#22D3EE" stroke="#E0F2FE" strokeWidth="2" />
+        <rect x="45" y="12" width="19" height="19" rx="4" fill="#A78BFA" stroke="#F5F3FF" strokeWidth="2" />
+        <rect x="64" y="12" width="19" height="19" rx="4" fill="#F472B6" stroke="#FCE7F3" strokeWidth="2" />
+        <rect x="64" y="31" width="19" height="19" rx="4" fill="#FACC15" stroke="#FEF9C3" strokeWidth="2" />
+        <rect x="45" y="50" width="19" height="19" rx="4" fill="#34D399" stroke="#D1FAE5" strokeWidth="2" />
+        <rect x="64" y="50" width="19" height="19" rx="4" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="2" />
+        <rect x="83" y="50" width="19" height="19" rx="4" fill="#FB923C" stroke="#FFEDD5" strokeWidth="2" />
+        <rect x="26" y="69" width="19" height="19" rx="4" fill="#F472B6" stroke="#FCE7F3" strokeWidth="2" />
+        <rect x="45" y="69" width="19" height="19" rx="4" fill="#A78BFA" stroke="#F5F3FF" strokeWidth="2" />
+        <rect x="64" y="69" width="19" height="19" rx="4" fill="#34D399" stroke="#D1FAE5" strokeWidth="2" />
+        <rect x="83" y="69" width="19" height="19" rx="4" fill="#FACC15" stroke="#FEF9C3" strokeWidth="2" />
+        <path d="M42 102 Q60 88 78 102" stroke="#FF5CA8" strokeWidth="5" strokeLinecap="round" />
       </svg>
     );
   }

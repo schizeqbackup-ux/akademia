@@ -13,13 +13,13 @@ import {
   WordAttemptRecord,
 } from './types';
 import { CAT_CARD_BY_ID } from '../content/catAlbum';
-import { DEFAULT_EQUIPPED_OUTFIT, DRESS_ITEM_BY_ID, resolveLegacyFashionId } from '../content/fashionCatalog';
+import { DEFAULT_EQUIPPED_OUTFIT, DRESS_ITEM_BY_ID, getFashionIdsForCatCard, resolveLegacyFashionId } from '../content/fashionCatalog';
 
 const PROFILE_KEY = 'kocia_akademia_profile_v1';
-const MIGRATION_BACKUP_KEY = 'kocia_akademia_profile_before_schema_9';
-const LOCAL_MIGRATION_BACKUP_KEY = 'kocia_akademia_profile_migration_snapshot_v9';
+const MIGRATION_BACKUP_KEY = 'kocia_akademia_profile_before_schema_10';
+const LOCAL_MIGRATION_BACKUP_KEY = 'kocia_akademia_profile_migration_snapshot_v10';
 const QUARANTINE_KEY = 'kocia_akademia_profile_quarantine_v1';
-export const CURRENT_PROFILE_SCHEMA_VERSION = 9;
+export const CURRENT_PROFILE_SCHEMA_VERSION = 10;
 
 function saveQuarantineSnapshot(raw: unknown): void {
   if (typeof window === 'undefined') return;
@@ -71,6 +71,7 @@ export function createEmptyStats(): PlayerStats {
       'fashion-shop': { visits: 0, activeSeconds: 0 },
       'child-profile': { visits: 0, activeSeconds: 0 },
       'gallery': { visits: 0, activeSeconds: 0 },
+      'arcade': { visits: 0, activeSeconds: 0 },
     },
     wordStats: {},
     mathByOp: {
@@ -395,16 +396,17 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     raw.catCardTiers as Record<string, unknown> | undefined
   );
 
-  const unlockedFashionIds = Array.isArray(raw.unlockedFashionIds)
-    ? Array.from(
-        new Set(
-          raw.unlockedFashionIds
-            .filter((id): id is string => typeof id === 'string')
-            .map((id) => resolveLegacyFashionId(id))
-            .filter((id) => Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, id))
-        )
-      )
+  const savedFashionIds = Array.isArray(raw.unlockedFashionIds)
+    ? raw.unlockedFashionIds
+        .filter((id): id is string => typeof id === 'string')
+        .map((id) => resolveLegacyFashionId(id))
+        .filter((id) => Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, id))
     : [];
+  const linkedCatFashionIds = Object.keys(catCardTiers).flatMap((catId) => {
+    const card = CAT_CARD_BY_ID[catId];
+    return card ? getFashionIdsForCatCard(card) : [];
+  });
+  const unlockedFashionIds = Array.from(new Set([...savedFashionIds, ...linkedCatFashionIds]));
 
   const validFinishes = new Set<ItemFinish>([
     'none', 'foil', 'glitter', 'gold', 'neon', 'rainbow', 'crystal', 'pearl',

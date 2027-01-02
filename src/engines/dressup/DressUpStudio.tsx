@@ -805,7 +805,7 @@ export const DressUpStudio: React.FC<Props> = ({
                           : 'bg-plum-950/75 border-white/10 hover:border-candy-pink/60'
                       }`}
                     >
-                      <NeocatArt visual={cat.visual} className="w-full h-full rounded-xl" />
+                      <NeocatArt visual={cat.visual} finish={profile.itemFinishes?.[cat.id]} className="w-full h-full rounded-xl" />
                       {maxTier > 1 && (
                         <span
                           className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${getTierBadgeClasses(maxTier)}`}
@@ -895,12 +895,12 @@ export const DressUpStudio: React.FC<Props> = ({
 
           <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2 shrink-0 min-h-[34px]">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1">
-              {tab === 'cats' && currentCatMaxTier > 1 ? (
+              {tab === 'cats' ? (
                 <>
                   <span className="text-xs font-extrabold text-white shrink-0 mr-1">
                     {currentCat.name[locale]}:
                   </span>
-                  {([1, 2, 3, 4] as CardTier[])
+                  {currentCatMaxTier > 1 && ([1, 2, 3, 4] as CardTier[])
                     .filter((tier) => tier <= currentCatMaxTier)
                     .map((tier) => (
                       <button
@@ -919,6 +919,23 @@ export const DressUpStudio: React.FC<Props> = ({
                         {getTierLabel(tier, locale)}
                       </button>
                     ))}
+                  {profile.catSkinFinishes?.map((finish) => {
+                    const meta = ITEM_FINISH_BY_ID[finish];
+                    if (!meta) return null;
+                    return (
+                      <button
+                        key={finish}
+                        type="button"
+                        onClick={() => {
+                          sfx.pop();
+                          onChangeItemFinish(currentCat.id, finish);
+                        }}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${meta.badgeBg} ${profile.itemFinishes?.[currentCat.id] === finish ? 'ring-2 ring-white/90' : 'opacity-85'}`}
+                      >
+                        {meta.emoji}
+                      </button>
+                    );
+                  })}
                 </>
               ) : activeSelectedDef ? (
                 <>

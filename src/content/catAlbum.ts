@@ -2,7 +2,13 @@ import {
   CardTier,
   CatBoosterRollResult,
   CatCardDef,
+  ItemFinish,
 } from '../core/types';
+
+const CAT_CARD_FINISHES: Exclude<ItemFinish, 'none'>[] = [
+  'foil', 'glitter', 'gold', 'neon', 'rainbow', 'crystal', 'pearl',
+  'galaxy', 'bubbles', 'candy', 'hearts', 'sunset',
+];
 
 export const CAT_CARDS: CatCardDef[] = [
   { id: 'cat-royal-1', name: { pl: 'Różyczka', en: 'Rosie', nl: 'Roosje' }, tagline: { pl: 'Różowa księżniczka', en: 'Pink princess', nl: 'Roze prinsesje' }, visual: { fur: '#FFD1E6', furShade: '#F472B6', earInner: '#FF5CA8', blush: '#FB7185', bg: '#4A154B', pattern: 'solid', eyes: 'sparkle', mouth: 'cat', accessory: 'crown', prop: 'sparkles' } },
@@ -61,21 +67,29 @@ export const CAT_CARD_BY_ID: Record<string, CatCardDef> = Object.fromEntries(
   CAT_CARDS.map((c) => [c.id, c])
 );
 
-export function areAllCatsMaxed(tiers: Record<string, CardTier>): boolean {
-  return CAT_CARDS.every((c) => (tiers[c.id] ?? 0) >= 4);
+export function areAllCatsMaxed(
+  tiers: Record<string, CardTier>,
+  finishes: ItemFinish[] = []
+): boolean {
+  return CAT_CARDS.every((c) => (tiers[c.id] ?? 0) >= 4) && CAT_CARD_FINISHES.every((finish) => finishes.includes(finish));
 }
 
 export function rollCatBooster(
-  tiers: Record<string, CardTier>
+  tiers: Record<string, CardTier>,
+  unlockedFinishes: ItemFinish[] = []
 ): CatBoosterRollResult | null {
   const unownedCards = CAT_CARDS.filter((c) => !tiers[c.id]);
   const candidates = unownedCards.length > 0
     ? unownedCards
-    : CAT_CARDS.filter((c) => (tiers[c.id] ?? 0) < 4);
+    : CAT_CARDS.filter((c) => (tiers[c.id] ?? 0) < 4 || CAT_CARD_FINISHES.some((finish) => !unlockedFinishes.includes(finish)));
   if (candidates.length === 0) return null;
 
   const card = candidates[Math.floor(Math.random() * candidates.length)];
   const prev = (tiers[card.id] ?? 0) as 0 | CardTier;
+  const missingFinishes = CAT_CARD_FINISHES.filter((finish) => !unlockedFinishes.includes(finish));
+  const finish = missingFinishes.length > 0
+    ? missingFinishes[Math.floor(Math.random() * missingFinishes.length)]
+    : 'none';
 
   if (prev === 0) {
     const lucky = Math.random() < 0.08;
@@ -84,6 +98,8 @@ export function rollCatBooster(
       card,
       previousTier: 0,
       newTier,
+      finish,
+      isNewFinish: finish !== 'none',
       isNew: true,
       isUpgrade: false,
       isLuckyBonus: lucky,
@@ -94,7 +110,9 @@ export function rollCatBooster(
   return {
     card,
     previousTier: prev,
-    newTier: nextTier,
+    newTier: prev < 4 ? nextTier : prev,
+    finish,
+    isNewFinish: finish !== 'none',
     isNew: false,
     isUpgrade: true,
     isLuckyBonus: false,

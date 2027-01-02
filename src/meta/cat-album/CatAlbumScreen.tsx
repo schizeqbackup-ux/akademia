@@ -13,6 +13,7 @@ import {
 import {
   CatBoosterRollResult,
   CatCardDef,
+  ItemFinish,
   PlayerProfile,
 } from '../../core/types';
 import {
@@ -29,6 +30,7 @@ import { UI_TEXT } from '../../core/i18n';
 import { GameButton } from '../../shared/components/GameButton';
 import { BoosterUnboxModal } from '../boosters/BoosterUnboxModal';
 import { sfx, speakWord } from '../../shared/utils/audio';
+import { ITEM_FINISHES } from '../../content/itemFinishes';
 
 interface Props {
   profile: PlayerProfile;
@@ -37,6 +39,7 @@ interface Props {
   onOpenCatBooster: () => CatBoosterRollResult | null;
   onDressCat: (catId: string) => void;
   onSelectAvatar: (catId: string) => void;
+  onChangeCatFinish: (catId: string, finish: ItemFinish) => void;
   onBack: () => void;
 }
 
@@ -47,6 +50,7 @@ export const CatAlbumScreen: React.FC<Props> = ({
   onOpenCatBooster,
   onDressCat,
   onSelectAvatar,
+  onChangeCatFinish,
   onBack,
 }) => {
   const locale = profile.locale;
@@ -77,7 +81,7 @@ export const CatAlbumScreen: React.FC<Props> = ({
 
   const ownedTotal = Object.keys(tiers).length;
   const boosters = profile.catBoosters ?? 0;
-  const allMaxed = areAllCatsMaxed(tiers);
+  const allMaxed = areAllCatsMaxed(tiers, profile.catSkinFinishes ?? []);
 
   const handleOpenBooster = () => {
     if (boosters <= 0 || allMaxed) {
@@ -171,6 +175,7 @@ export const CatAlbumScreen: React.FC<Props> = ({
                   <NeocatArt
                     visual={card.visual}
                     isGoldRing={tier >= 3}
+                    finish={profile.itemFinishes?.[card.id]}
                     className="w-20 h-20"
                   />
                   <div className="flex items-center justify-center gap-1 font-bold text-sm text-white mt-1.5 w-full">
@@ -225,6 +230,7 @@ export const CatAlbumScreen: React.FC<Props> = ({
                     <NeocatArt
                       visual={selectedCard.visual}
                       isGoldRing={tiers[selectedCard.id] >= 3}
+                      finish={profile.itemFinishes?.[selectedCard.id]}
                       className="w-32 h-32"
                     />
                     <Sparkles className="w-5 h-5 text-candy-gold absolute -top-1 -right-2 animate-pulse" />
@@ -246,6 +252,37 @@ export const CatAlbumScreen: React.FC<Props> = ({
                   <p className="text-xs text-pink-200 mt-0.5">
                     {selectedCard.tagline[locale]}
                   </p>
+
+                  {(profile.catSkinFinishes?.length ?? 0) > 0 && (
+                    <div className="w-full mt-3">
+                      <p className="text-[10px] uppercase tracking-wide text-purple-200 font-extrabold mb-1.5">
+                        {locale === 'pl' ? 'Skórka kotka' : locale === 'nl' ? 'Kattenvacht' : 'Kitty skin'}
+                      </p>
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onChangeCatFinish(selectedCard.id, 'none')}
+                          className={`px-2 py-1 rounded-full text-[10px] font-bold border ${!profile.itemFinishes?.[selectedCard.id] || profile.itemFinishes[selectedCard.id] === 'none' ? 'bg-white text-plum-950 border-white' : 'bg-plum-950 text-purple-200 border-white/20'}`}
+                        >
+                          {locale === 'pl' ? 'Zwykła' : locale === 'nl' ? 'Normaal' : 'Normal'}
+                        </button>
+                        {profile.catSkinFinishes?.map((finish) => {
+                          const meta = ITEM_FINISHES.find((entry) => entry.id === finish);
+                          if (!meta) return null;
+                          return (
+                            <button
+                              key={finish}
+                              type="button"
+                              onClick={() => onChangeCatFinish(selectedCard.id, finish)}
+                              className={`px-2 py-1 rounded-full text-[10px] font-extrabold border ${meta.badgeBg} ${profile.itemFinishes?.[selectedCard.id] === finish ? 'ring-2 ring-white' : 'opacity-85'}`}
+                            >
+                              {meta.emoji} {meta.label[locale]}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="w-full space-y-2 mt-4">
                     <GameButton

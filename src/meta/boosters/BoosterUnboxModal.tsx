@@ -16,6 +16,7 @@ import {
 import { UI_TEXT } from '../../core/i18n';
 import { GameButton } from '../../shared/components/GameButton';
 import { sfx } from '../../shared/utils/audio';
+import { ITEM_FINISH_BY_ID } from '../../content/itemFinishes';
 
 interface PackVisual {
   emoji: string;
@@ -228,11 +229,15 @@ export const BoosterUnboxModal: React.FC<Props> = ({
                     <div className="mb-2 px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-pink-400 to-purple-400 text-plum-950 text-xs font-extrabold uppercase shadow">
                       🌟 {t.boosterLuckyBonus} 🌟
                     </div>
-                  ) : catResult.isUpgrade ? (
+                  ) : catResult.isUpgrade && catResult.newTier !== catResult.previousTier ? (
                     <div className="mb-2 px-3 py-1 rounded-full bg-candy-mint text-plum-950 text-xs font-extrabold uppercase flex items-center gap-1 shadow">
                       <ArrowUp className="w-3.5 h-3.5 stroke-[3]" />
                       {getTierLabel(catResult.previousTier as CardTier, locale)} →{' '}
                       {getTierLabel(catResult.newTier, locale)}
+                    </div>
+                  ) : catResult.isNewFinish ? (
+                    <div className="mb-2 px-3 py-1 rounded-full bg-candy-gold text-plum-950 text-xs font-extrabold uppercase shadow">
+                      ✨ {ITEM_FINISH_BY_ID[catResult.finish]?.label[locale]} ✨
                     </div>
                   ) : (
                     <div className="mb-2 px-3 py-0.5 rounded-full bg-candy-pink text-white text-xs font-extrabold uppercase shadow">
@@ -247,12 +252,18 @@ export const BoosterUnboxModal: React.FC<Props> = ({
                   <NeocatArt
                     visual={catResult.card.visual}
                     isGoldRing={catResult.newTier >= 3}
+                    finish={catResult.finish}
                     className="w-36 h-36"
                   />
 
                   <h2 className="text-2xl font-bold text-white mt-3">
                     {catResult.card.name[locale]}
                   </h2>
+                  {catResult.isNewFinish && (
+                    <span className="mt-2 px-3 py-1 rounded-full bg-candy-gold text-plum-950 text-xs font-extrabold">
+                      {catResult.finish.toUpperCase()} {locale === 'pl' ? 'SKÓRKA' : locale === 'nl' ? 'HUID' : 'SKIN'}
+                    </span>
+                  )}
                 </>
               )}
 

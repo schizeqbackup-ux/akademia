@@ -19,6 +19,7 @@ import { UI_TEXT } from '../../core/i18n';
 import { GameButton } from '../../shared/components/GameButton';
 import { BoosterUnboxModal } from '../boosters/BoosterUnboxModal';
 import { sfx } from '../../shared/utils/audio';
+import { AnimatedKitty } from '../../shared/components/AnimatedKitty';
 
 interface Props {
   profile: PlayerProfile;
@@ -98,6 +99,21 @@ export const FashionShopScreen: React.FC<Props> = ({
       next[item.slot] = next[item.slot] === item.id ? '' : item.id;
     }
     onChangeOutfit(next);
+  };
+
+  const getPreviewOutfit = (item: DressItemDef): EquippedOutfit => {
+    const next: EquippedOutfit = { ...outfit };
+    if (item.slot === 'dress') {
+      next.dress = item.id;
+      next.top = '';
+      next.bottom = '';
+    } else if (item.slot === 'top' || item.slot === 'bottom') {
+      next[item.slot] = item.id;
+      next.dress = '';
+    } else {
+      next[item.slot] = item.id;
+    }
+    return next;
   };
 
   return (
@@ -251,13 +267,17 @@ export const FashionShopScreen: React.FC<Props> = ({
                   <X className="w-4 h-4" />
                 </button>
 
-                <motion.div
-                  animate={{ scale: [1, 1.08, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="w-28 h-28 mx-auto rounded-3xl bg-plum-950/85 border-2 border-candy-pink/60 flex items-center justify-center text-6xl shadow-inner"
-                >
-                  {previewItem.emoji}
-                </motion.div>
+                <div className="w-40 h-40 mx-auto rounded-3xl bg-plum-950/85 border-2 border-candy-pink/60 p-2 shadow-inner overflow-hidden">
+                  <AnimatedKitty
+                    outfit={getPreviewOutfit(previewItem)}
+                    catTier={profile.catCardTiers?.[outfit.catId] ?? 1}
+                    itemFinishes={profile.itemFinishes}
+                    showScene
+                    sceneOnly={previewItem.slot === 'scene'}
+                    animate={false}
+                    className="w-full h-full"
+                  />
+                </div>
 
                 <h2 className="text-2xl font-bold text-white mt-4">
                   {previewItem.label[locale]}

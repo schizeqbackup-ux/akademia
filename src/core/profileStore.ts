@@ -16,10 +16,10 @@ import { CAT_CARD_BY_ID } from '../content/catAlbum';
 import { DEFAULT_EQUIPPED_OUTFIT, DRESS_ITEM_BY_ID, getFashionIdsForCatCard, resolveLegacyFashionId } from '../content/fashionCatalog';
 
 const PROFILE_KEY = 'kocia_akademia_profile_v1';
-const MIGRATION_BACKUP_KEY = 'kocia_akademia_profile_before_schema_10';
-const LOCAL_MIGRATION_BACKUP_KEY = 'kocia_akademia_profile_migration_snapshot_v10';
+const MIGRATION_BACKUP_KEY = 'kocia_akademia_profile_before_schema_11';
+const LOCAL_MIGRATION_BACKUP_KEY = 'kocia_akademia_profile_migration_snapshot_v11';
 const QUARANTINE_KEY = 'kocia_akademia_profile_quarantine_v1';
-export const CURRENT_PROFILE_SCHEMA_VERSION = 10;
+export const CURRENT_PROFILE_SCHEMA_VERSION = 11;
 
 function saveQuarantineSnapshot(raw: unknown): void {
   if (typeof window === 'undefined') return;
@@ -105,6 +105,7 @@ export function createDefaultProfile(): PlayerProfile {
     },
     catBoosters: 1, // Welcome Cat Booster!
     unlockedFashionIds: [],
+    catSkinFinishes: [],
     coloringCompletedIds: [],
     savedOutfits: [],
     savedColorings: [],
@@ -417,7 +418,7 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
   if (raw.unlockedItemFinishes && typeof raw.unlockedItemFinishes === 'object') {
     for (const [rawId, list] of Object.entries(raw.unlockedItemFinishes)) {
       const itemId = resolveLegacyFashionId(rawId);
-      if (Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, itemId) && Array.isArray(list)) {
+      if ((Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, itemId) || Object.prototype.hasOwnProperty.call(CAT_CARD_BY_ID, itemId)) && Array.isArray(list)) {
         const clean = Array.from(
           new Set(
             list.filter((f): f is ItemFinish => typeof f === 'string' && validFinishes.has(f as ItemFinish) && f !== 'none')
@@ -433,7 +434,7 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     for (const [rawId, finish] of Object.entries(raw.itemFinishes)) {
       const itemId = resolveLegacyFashionId(rawId);
       if (
-        Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, itemId) &&
+        (Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, itemId) || Object.prototype.hasOwnProperty.call(CAT_CARD_BY_ID, itemId)) &&
         typeof finish === 'string' && validFinishes.has(finish as ItemFinish)
       ) {
         itemFinishes[itemId] = finish as ItemFinish;
@@ -443,6 +444,14 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
       }
     }
   }
+  const catSkinFinishes = Array.from(new Set([
+    ...(Array.isArray(raw.catSkinFinishes)
+      ? raw.catSkinFinishes.filter((finish): finish is ItemFinish => typeof finish === 'string' && validFinishes.has(finish as ItemFinish) && finish !== 'none')
+      : []),
+    ...Object.entries(unlockedItemFinishes)
+      .filter(([itemId]) => Object.prototype.hasOwnProperty.call(CAT_CARD_BY_ID, itemId))
+      .flatMap(([, finishes]) => finishes),
+  ]));
 
   const locale: Locale = raw.locale === 'en' || raw.locale === 'nl' ? raw.locale : 'pl';
 
@@ -472,6 +481,7 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     stars: safeCounter(raw.stars, base.stars),
     catBoosters: safeCounter(raw.catBoosters, base.catBoosters),
     unlockedFashionIds,
+    catSkinFinishes,
     itemFinishes,
     unlockedItemFinishes,
     savedOutfits: Array.isArray(raw.savedOutfits) ? raw.savedOutfits : [],

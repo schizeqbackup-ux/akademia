@@ -35,5 +35,5 @@ export const AvatarArt: React.FC<Props> = ({
   }
 
   const cat = CAT_CARD_BY_ID[avatarId] ?? CAT_CARD_BY_ID['cat-royal-1'];
-  return <NeocatArt visual={cat.visual} className={className} />;
+  return <NeocatArt visual={cat.visual} finish={itemFinishes?.[avatarId]} className={className} />;
 };

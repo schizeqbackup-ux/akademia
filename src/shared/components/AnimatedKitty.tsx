@@ -560,6 +560,38 @@ const SceneBackground: React.FC<{ sceneId: string; uid: string }> = ({ sceneId, 
     );
   }
 
+  if ([
+    'scene-flower-garden', 'scene-moon-garden', 'scene-pink-castle', 'scene-jellyfish-bay',
+    'scene-autumn-cabin', 'scene-berry-picnic', 'scene-cloud-castle', 'scene-dino-valley',
+  ].includes(sceneId)) {
+    const garden = sceneId === 'scene-flower-garden';
+    const moon = sceneId === 'scene-moon-garden';
+    const castle = sceneId === 'scene-pink-castle' || sceneId === 'scene-cloud-castle';
+    const underwater = sceneId === 'scene-jellyfish-bay';
+    const autumn = sceneId === 'scene-autumn-cabin';
+    const picnic = sceneId === 'scene-berry-picnic';
+    const dino = sceneId === 'scene-dino-valley';
+    const sky = sceneId === 'scene-cloud-castle';
+    const skyColor = underwater ? '#38BDF8' : moon ? '#312E81' : autumn ? '#FDBA74' : dino ? '#7DD3FC' : '#FBCFE8';
+    const groundColor = underwater ? '#0E7490' : autumn ? '#C2410C' : dino ? '#16A34A' : garden || picnic ? '#4ADE80' : sky ? '#C4B5FD' : '#F9A8D4';
+    return (
+      <g>
+        <rect width="240" height="260" fill={skyColor} />
+        {moon ? <><circle cx="184" cy="48" r="24" fill="#FEF08A" /><circle cx="194" cy="39" r="22" fill={skyColor} /></> : <circle cx="194" cy="42" r="20" fill={underwater ? '#BAE6FD' : '#FDE047'} />}
+        {moon && <g fill="#FFFFFF"><circle cx="42" cy="48" r="2" /><circle cx="82" cy="84" r="2.5" /><circle cx="146" cy="30" r="2" /></g>}
+        {castle && <g fill={sky ? '#F8FAFC' : '#F472B6'} stroke="#7C3AED" strokeWidth="3"><rect x="55" y="126" width="130" height="82" rx="8" /><rect x="36" y="104" width="42" height="104" rx="8" /><rect x="162" y="104" width="42" height="104" rx="8" /><path d="M34 106 L57 68 L80 106 Z M160 106 L183 68 L206 106 Z M82 128 L120 78 L158 128 Z" /></g>}
+        {underwater && <g fill="#C4B5FD" stroke="#F0ABFC" strokeWidth="3" opacity="0.92"><path d="M55 120 C44 90 82 90 72 120 Q70 140 64 148 M110 92 C98 62 138 62 126 92 Q124 112 118 120 M170 132 C158 102 198 102 186 132 Q184 150 178 158" /></g>}
+        {autumn && <g><path d="M0 192 Q120 170 240 192 V260 H0Z" fill="#C2410C" /><path d="M70 176 L120 128 L170 176 Z" fill="#92400E" stroke="#78350F" strokeWidth="4" /><rect x="82" y="176" width="76" height="48" fill="#FDE68A" stroke="#78350F" strokeWidth="4" /><rect x="111" y="190" width="18" height="34" fill="#78350F" /></g>}
+        {dino && <g fill="#15803D" stroke="#166534" strokeWidth="3"><path d="M18 184 L65 102 L112 184 Z" /><path d="M128 184 L178 86 L228 184 Z" /><path d="M0 190 Q80 170 140 190 Q194 168 240 188 V260 H0Z" fill="#4ADE80" /></g>}
+        {(garden || picnic) && <g><path d="M0 194 Q120 178 240 194 V260 H0Z" fill={groundColor} />{[32,76,164,208].map((x) => <g key={x}><path d={`M${x} 208 v-42`} stroke="#15803D" strokeWidth="4" /><circle cx={x} cy="158" r="12" fill="#F472B6" /><circle cx={x + 9} cy="158" r="7" fill="#FDE047" /></g>)}</g>}
+        {sky && <g fill="#FFFFFF" opacity="0.9"><circle cx="30" cy="194" r="23" /><circle cx="56" cy="190" r="29" /><circle cx="210" cy="202" r="24" /></g>}
+        {!castle && !autumn && !dino && !garden && !picnic && !underwater && <path d="M0 198 Q120 178 240 198 V260 H0Z" fill={groundColor} />}
+        {picnic && <g><path d="M82 220 L158 220 L148 240 L92 240 Z" fill="#B45309" stroke="#78350F" strokeWidth="3" /><path d="M88 218 Q120 188 152 218" fill="#F9A8D4" stroke="#78350F" strokeWidth="3" /><circle cx="108" cy="208" r="5" fill="#E11D48" /><circle cx="132" cy="207" r="5" fill="#E11D48" /></g>}
+        {underwater && <path d="M0 214 Q60 200 120 214 Q180 228 240 212 V260 H0Z" fill="#0E7490" />}
+      </g>
+    );
+  }
+
   // Default: Palace
   return (
     <g>
@@ -602,9 +634,11 @@ export const AnimatedKitty: React.FC<Props> = ({
   const cat = CAT_CARD_BY_ID[outfit.catId] ?? CAT_CARD_BY_ID['cat-royal-1'];
   const { fur: baseFur, furShade, earInner, blush, pattern, ears, cheeks, tail, mane, earTufts } = cat.visual;
   const effectiveTier: CardTier = outfit.catTierOverride ?? catTier;
+  const catFinish = itemFinishes[outfit.catId] ?? 'none';
 
-  const fur =
-    effectiveTier === 4
+  const fur = catFinish !== 'none'
+    ? `url(#${uid}-finish-${catFinish})`
+    : effectiveTier === 4
       ? `url(#${uid}-fur-rainbow)`
       : effectiveTier === 3
       ? `url(#${uid}-fur-gold)`
@@ -997,6 +1031,11 @@ export const AnimatedKitty: React.FC<Props> = ({
               <g>
                 {outfit.dress.includes('mermaid') ? (
                   <path d="M92 146 H148 L154 206 L172 224 Q120 214 68 224 L86 206 Z" fill={getFill(outfit.dress, '#C084FC')} stroke="#1E1033" strokeWidth="2.8" strokeLinejoin="round" />
+                ) : outfit.dress.includes('_suit') ? (
+                  <g>
+                    <path d="M92 145 Q120 155 148 145 L160 210 Q145 228 120 228 Q95 228 80 210 Z" fill={getFill(outfit.dress, '#F472B6')} stroke="#1E1033" strokeWidth="2.8" strokeLinejoin="round" />
+                    <path d="M93 211 Q120 220 147 211" fill="none" stroke="#FFFFFF" strokeWidth="3" opacity="0.8" />
+                  </g>
                 ) : (
                   <path d="M92 145 H148 L168 216 Q120 228 72 216 Z" fill={getFill(outfit.dress, '#F472B6')} stroke="#1E1033" strokeWidth="2.8" strokeLinejoin="round" />
                 )}
@@ -1004,6 +1043,10 @@ export const AnimatedKitty: React.FC<Props> = ({
                 {outfit.dress === 'dress_bee_suit' && <g stroke="#1E1033" strokeWidth="4"><path d="M94 174 Q120 184 146 174" fill="none" /><path d="M88 195 Q120 206 152 195" fill="none" /></g>}
                 {outfit.dress === 'dress_fox_suit' && <><path d="M99 171 Q120 184 141 171 L134 210 Q120 218 106 210 Z" fill="#FFF7ED" opacity="0.92" /><path d="M77 209 Q67 220 78 231 Q91 233 100 219" fill="none" stroke="#FB923C" strokeWidth="9" strokeLinecap="round" /><path d="M76 227 L78 236" stroke="#FFFFFF" strokeWidth="7" strokeLinecap="round" /></>}
                 {outfit.dress === 'dress_panda_suit' && <><path d="M96 166 Q108 158 115 170 Q115 183 102 185 Q93 180 96 166 Z M125 170 Q132 158 144 166 Q147 180 138 185 Q125 183 125 170 Z" fill="#1E293B" /><path d="M104 198 Q120 206 136 198" stroke="#1E293B" strokeWidth="5" fill="none" strokeLinecap="round" /></>}
+                {outfit.dress === 'dress_owl_suit' && <g fill="#FDE68A" stroke="#7C2D12" strokeWidth="2"><path d="M100 168 L110 178 L100 188 L90 178 Z M140 168 L150 178 L140 188 L130 178 Z" /><circle cx="110" cy="202" r="3" /><circle cx="120" cy="207" r="3" /><circle cx="130" cy="202" r="3" /></g>}
+                {outfit.dress === 'dress_lamb_suit' && <g fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5"><circle cx="100" cy="172" r="9" /><circle cx="117" cy="166" r="10" /><circle cx="135" cy="173" r="9" /><circle cx="104" cy="195" r="9" /><circle cx="124" cy="197" r="10" /><circle cx="141" cy="194" r="8" /></g>}
+                {outfit.dress === 'dress_dragon_suit' && <g fill="#34D399" stroke="#065F46" strokeWidth="2"><path d="M100 174 L108 161 L116 176 Z M116 175 L124 158 L132 176 Z M132 176 L140 162 L148 179 Z" /><path d="M96 201 Q120 210 144 201" fill="none" stroke="#FDE68A" strokeWidth="5" /></g>}
+                {outfit.dress === 'dress_unicorn_suit' && <g fill="none" strokeWidth="4"><path d="M95 177 H145" stroke="#F472B6" /><path d="M90 190 H150" stroke="#FDE047" /><path d="M87 203 H153" stroke="#38BDF8" /></g>}
                 {/* Distinct dress patterns */}
                 {outfit.dress === 'dress_polka' && (
                   <g fill="#FFFFFF" opacity="0.9">
@@ -1073,6 +1116,9 @@ export const AnimatedKitty: React.FC<Props> = ({
                 <rect x="130" y="148" width="14" height="28" rx="6" fill={getFill(outfit.neck, '#F43F5E')} stroke="#FFE4E6" strokeWidth="2" />
               </g>
             )}
+            {outfit.neck === 'neck-bell' && (
+              <g transform="translate(120 151)"><path d="M-24 -6 Q0 -24 24 -6" stroke="#FDE047" strokeWidth="5" fill="none" /><path d="M-10 -5 Q0 -14 10 -5 L8 9 Q0 16 -8 9 Z" fill={getFill(outfit.neck, '#FACC15')} stroke="#92400E" strokeWidth="2" /><circle cx="0" cy="10" r="2" fill="#92400E" /></g>
+            )}
 
             {/* ARMS */}
             <path d="M90 156 Q66 164 68 182" stroke={stroke} strokeWidth="22" strokeLinecap="round" fill="none" />
@@ -1140,6 +1186,12 @@ export const AnimatedKitty: React.FC<Props> = ({
                 <path d="M-12 2 C-12 -10 12 -10 12 2 Z" fill={getFill(outfit.handheld, '#FFF5F7')} stroke="#1E1033" strokeWidth="1.8" />
                 <circle cx="0" cy="-9" r="3.8" fill="#EF4444" stroke="#1E1033" strokeWidth="1.2" />
               </g>
+            )}
+            {outfit.handheld === 'hand-bubble-wand' && (
+              <g transform="translate(178 176) rotate(-18)"><path d="M0 4 V35" stroke="#38BDF8" strokeWidth="4" strokeLinecap="round" /><circle cx="0" cy="-4" r="14" fill="none" stroke="#BAE6FD" strokeWidth="4" /><circle cx="-18" cy="-24" r="4" fill="#FFFFFF" /><circle cx="18" cy="-30" r="3" fill="#FBCFE8" /></g>
+            )}
+            {outfit.handheld === 'hand-flower-basket' && (
+              <g transform="translate(178 184)"><path d="M-18 0 Q0 -24 18 0" fill="none" stroke="#92400E" strokeWidth="3" /><path d="M-19 0 H19 L14 19 H-14 Z" fill={getFill(outfit.handheld, '#F9A8D4')} stroke="#92400E" strokeWidth="2" />{[-9,0,9].map((x) => <circle key={x} cx={x} cy="-5" r="5" fill={x === 0 ? '#FACC15' : '#F472B6'} />)}</g>
             )}
           </g>
         )}
@@ -1597,7 +1649,7 @@ export const AnimatedKitty: React.FC<Props> = ({
         })()}
 
         {/* HEADGEAR: 8 Labubu-style Animal Hoods */}
-        {outfit.head === 'hood-sheep' && (
+        {(outfit.head === 'hood-sheep' || outfit.head === 'hood-lamb') && (
           <g pointerEvents="none">
             {/* Droopy sheep ears */}
             <ellipse cx="52" cy="104" rx="14" ry="22" transform="rotate(24 52 104)" fill="#FDE68A" stroke="#1E1033" strokeWidth="3.2" />
@@ -1686,6 +1738,23 @@ export const AnimatedKitty: React.FC<Props> = ({
             <polygon points="176,78 188,24 138,54" fill={getFill(outfit.head, '#FB923C')} stroke="#1E1033" strokeWidth="3.5" strokeLinejoin="round" />
             <polygon points="184,42 188,24 172,36" fill="#FFFFFF" />
             <ellipse cx="120" cy="102" rx="64" ry="54" fill={getFill(outfit.head, '#FB923C')} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
+            <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3" />
+          </g>
+        )}
+
+        {outfit.head === 'hood-owl' && (
+          <g pointerEvents="none">
+            <path d="M77 67 L72 25 L105 49 M163 67 L168 25 L135 49" fill={getFill(outfit.head, '#A78BFA')} stroke="#1E1033" strokeWidth="3.5" strokeLinejoin="round" />
+            <circle cx="74" cy="26" r="7" fill="#FDE047" /><circle cx="166" cy="26" r="7" fill="#FDE047" />
+            <ellipse cx="120" cy="102" rx="64" ry="54" fill={getFill(outfit.head, '#A78BFA')} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
+            <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3" />
+          </g>
+        )}
+        {outfit.head === 'hood-dragon' && (
+          <g pointerEvents="none">
+            <path d="M83 64 L68 39 L101 48 M157 64 L172 39 L139 48" fill="#FDE68A" stroke="#1E1033" strokeWidth="3.5" strokeLinejoin="round" />
+            <path d="M92 52 L102 25 L114 49 M110 49 L120 14 L130 49 M128 49 L140 25 L150 52" fill="#34D399" stroke="#1E1033" strokeWidth="3" strokeLinejoin="round" />
+            <ellipse cx="120" cy="102" rx="64" ry="54" fill={getFill(outfit.head, '#FB7185')} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
             <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3" />
           </g>
         )}
@@ -1814,13 +1883,15 @@ export const AnimatedKitty: React.FC<Props> = ({
             <circle cx="115" cy="60" r="2" fill="#FFFFFF" /><circle cx="125" cy="60" r="2" fill="#FFFFFF" />
           </g>
         )}
-        {(outfit.head === 'head-berry' || outfit.head === 'head-laurel' || outfit.head === 'head-pirate' || outfit.head === 'head-astro' || outfit.head === 'head-sleep-cap') && (
+        {(outfit.head === 'head-berry' || outfit.head === 'head-laurel' || outfit.head === 'head-pirate' || outfit.head === 'head-astro' || outfit.head === 'head-sleep-cap' || outfit.head === 'head-flower-crown' || outfit.head === 'head-rainbow-bow') && (
           <g>
             {outfit.head === 'head-berry' && <><path d="M80 66 Q120 36 160 66" fill="none" stroke="#7C3AED" strokeWidth="7" strokeLinecap="round" /><circle cx="120" cy="49" r="10" fill="#2563EB" stroke="#FFFFFF" strokeWidth="2" /><circle cx="108" cy="56" r="7" fill="#7C3AED" stroke="#FFFFFF" strokeWidth="1.5" /><circle cx="132" cy="56" r="7" fill="#7C3AED" stroke="#FFFFFF" strokeWidth="1.5" /><path d="M116 39 Q120 31 126 36" stroke="#34D399" strokeWidth="3" /></>}
             {outfit.head === 'head-laurel' && <g fill="none" stroke={getFill(outfit.head, '#34D399')} strokeWidth="4" strokeLinecap="round"><path d="M78 68 Q90 42 116 48 M162 68 Q150 42 124 48" /><path d="M86 58 L80 48 M96 53 L94 41 M106 49 L108 37 M154 58 L160 48 M144 53 L146 41 M134 49 L132 37" /></g>}
             {outfit.head === 'head-pirate' && <><path d="M76 68 Q82 34 120 34 Q158 34 164 68 Z" fill={getFill(outfit.head, '#1E293B')} stroke="#FACC15" strokeWidth="3" /><path d="M87 52 Q120 62 153 52" stroke="#FFFFFF" strokeWidth="3" /><circle cx="120" cy="52" r="7" fill="#FFFFFF" /><path d="M117 49 L123 55 M123 49 L117 55" stroke="#1E293B" strokeWidth="2" /></>}
             {outfit.head === 'head-astro' && <><path d="M76 66 A44 44 0 0 1 164 66" fill="#CBD5E1" fillOpacity="0.8" stroke="#1E293B" strokeWidth="4" /><path d="M82 66 Q120 80 158 66" fill="#38BDF8" fillOpacity="0.55" stroke="#1E293B" strokeWidth="3" /><circle cx="88" cy="60" r="4" fill="#FACC15" /><circle cx="152" cy="60" r="4" fill="#FACC15" /></>}
             {outfit.head === 'head-sleep-cap' && <><path d="M78 64 Q92 42 120 42 Q148 42 162 64 L154 70 H86 Z" fill={getFill(outfit.head, '#818CF8')} stroke="#1E1033" strokeWidth="3" /><path d="M120 43 Q142 24 158 34 Q153 45 142 47" fill="#A78BFA" stroke="#1E1033" strokeWidth="2.5" /><circle cx="158" cy="33" r="6" fill="#FDE047" /></>}
+            {outfit.head === 'head-flower-crown' && <g fill="#F9A8D4" stroke="#FFFFFF" strokeWidth="1.5"><path d="M82 66 Q120 36 158 66" fill="none" stroke="#34D399" strokeWidth="5" /><circle cx="94" cy="59" r="7" /><circle cx="108" cy="52" r="8" /><circle cx="122" cy="49" r="7" /><circle cx="136" cy="53" r="8" /><circle cx="150" cy="60" r="7" /></g>}
+            {outfit.head === 'head-rainbow-bow' && <g><path d="M80 66 Q120 38 160 66" fill="none" stroke="#EC4899" strokeWidth="7" strokeLinecap="round" /><path d="M120 55 Q91 35 94 60 Q105 73 120 60 Q135 73 146 60 Q149 35 120 55 Z" fill={`url(#${uid}-rbFull)`} stroke="#FFFFFF" strokeWidth="2.5" /><circle cx="120" cy="58" r="5" fill="#FDE047" /></g>}
           </g>
         )}
         {outfit.head === 'hat_snow' && (
@@ -1887,6 +1958,9 @@ export const AnimatedKitty: React.FC<Props> = ({
           <path d="M198 82 L201 90 L209 93 L201 96 L198 104 L195 96 L187 93 L195 90 Z" />
           <circle cx="52" cy="112" r="3" /><circle cx="187" cy="55" r="2.5" />
         </g>
+      )}
+      {!headOnly && outfit.aura === 'aura-fireflies' && (
+        <g fill="#FDE047" className={animate ? 'kitty-float' : ''}><circle cx="39" cy="90" r="4" /><circle cx="54" cy="132" r="3" /><circle cx="201" cy="76" r="4" /><circle cx="188" cy="126" r="3.5" /><path d="M104 60 L106 66 L112 68 L106 70 L104 76 L102 70 L96 68 L102 66 Z" /></g>
       )}
       </g>
       )}

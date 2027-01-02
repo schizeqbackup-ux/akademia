@@ -212,6 +212,8 @@ export interface CatBoosterRollResult {
   card: CatCardDef;
   previousTier: 0 | CardTier;
   newTier: CardTier;
+  finish: ItemFinish;
+  isNewFinish: boolean;
   isNew: boolean;
   isUpgrade: boolean;
   isLuckyBonus: boolean;
@@ -374,6 +376,7 @@ export interface PlayerProfile {
   catCardTiers: Record<string, CardTier>;
   catBoosters: number;
   unlockedFashionIds: string[];
+  catSkinFinishes?: ItemFinish[];
   coloringCompletedIds: string[];
   savedOutfits?: SavedOutfitEntry[];
   savedColorings?: SavedColoringEntry[];

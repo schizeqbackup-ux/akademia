@@ -312,17 +312,29 @@ export default function App() {
 
   const handleOpenCatBooster = (): CatBoosterRollResult | null => {
     if ((profile.catBoosters ?? 0) <= 0) return null;
-    const roll = rollCatBooster(profile.catCardTiers ?? {});
+    const roll = rollCatBooster(profile.catCardTiers ?? {}, profile.catSkinFinishes ?? []);
     if (!roll) return null;
 
     updateProfile({
       ...profile,
       catBoosters: Math.max(0, (profile.catBoosters ?? 0) - 1),
       boostersOpened: (profile.boostersOpened ?? 0) + 1,
+      catSkinFinishes: roll.isNewFinish
+        ? Array.from(new Set([...(profile.catSkinFinishes ?? []), roll.finish]))
+        : profile.catSkinFinishes,
       catCardTiers: {
         ...(profile.catCardTiers ?? {}),
         [roll.card.id]: roll.newTier,
       },
+      unlockedItemFinishes: roll.isNewFinish
+        ? {
+            ...(profile.unlockedItemFinishes ?? {}),
+            [roll.card.id]: Array.from(new Set([...(profile.unlockedItemFinishes?.[roll.card.id] ?? []), roll.finish])),
+          }
+        : profile.unlockedItemFinishes,
+      itemFinishes: roll.isNewFinish
+        ? { ...(profile.itemFinishes ?? {}), [roll.card.id]: roll.finish }
+        : profile.itemFinishes,
       unlockedFashionIds: Array.from(new Set([
         ...(profile.unlockedFashionIds ?? []),
         ...getFashionIdsForCatCard(roll.card),
@@ -366,6 +378,7 @@ export default function App() {
         boostersOpened: (prev.boostersOpened ?? 0) + 1,
         unlockedFashionIds: Array.from(new Set([...(prev.unlockedFashionIds ?? []), roll.item.id])),
         unlockedItemFinishes: nextUnlockedFinishes,
+        catSkinFinishes: Array.from(new Set([...(prev.catSkinFinishes ?? []), roll.finish])),
         itemFinishes: {
           ...(prev.itemFinishes ?? {}),
           [roll.item.id]: roll.finish,
@@ -383,6 +396,9 @@ export default function App() {
       const next: PlayerProfile = {
         ...prev,
         itemFinishes: { ...(prev.itemFinishes ?? {}), [itemId]: finish },
+        ...(itemId in CAT_CARD_BY_ID && finish !== 'none'
+          ? { catSkinFinishes: Array.from(new Set([...(prev.catSkinFinishes ?? []), finish])) }
+          : {}),
       };
       saveProfile(next);
       return next;
@@ -1147,6 +1163,7 @@ export default function App() {
             onSelectAvatar={(catId) =>
               updateProfile({ ...profile, activeAvatarId: catId })
             }
+            onChangeCatFinish={handleChangeItemFinish}
             onBack={() => {
               sfx.back();
               navigateTo('home');

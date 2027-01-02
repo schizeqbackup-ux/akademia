@@ -184,6 +184,33 @@ const EXTRA_VARIANTS_LIST: DressItemDef[] = [
     slot: id.startsWith('prop_') ? ('handheld' as const) : ('scene' as const),
     series: series as FashionSeriesId, emoji, label: { pl, en, nl }, color,
   })),
+
+  // Fresh coordinated costumes, accessories and scenes for the dress-up shop.
+  { id: 'dress_owl_suit', slot: 'dress', series: 'magic', emoji: '🦉', color: '#A78BFA', label: { pl: 'Kostium Sówki', en: 'Little Owl Costume', nl: 'Uilenkostuum' } },
+  { id: 'dress_lamb_suit', slot: 'dress', series: 'casual', emoji: '🐑', color: '#F8FAFC', label: { pl: 'Kostium Owieczki', en: 'Lamb Costume', nl: 'Lamskostuum' } },
+  { id: 'dress_dragon_suit', slot: 'dress', series: 'royal', emoji: '🐉', color: '#FB7185', label: { pl: 'Kostium Smoczka', en: 'Little Dragon Costume', nl: 'Draakjeskostuum' } },
+  { id: 'dress_unicorn_suit', slot: 'dress', series: 'magic', emoji: '🦄', color: '#F0ABFC', label: { pl: 'Kostium Jednorożca', en: 'Unicorn Costume', nl: 'Eenhoornkostuum' } },
+  { id: 'top_rainbow_cardigan', slot: 'top', series: 'casual', emoji: '🧶', color: '#F9A8D4', label: { pl: 'Tęczowy Kardigan', en: 'Rainbow Cardigan', nl: 'Regenboogvest' } },
+  { id: 'top_star_jacket', slot: 'top', series: 'royal', emoji: '🧥', color: '#818CF8', label: { pl: 'Kurtka Gwiezdna', en: 'Star Jacket', nl: 'Sterrenjasje' } },
+  { id: 'bot_flower_skirt', slot: 'bottom', series: 'casual', emoji: '🌼', color: '#FDE047', label: { pl: 'Spódniczka Kwiatowa', en: 'Flower Skirt', nl: 'Bloemenrok' } },
+  { id: 'bot_cloud_pants', slot: 'bottom', series: 'magic', emoji: '☁️', color: '#BAE6FD', label: { pl: 'Spodnie Chmurki', en: 'Cloud Pants', nl: 'Wolkenbroek' } },
+  { id: 'hood-owl', slot: 'head', series: 'magic', emoji: '🦉', color: '#A78BFA', label: { pl: 'Kaptur Sówka', en: 'Owl Hood', nl: 'Uilenkap' } },
+  { id: 'hood-lamb', slot: 'head', series: 'casual', emoji: '🐑', color: '#F8FAFC', label: { pl: 'Kaptur Owieczka', en: 'Lamb Hood', nl: 'Lamskap' } },
+  { id: 'hood-dragon', slot: 'head', series: 'royal', emoji: '🐉', color: '#FB7185', label: { pl: 'Kaptur Smoczek', en: 'Dragon Hood', nl: 'Draakjeskap' } },
+  { id: 'head-flower-crown', slot: 'head', series: 'scenes', emoji: '🌼', color: '#FACC15', label: { pl: 'Wianek Polnych Kwiatów', en: 'Wildflower Crown', nl: 'Bloemenkrans' } },
+  { id: 'head-rainbow-bow', slot: 'head', series: 'magic', emoji: '🎀', color: '#EC4899', label: { pl: 'Tęczowa Kokarda', en: 'Rainbow Bow', nl: 'Regenboogstrik' } },
+  { id: 'hand-bubble-wand', slot: 'handheld', series: 'magic', emoji: '🫧', color: '#38BDF8', label: { pl: 'Różdżka Baniek', en: 'Bubble Wand', nl: 'Bellenblaasstok' } },
+  { id: 'hand-flower-basket', slot: 'handheld', series: 'scenes', emoji: '🧺', color: '#F9A8D4', label: { pl: 'Koszyk Kwiatów', en: 'Flower Basket', nl: 'Bloemenmand' } },
+  { id: 'neck-bell', slot: 'neck', series: 'casual', emoji: '🔔', color: '#FACC15', label: { pl: 'Dzwoneczek', en: 'Little Bell', nl: 'Belletje' } },
+  { id: 'aura-fireflies', slot: 'aura', series: 'magic', emoji: '🌟', color: '#A3E635', label: { pl: 'Świetliki', en: 'Fireflies', nl: 'Vuurvliegjes' } },
+  { id: 'scene-flower-garden', slot: 'scene', series: 'scenes', emoji: '🌷', color: '#F9A8D4', label: { pl: 'Ogród Tulipanów', en: 'Tulip Garden', nl: 'Tulpentuin' } },
+  { id: 'scene-moon-garden', slot: 'scene', series: 'scenes', emoji: '🌙', color: '#818CF8', label: { pl: 'Księżycowy Ogród', en: 'Moon Garden', nl: 'Maantuin' } },
+  { id: 'scene-pink-castle', slot: 'scene', series: 'royal', emoji: '🏰', color: '#F472B6', label: { pl: 'Różowy Zamek', en: 'Pink Castle', nl: 'Roze Kasteel' } },
+  { id: 'scene-jellyfish-bay', slot: 'scene', series: 'scenes', emoji: '🪼', color: '#38BDF8', label: { pl: 'Zatoka Meduz', en: 'Jellyfish Bay', nl: 'Kwallenbaai' } },
+  { id: 'scene-autumn-cabin', slot: 'scene', series: 'scenes', emoji: '🍁', color: '#FB923C', label: { pl: 'Jesienna Chatka', en: 'Autumn Cabin', nl: 'Herfsthuisje' } },
+  { id: 'scene-berry-picnic', slot: 'scene', series: 'scenes', emoji: '🍓', color: '#F43F5E', label: { pl: 'Piknik Jagodowy', en: 'Berry Picnic', nl: 'Bessenpicknick' } },
+  { id: 'scene-cloud-castle', slot: 'scene', series: 'scenes', emoji: '☁️', color: '#C4B5FD', label: { pl: 'Zamek z Chmur', en: 'Cloud Castle', nl: 'Wolkenkasteel' } },
+  { id: 'scene-dino-valley', slot: 'scene', series: 'scenes', emoji: '🦕', color: '#34D399', label: { pl: 'Dolina Dinozaurów', en: 'Dino Valley', nl: 'Dino-vallei' } },
 ];
 
 export const generatedVariants_082 = EXTRA_VARIANTS_LIST.length;

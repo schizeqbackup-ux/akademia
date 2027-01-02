@@ -96,7 +96,7 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
     // Preload all 5 Kicia poses for instant zero-flicker swaps
     Object.values(POSE_SRC).forEach((src) => {
       const img = new Image();
-      img.src = src;
+      img.src = `${src}?v=095`;
     });
     return () => clearScheduled();
   }, [clearScheduled]);
@@ -567,7 +567,7 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
                 initial={{ opacity: 0, scale: 0.6, y: 12 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.6 }}
-                className="fixed sm:absolute left-4 sm:left-auto -top-36 sm:-top-44 z-40 flex items-center gap-2.5 bg-white/95 border-3 border-candy-mint rounded-3xl px-3 py-2 shadow-2xl"
+                className="absolute -top-24 sm:-top-28 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 bg-white/95 border-3 border-candy-mint rounded-3xl px-3 py-2 shadow-2xl"
               >
                 <motion.button
                   type="button"
@@ -598,7 +598,7 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
             whileTap={{ scale: 0.93 }}
             onClick={handleGoToLitter}
             aria-label="Litter box"
-            className="relative w-24 h-14 sm:w-32 sm:h-16 rounded-2xl bg-gradient-to-b from-teal-200 to-teal-400 border-3 border-teal-100 shadow-xl flex items-center justify-center cursor-pointer"
+            className="relative z-30 w-24 h-14 sm:w-32 sm:h-16 rounded-2xl bg-gradient-to-b from-teal-200 to-teal-400 border-3 border-teal-100 shadow-xl flex items-center justify-center cursor-pointer"
           >
             {/* Sand bed inside */}
             <div className="w-[82%] h-[62%] rounded-xl bg-amber-100/95 border border-amber-300/80 shadow-inner flex items-center justify-center text-xl">
@@ -653,7 +653,7 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
           whileTap={{ scale: 0.88 }}
           onClick={handleChaseMouse}
           aria-label="Toy mouse"
-          className="absolute -translate-x-1/2 -translate-y-1/2 z-20 w-14 h-12 sm:w-16 sm:h-14 rounded-full bg-purple-100/90 border-3 border-purple-300 shadow-lg flex items-center justify-center text-3xl sm:text-4xl cursor-pointer"
+          className="absolute -translate-x-1/2 -translate-y-1/2 z-30 w-14 h-12 sm:w-16 sm:h-14 rounded-full bg-purple-100/90 border-3 border-purple-300 shadow-lg flex items-center justify-center text-3xl sm:text-4xl cursor-pointer"
         >
           🐭
         </motion.button>
@@ -676,7 +676,7 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
             aria-label="Kicia"
             animate={
               pose === 'sleep'
-                ? { scaleY: [1, 0.96, 1], scaleX: [1, 1.03, 1], y: 10 }
+                ? { scaleY: [1, 0.96, 1], y: 10 }
                 : pose === 'eat'
                 ? { y: [0, 8, -2, 8, 0], scaleY: [1, 0.94, 1.03, 0.94, 1] }
                 : pose === 'jump'
@@ -693,15 +693,26 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
                 : { duration: 2.6, repeat: Infinity, ease: 'easeInOut' }
             }
             whileTap={{ scale: 0.9 }}
-            style={{ scaleX: catFacingLeft ? -1 : 1 }}
             className="relative w-36 h-36 sm:w-48 sm:h-48 md:w-56 md:h-56 cursor-pointer focus:outline-none"
           >
-            <img
-              src={POSE_SRC[pose]}
-              alt="Kicia"
-              draggable={false}
-              className="w-full h-full object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.35)]"
-            />
+            <div
+              className="w-full h-full transition-transform duration-200"
+              style={{ transform: catFacingLeft ? 'scaleX(-1)' : 'scaleX(1)' }}
+            >
+              <img
+                src={`${POSE_SRC[pose]}?v=095`}
+                alt="Kicia"
+                draggable={false}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallback) {
+                    img.dataset.fallback = '1';
+                    img.src = '/pet/kicia.png';
+                  }
+                }}
+                className="w-full h-full object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.35)]"
+              />
+            </div>
           </motion.button>
         </motion.div>
 

@@ -1186,6 +1186,10 @@ export default function App() {
               }
               updateProfile(updated);
             }}
+            onEarnDreamReward={(xp, stars) => {
+              const updated = applyRewards(profile, xp, stars);
+              updateProfile(updated);
+            }}
             onExit={() => {
               sfx.back();
               navigateTo('home');

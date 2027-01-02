@@ -224,7 +224,15 @@ export const GalleryScreen: React.FC<Props> = ({
                 className="bg-plum-900/95 border-2 border-white/25 hover:border-candy-purple rounded-3xl p-2.5 flex flex-col items-center gap-1.5 shadow-xl"
               >
                 <div className="w-full aspect-square rounded-2xl overflow-hidden bg-white p-1.5">
-                  <ColoringPageSvg pageId={entry.pageId} fills={entry.fills} />
+                  {entry.imageDataUrl ? (
+                    <img
+                      src={entry.imageDataUrl}
+                      alt=""
+                      className="w-full h-full object-contain rounded-xl"
+                    />
+                  ) : (
+                    <ColoringPageSvg pageId={entry.pageId} fills={entry.fills} />
+                  )}
                 </div>
                 <span className="text-[11px] font-bold text-purple-200">
                   {new Date(entry.createdAt).toLocaleDateString()}
@@ -326,14 +334,29 @@ export const GalleryScreen: React.FC<Props> = ({
               </button>
               <h3 className="text-base font-extrabold text-white">🎨 {tabColorings}</h3>
               <div ref={previewRef} className="w-64 aspect-square rounded-3xl overflow-hidden bg-white p-2 border-4 border-white/50 shadow-xl">
-                <ColoringPageSvg pageId={selectedColoring.pageId} fills={selectedColoring.fills} />
+                {selectedColoring.imageDataUrl ? (
+                  <img
+                    src={selectedColoring.imageDataUrl}
+                    alt=""
+                    className="w-full h-full object-contain rounded-xl"
+                  />
+                ) : (
+                  <ColoringPageSvg pageId={selectedColoring.pageId} fills={selectedColoring.fills} />
+                )}
               </div>
               <div className="flex items-center gap-2 w-full">
                 <GameButton
                   variant="purple"
                   onClick={() => {
                     sfx.pop();
-                    downloadSvgContainerAsPng(previewRef.current, `kocia-kolorowanka-${selectedColoring.id}.png`);
+                    if (selectedColoring.imageDataUrl) {
+                      const a = document.createElement('a');
+                      a.download = `kocia-kolorowanka-${selectedColoring.id}.jpg`;
+                      a.href = selectedColoring.imageDataUrl;
+                      a.click();
+                    } else {
+                      downloadSvgContainerAsPng(previewRef.current, `kocia-kolorowanka-${selectedColoring.id}.png`);
+                    }
                   }}
                   className="flex-1 py-2.5 text-xs font-extrabold"
                 >

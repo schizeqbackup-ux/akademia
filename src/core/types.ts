@@ -270,6 +270,7 @@ export interface SavedColoringEntry {
   createdAt: number;
   pageId: string;
   fills: Record<string, string>;
+  imageDataUrl?: string;
 }
 
 export type ItemFinish =

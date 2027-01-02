@@ -73,7 +73,7 @@ export const DictionaryScreen: React.FC<Props> = ({ locale, onBack }) => {
       </div>
 
       {/* Category Filter Strip (12 categories + All) */}
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2 shrink-0">
+      <div className="flex gap-1.5 overflow-x-auto md:flex-wrap md:overflow-visible md:justify-center no-scrollbar pb-2 mb-2 shrink-0">
         <button
           type="button"
           onClick={() => {

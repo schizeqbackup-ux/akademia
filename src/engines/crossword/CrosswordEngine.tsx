@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Check,
   Delete,
+  RotateCcw,
   Eye,
   Lightbulb,
   Printer,
@@ -465,13 +466,14 @@ export const CrosswordEngine: React.FC<Props> = ({
       return copy;
     });
 
-    // Advance cursor to next empty unlocked cell & remember if we jumped over a locked intersection
-    const nextCursor = findNextEditableIndex(
-      activeWord,
-      writeIdx + 1,
-      nextEntries,
-      lockedCells
-    );
+    // Advance cursor to next empty unlocked cell; if word is now full, stay on writeIdx so Backspace deletes from the end
+    const hasEmptyUnlocked = activeCells.some((c) => {
+      const ck = cellKey(c.row, c.col);
+      return !lockedCells.has(ck) && !nextEntries[ck];
+    });
+    const nextCursor = hasEmptyUnlocked
+      ? findNextEditableIndex(activeWord, writeIdx + 1, nextEntries, lockedCells)
+      : writeIdx;
     if (nextCursor > writeIdx + 1) {
       const jumpedCell = activeCells[writeIdx + 1];
       const jumpedKey = cellKey(jumpedCell.row, jumpedCell.col);
@@ -513,6 +515,26 @@ export const CrosswordEngine: React.FC<Props> = ({
         return;
       }
     }
+  };
+
+  const handleClearWord = () => {
+    if (isWordSolved || learningWordId) return;
+    lastSkippedLockedRef.current = null;
+    const nextEntries = { ...entries };
+    let changed = false;
+    for (const pos of activeCells) {
+      const k = cellKey(pos.row, pos.col);
+      if (!lockedCells.has(k) && nextEntries[k]) {
+        delete nextEntries[k];
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    sfx.back();
+    setEntries(nextEntries);
+    setCursorIndex(findNextEditableIndex(activeWord, 0, nextEntries, lockedCells));
+    setDirtyAfterWrong(true);
+    setWrongCells(new Set());
   };
 
   const finishCrosswordIfDone = (nextSolved: Set<string>, nextHintsTotal: number, currentEntries: Record<string, string>) => {
@@ -875,8 +897,16 @@ export const CrosswordEngine: React.FC<Props> = ({
                       key={`strip-${ck}`}
                       type="button"
                       onClick={() => {
-                        if (!locked && !isWordSolved) {
+                        if (!locked && !isWordSolved && !learningWordId) {
                           lastSkippedLockedRef.current = null;
+                          if (entries[ck]) {
+                            sfx.back();
+                            const nextEntries = { ...entries };
+                            delete nextEntries[ck];
+                            setEntries(nextEntries);
+                            setDirtyAfterWrong(true);
+                            setWrongCells(new Set());
+                          }
                           setCursorIndex(idx);
                         }
                       }}
@@ -934,9 +964,20 @@ export const CrosswordEngine: React.FC<Props> = ({
               <div className="flex items-center gap-2">
                 <GameButton
                   variant="dark"
+                  onClick={handleClearWord}
+                  disabled={isWordSolved}
+                  className="px-3 py-2.5"
+                  aria-label={locale === 'pl' ? 'Wyczyść słowo' : locale === 'nl' ? 'Woord wissen' : 'Clear word'}
+                >
+                  <RotateCcw className="w-5 h-5" />
+                </GameButton>
+
+                <GameButton
+                  variant="dark"
                   onClick={handleBackspace}
                   disabled={isWordSolved}
                   className="px-3.5 py-2.5"
+                  aria-label={locale === 'pl' ? 'Usuń literę' : locale === 'nl' ? 'Letter wissen' : 'Delete letter'}
                 >
                   <Delete className="w-5 h-5" />
                 </GameButton>

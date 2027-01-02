@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -11,45 +11,38 @@ import {
 } from 'lucide-react';
 import { Locale } from '../../core/types';
 import { GameButton } from '../../shared/components/GameButton';
-import { ColoringPageSvg } from './ColoringPageSvg';
 import { sfx } from '../../shared/utils/audio';
 
 interface Props {
   locale: Locale;
   completedIds: string[];
-  onFinishPage: (pageId: string, fills: Record<string, string>) => void;
+  onFinishPage: (pageId: string, fills: Record<string, string>, imageDataUrl?: string) => void;
   onExit: () => void;
 }
 
-type PageId =
-  | 'kitty'
-  | 'unicorn'
-  | 'mermaid'
-  | 'castle'
-  | 'butterfly'
-  | 'sundae'
-  | 'cake'
-  | 'rocket'
-  | 'panda'
-  | 'owl'
-  | 'balloon'
-  | 'meadow';
+interface ColoringPageDef {
+  id: string;
+  src: string;
+  label: Record<Locale, string>;
+}
 
-const PAGES: { id: PageId; emoji: string }[] = [
-  { id: 'kitty', emoji: '🐱' },
-  { id: 'unicorn', emoji: '🦄' },
-  { id: 'mermaid', emoji: '🧜‍♀️' },
-  { id: 'castle', emoji: '🏰' },
-  { id: 'butterfly', emoji: '🦋' },
-  { id: 'sundae', emoji: '🍨' },
-  { id: 'cake', emoji: '🎂' },
-  { id: 'rocket', emoji: '🚀' },
-  { id: 'panda', emoji: '🐼' },
-  { id: 'owl', emoji: '🦉' },
-  { id: 'balloon', emoji: '🎈' },
-  { id: 'meadow', emoji: '🌸' },
+const PAGES: ColoringPageDef[] = [
+  { id: 'castle-kitties', src: '/coloring/castle-kitties.png', label: { pl: 'Kotki w zamku', en: 'Castle Kitties', nl: 'Kasteelkatjes' } },
+  { id: 'princess-kitty', src: '/coloring/princess-kitty.png', label: { pl: 'Księżniczka i kotek', en: 'Princess & Kitty', nl: 'Prinses & Katje' } },
+  { id: 'teacup-kitty', src: '/coloring/teacup-kitty.png', label: { pl: 'Kotek w filiżance', en: 'Teacup Kitty', nl: 'Katje in kopje' } },
+  { id: 'cinderella', src: '/coloring/cinderella.png', label: { pl: 'Kopciuszek', en: 'Cinderella', nl: 'Assepoester' } },
+  { id: 'firefighter', src: '/coloring/firefighter.png', label: { pl: 'Strażak i kotek', en: 'Firefighter', nl: 'Brandweer' } },
+  { id: 'christmas', src: '/coloring/christmas.png', label: { pl: 'Święta', en: 'Christmas', nl: 'Kerst' } },
+  { id: 'panda', src: '/coloring/panda.png', label: { pl: 'Miś panda', en: 'Panda', nl: 'Panda' } },
+  { id: 'owl', src: '/coloring/owl.png', label: { pl: 'Sowa', en: 'Owl', nl: 'Uil' } },
+  { id: 'wolf', src: '/coloring/wolf.png', label: { pl: 'Wilk', en: 'Wolf', nl: 'Wolf' } },
+  { id: 'seahorse', src: '/coloring/seahorse.png', label: { pl: 'Konik morski', en: 'Seahorse', nl: 'Zeepaardje' } },
+  { id: 'biplane', src: '/coloring/biplane.png', label: { pl: 'Samolot', en: 'Biplane', nl: 'Vliegtuig' } },
+  { id: 'porsche', src: '/coloring/porsche.png', label: { pl: 'Porsche', en: 'Porsche', nl: 'Porsche' } },
 ];
 
+const CANVAS_W = 800;
+const CANVAS_H = 976;
 const DEFAULT_FILL = '#FFFFFF';
 const QUICK_SWATCHES = [
   '#111827',
@@ -81,6 +74,12 @@ function hslToHex(h: number, s: number, l: number): string {
   else { r = c; b = x; }
   const toHex = (n: number) => Math.round((n + m) * 255).toString(16).padStart(2, '0');
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  const n = parseInt(clean, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
 const ColorWheel: React.FC<{
@@ -175,15 +174,23 @@ export const ColoringEngine: React.FC<Props> = ({
   onFinishPage,
   onExit,
 }) => {
-  const [pageId, setPageId] = useState<PageId | null>(null);
+  const [activePage, setActivePage] = useState<ColoringPageDef | null>(null);
   const [hue, setHue] = useState(330);
   const [sat, setSat] = useState(95);
   const [lightness, setLightness] = useState(62);
   const [eraserOn, setEraserOn] = useState(false);
   const [exactHex, setExactHex] = useState<string | null>(null);
-  const [fillsByPage, setFillsByPage] = useState<Record<string, Record<string, string>>>({});
-  const [historyByPage, setHistoryByPage] = useState<Record<string, Record<string, string>[]>>({});
+  const [paintCount, setPaintCount] = useState(0);
+  const [historyLen, setHistoryLen] = useState(0);
   const [justSaved, setJustSaved] = useState(false);
+  const [loadingImg, setLoadingImg] = useState(false);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Original grayscale brightness array for crisp line-art compositing + wall mask
+  const lineGrayRef = useRef<Uint8Array | null>(null);
+  const wallMaskRef = useRef<Uint8Array | null>(null);
+  const fillRgbRef = useRef<Uint8Array | null>(null);
+  const undoStackRef = useRef<Uint8Array[]>([]);
 
   const selectedColor = eraserOn ? DEFAULT_FILL : (exactHex ?? hslToHex(hue, sat, lightness));
 
@@ -191,18 +198,241 @@ export const ColoringEngine: React.FC<Props> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (pageId) setPageId(null);
+        if (activePage) setActivePage(null);
         else onExit();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pageId, onExit]);
+  }, [activePage, onExit]);
 
-  // GALLERY PICKER VIEW (12 Rich Pages)
-  if (!pageId) {
+  const compositeToCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    const fillRgb = fillRgbRef.current;
+    const lineGray = lineGrayRef.current;
+    if (!canvas || !fillRgb || !lineGray) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const imgData = ctx.createImageData(CANVAS_W, CANVAS_H);
+    const out = imgData.data;
+    const total = CANVAS_W * CANVAS_H;
+
+    for (let i = 0; i < total; i++) {
+      const g = lineGray[i] / 255;
+      const p3 = i * 3;
+      const p4 = i * 4;
+      // Multiply blend: crisp dark outlines stay razor-sharp on top of fill colors!
+      out[p4] = Math.round(fillRgb[p3] * g);
+      out[p4 + 1] = Math.round(fillRgb[p3 + 1] * g);
+      out[p4 + 2] = Math.round(fillRgb[p3 + 2] * g);
+      out[p4 + 3] = 255;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }, []);
+
+  // Load line art into canvas & build wall mask whenever activePage changes
+  useEffect(() => {
+    if (!activePage) return;
+    let cancelled = false;
+    setLoadingImg(true);
+    setPaintCount(0);
+    setHistoryLen(0);
+    setJustSaved(false);
+    undoStackRef.current = [];
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (cancelled) return;
+      const off = document.createElement('canvas');
+      off.width = CANVAS_W;
+      off.height = CANVAS_H;
+      const octx = off.getContext('2d');
+      if (!octx) return;
+      octx.fillStyle = '#FFFFFF';
+      octx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      octx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
+
+      const src = octx.getImageData(0, 0, CANVAS_W, CANVAS_H).data;
+      const total = CANVAS_W * CANVAS_H;
+      const lineGray = new Uint8Array(total);
+      const wallMask = new Uint8Array(total);
+      const fillRgb = new Uint8Array(total * 3);
+      fillRgb.fill(255);
+
+      for (let i = 0; i < total; i++) {
+        const p = i * 4;
+        const lum = Math.round(0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2]);
+        lineGray[i] = lum > 235 ? 255 : lum;
+        // Pixels darker than 150 act as impenetrable walls for flood-fill
+        wallMask[i] = lum < 150 ? 1 : 0;
+      }
+
+      lineGrayRef.current = lineGray;
+      wallMaskRef.current = wallMask;
+      fillRgbRef.current = fillRgb;
+      setLoadingImg(false);
+      compositeToCanvas();
+    };
+    img.src = activePage.src;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activePage, compositeToCanvas]);
+
+  const handleCanvasTap = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (loadingImg) return;
+    const canvas = canvasRef.current;
+    const wallMask = wallMaskRef.current;
+    const fillRgb = fillRgbRef.current;
+    if (!canvas || !wallMask || !fillRgb) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - rect.left) / rect.width) * CANVAS_W);
+    const y = Math.floor(((e.clientY - rect.top) / rect.height) * CANVAS_H);
+    if (x < 0 || x >= CANVAS_W || y < 0 || y >= CANVAS_H) return;
+
+    const startIdx = y * CANVAS_W + x;
+    if (wallMask[startIdx] === 1) return;
+
+    const [nr, ng, nb] = hexToRgb(selectedColor);
+    const sr = fillRgb[startIdx * 3];
+    const sg = fillRgb[startIdx * 3 + 1];
+    const sb = fillRgb[startIdx * 3 + 2];
+
+    if (sr === nr && sg === ng && sb === nb) return;
+
+    // Save undo snapshot (keep last 20 states)
+    const snap = new Uint8Array(fillRgb);
+    undoStackRef.current = [...undoStackRef.current.slice(-19), snap];
+    setHistoryLen(undoStackRef.current.length);
+
+    // Fast iterative scanline flood-fill
+    const visited = new Uint8Array(CANVAS_W * CANVAS_H);
+    const stack: number[] = [x, y];
+
+    while (stack.length > 0) {
+      const cy = stack.pop()!;
+      const cx = stack.pop()!;
+      let lx = cx;
+      const rowOffset = cy * CANVAS_W;
+
+      while (lx >= 0 && !visited[rowOffset + lx] && wallMask[rowOffset + lx] === 0) {
+        const p3 = (rowOffset + lx) * 3;
+        if (fillRgb[p3] !== sr || fillRgb[p3 + 1] !== sg || fillRgb[p3 + 2] !== sb) break;
+        lx--;
+      }
+      lx++;
+
+      let rx = cx;
+      while (rx < CANVAS_W && !visited[rowOffset + rx] && wallMask[rowOffset + rx] === 0) {
+        const p3 = (rowOffset + rx) * 3;
+        if (fillRgb[p3] !== sr || fillRgb[p3 + 1] !== sg || fillRgb[p3 + 2] !== sb) break;
+        rx++;
+      }
+      rx--;
+
+      let spanAbove = false;
+      let spanBelow = false;
+
+      for (let px = lx; px <= rx; px++) {
+        const idx = rowOffset + px;
+        visited[idx] = 1;
+        const p3 = idx * 3;
+        fillRgb[p3] = nr;
+        fillRgb[p3 + 1] = ng;
+        fillRgb[p3 + 2] = nb;
+
+        if (cy > 0) {
+          const upIdx = idx - CANVAS_W;
+          const upMatch =
+            !visited[upIdx] &&
+            wallMask[upIdx] === 0 &&
+            fillRgb[upIdx * 3] === sr &&
+            fillRgb[upIdx * 3 + 1] === sg &&
+            fillRgb[upIdx * 3 + 2] === sb;
+          if (!spanAbove && upMatch) {
+            stack.push(px, cy - 1);
+            spanAbove = true;
+          } else if (spanAbove && !upMatch) {
+            spanAbove = false;
+          }
+        }
+
+        if (cy < CANVAS_H - 1) {
+          const dnIdx = idx + CANVAS_W;
+          const dnMatch =
+            !visited[dnIdx] &&
+            wallMask[dnIdx] === 0 &&
+            fillRgb[dnIdx * 3] === sr &&
+            fillRgb[dnIdx * 3 + 1] === sg &&
+            fillRgb[dnIdx * 3 + 2] === sb;
+          if (!spanBelow && dnMatch) {
+            stack.push(px, cy + 1);
+            spanBelow = true;
+          } else if (spanBelow && !dnMatch) {
+            spanBelow = false;
+          }
+        }
+      }
+    }
+
+    sfx.pop();
+    setJustSaved(false);
+    setPaintCount((c) => c + 1);
+    compositeToCanvas();
+  };
+
+  const handleUndo = () => {
+    const stack = undoStackRef.current;
+    if (stack.length === 0) return;
+    sfx.back();
+    const prev = stack.pop()!;
+    fillRgbRef.current = prev;
+    setHistoryLen(stack.length);
+    setJustSaved(false);
+    compositeToCanvas();
+  };
+
+  const handleClear = () => {
+    if (!fillRgbRef.current) return;
+    sfx.back();
+    fillRgbRef.current.fill(255);
+    undoStackRef.current = [];
+    setHistoryLen(0);
+    setPaintCount(0);
+    setJustSaved(false);
+    compositeToCanvas();
+  };
+
+  const handleDone = () => {
+    if (!activePage || justSaved || paintCount < 2) return;
+    const canvas = canvasRef.current;
+    let dataUrl: string | undefined;
+    if (canvas) {
+      // Export compact crisp thumbnail for localStorage gallery (560x683 JPEG)
+      const exp = document.createElement('canvas');
+      exp.width = 560;
+      exp.height = 683;
+      const ectx = exp.getContext('2d');
+      if (ectx) {
+        ectx.fillStyle = '#FFFFFF';
+        ectx.fillRect(0, 0, exp.width, exp.height);
+        ectx.drawImage(canvas, 0, 0, exp.width, exp.height);
+        dataUrl = exp.toDataURL('image/jpeg', 0.88);
+      }
+    }
+    sfx.fanfare();
+    setJustSaved(true);
+    onFinishPage(activePage.id, {}, dataUrl);
+  };
+
+  // GALLERY PICKER VIEW (12 Detailed Coloring Pages with Real Thumbnails)
+  if (!activePage) {
     return (
-      <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-4 md:px-6 pb-4 pt-1 overflow-hidden">
+      <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-4 md:px-6 lg:px-8 pb-4 pt-1 overflow-hidden">
         <div className="flex items-center justify-between mb-3 shrink-0">
           <GameButton variant="dark" onClick={onExit} className="px-3 py-2">
             <ArrowLeft className="w-5 h-5" />
@@ -211,7 +441,7 @@ export const ColoringEngine: React.FC<Props> = ({
           <div className="w-11" />
         </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 md:gap-4 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 md:gap-4 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
           {PAGES.map((p) => {
             const done = completedIds.includes(p.id);
             return (
@@ -221,14 +451,20 @@ export const ColoringEngine: React.FC<Props> = ({
                 whileTap={{ scale: 0.94 }}
                 onClick={() => {
                   sfx.pop();
-                  setPageId(p.id);
-                  setJustSaved(false);
+                  setActivePage(p);
                 }}
-                className={`relative aspect-square rounded-[1.8rem] bg-gradient-to-b from-plum-800 to-plum-900 border-2 flex items-center justify-center shadow-xl transition-all hover:scale-[1.03] ${
-                  done ? 'border-candy-mint' : 'border-candy-pink/45'
+                aria-label={p.label[locale]}
+                className={`relative aspect-[800/976] rounded-[1.5rem] bg-white p-2 border-3 flex items-center justify-center shadow-xl transition-all hover:scale-[1.03] overflow-hidden ${
+                  done ? 'border-candy-mint ring-2 ring-candy-mint/40' : 'border-candy-pink/55'
                 }`}
               >
-                <span className="text-5xl md:text-6xl drop-shadow">{p.emoji}</span>
+                <img
+                  src={p.src}
+                  alt={p.label[locale]}
+                  loading="lazy"
+                  draggable={false}
+                  className="w-full h-full object-contain select-none"
+                />
                 {done && (
                   <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center shadow">
                     <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -242,61 +478,15 @@ export const ColoringEngine: React.FC<Props> = ({
     );
   }
 
-  const currentFills = fillsByPage[pageId] ?? {};
-  const history = historyByPage[pageId] ?? [];
-  const coloredCount = Object.values(currentFills).filter((c) => c && c !== DEFAULT_FILL).length;
-
-  const paintRegion = (regionId: string) => {
-    sfx.pop();
-    setJustSaved(false);
-    setHistoryByPage((prev) => ({
-      ...prev,
-      [pageId]: [...(prev[pageId] ?? []).slice(-25), currentFills],
-    }));
-    setFillsByPage((prev) => ({
-      ...prev,
-      [pageId]: {
-        ...(prev[pageId] ?? {}),
-        [regionId]: selectedColor,
-      },
-    }));
-  };
-
-  const handleUndo = () => {
-    if (history.length === 0) return;
-    sfx.back();
-    const prevState = history[history.length - 1];
-    setHistoryByPage((prev) => ({
-      ...prev,
-      [pageId]: (prev[pageId] ?? []).slice(0, -1),
-    }));
-    setFillsByPage((prev) => ({ ...prev, [pageId]: prevState }));
-  };
-
-  const handleClear = () => {
-    sfx.back();
-    setJustSaved(false);
-    setHistoryByPage((prev) => ({ ...prev, [pageId]: [] }));
-    setFillsByPage((prev) => ({ ...prev, [pageId]: {} }));
-  };
-
-  const handleDone = () => {
-    if (justSaved || coloredCount < 4) return;
-    sfx.fanfare();
-    setJustSaved(true);
-    onFinishPage(pageId, currentFills);
-  };
-
-
   return (
-    <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-3 md:px-6 pb-3 pt-1 overflow-hidden">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-3 md:px-6 lg:px-8 pb-3 pt-1 overflow-hidden">
       {/* Top Action Icons */}
       <div className="no-print flex items-center justify-between gap-2 mb-2 shrink-0">
         <GameButton
           variant="dark"
           onClick={() => {
             sfx.back();
-            setPageId(null);
+            setActivePage(null);
           }}
           className="px-3 py-2"
           aria-label={locale === 'pl' ? 'Wróć do menu' : locale === 'nl' ? 'Terug naar menu' : 'Back to menu'}
@@ -305,28 +495,58 @@ export const ColoringEngine: React.FC<Props> = ({
         </GameButton>
 
         <div className="flex items-center gap-1.5">
-          <GameButton variant="dark" disabled={history.length === 0} onClick={handleUndo} className="px-3 py-2" aria-label={locale === 'pl' ? 'Cofnij' : locale === 'nl' ? 'Ongedaan maken' : 'Undo'}>
+          <GameButton
+            variant="dark"
+            disabled={historyLen === 0}
+            onClick={handleUndo}
+            className="px-3 py-2"
+            aria-label={locale === 'pl' ? 'Cofnij' : locale === 'nl' ? 'Ongedaan maken' : 'Undo'}
+          >
             <Undo2 className="w-4 h-4 text-purple-200" />
           </GameButton>
-          <GameButton variant="dark" onClick={handleClear} className="px-3 py-2" aria-label={locale === 'pl' ? 'Wyczyść kolorowanie' : locale === 'nl' ? 'Kleurplaat wissen' : 'Clear coloring'}>
+          <GameButton
+            variant="dark"
+            onClick={handleClear}
+            className="px-3 py-2"
+            aria-label={locale === 'pl' ? 'Wyczyść kolorowanie' : locale === 'nl' ? 'Kleurplaat wissen' : 'Clear coloring'}
+          >
             <RotateCcw className="w-4 h-4 text-purple-200" />
           </GameButton>
-          <GameButton variant="dark" onClick={() => { sfx.pop(); window.print(); }} className="px-3 py-2" aria-label={locale === 'pl' ? 'Drukuj' : locale === 'nl' ? 'Afdrukken' : 'Print'}>
+          <GameButton
+            variant="dark"
+            onClick={() => {
+              sfx.pop();
+              window.print();
+            }}
+            className="px-3 py-2"
+            aria-label={locale === 'pl' ? 'Drukuj' : locale === 'nl' ? 'Afdrukken' : 'Print'}
+          >
             <Printer className="w-4 h-4 text-purple-200" />
           </GameButton>
         </div>
       </div>
 
-      {/* Main 2-Column PC Layout: Big Canvas Left + Color Wheel Right */}
+      {/* Main 2-Column PC Layout: Big Coloring Canvas Left + Color Wheel Right */}
       <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-center min-h-0">
-        {/* Big Coloring Canvas */}
+        {/* Big Flood-Fill Coloring Canvas */}
         <div className="md:col-span-7 flex-1 flex items-center justify-center min-h-0 my-1">
-          <div className="bg-white rounded-[2rem] p-3 md:p-4 shadow-2xl border-4 border-candy-purple/50 h-full max-h-[34vh] md:max-h-[500px] aspect-square max-w-full flex items-center justify-center">
-            <ColoringPageSvg pageId={pageId} fills={currentFills} onPaintRegion={paintRegion} className="w-full h-full cursor-pointer select-none" />
+          <div className="relative bg-white rounded-[2rem] p-2.5 md:p-3.5 shadow-2xl border-4 border-candy-purple/50 h-full max-h-[42vh] md:max-h-[76vh] aspect-[800/976] max-w-full flex items-center justify-center overflow-hidden">
+            <canvas
+              ref={canvasRef}
+              width={CANVAS_W}
+              height={CANVAS_H}
+              onPointerDown={handleCanvasTap}
+              className="w-full h-full object-contain cursor-crosshair select-none touch-none rounded-xl"
+            />
+            {loadingImg && (
+              <div className="absolute inset-0 bg-white/85 flex items-center justify-center text-3xl animate-pulse">
+                🎨
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Color Wheel + Brightness + Quick Swatches */}
+        {/* Color Wheel + Brightness + 12 Quick Swatches */}
         <div className="no-print md:col-span-5 bg-plum-900/90 border border-white/10 rounded-3xl p-4 shadow-xl flex flex-col gap-3.5 shrink-0">
           <ColorWheel
             hue={hue}
@@ -362,7 +582,7 @@ export const ColoringEngine: React.FC<Props> = ({
             />
           </div>
 
-          {/* 6 Quick Swatches */}
+          {/* 12 Quick Swatches */}
           <div className="grid grid-cols-6 gap-1.5">
             {QUICK_SWATCHES.map((hex) => {
               const active = !eraserOn && selectedColor.toUpperCase() === hex.toUpperCase();
@@ -404,7 +624,7 @@ export const ColoringEngine: React.FC<Props> = ({
 
             <GameButton
               variant={justSaved ? 'gold' : 'mint'}
-              disabled={coloredCount < 4 || justSaved}
+              disabled={paintCount < 2 || justSaved}
               onClick={handleDone}
               className="flex-1 py-2.5 text-lg"
               aria-label={locale === 'pl' ? 'Zapisz kolorowankę' : locale === 'nl' ? 'Kleurplaat opslaan' : 'Save coloring'}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Icon, addCollection } from '@iconify/react';
 import { icons as fluentEmojiFlat } from '@iconify-json/fluent-emoji-flat';
 import { DICTIONARY_BY_ID } from './dictionary';
@@ -21,28 +21,77 @@ interface IllustrationProps {
   forceOffline?: boolean;
 }
 
-const ColorDropletSvg: React.FC<{ hex: string; className: string }> = ({ hex, className }) => {
-  const isLight = hex.toUpperCase() === '#F8FAFC';
+const ColorBrushSvg: React.FC<{ hex: string; className: string }> = ({ hex, className }) => {
+  const uid = useId().replace(/:/g, '');
+  const upper = hex.toUpperCase();
+  const isWhite = upper === '#F8FAFC';
+  const isBlack = upper === '#1F2937';
+  const isGold = upper === '#F59E0B';
+  const strokeCol = isWhite ? '#64748B' : isBlack ? '#CBD5E1' : '#FFFFFF';
+  const fillPaint = isGold ? `url(#${uid}-gold)` : hex;
+
   return (
     <svg viewBox="0 0 120 120" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <radialGradient id={`gloss-${hex.replace('#', '')}`} cx="35%" cy="30%" r="65%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.65" />
-          <stop offset="45%" stopColor={hex} stopOpacity="1" />
-          <stop offset="100%" stopColor={hex} stopOpacity="1" />
-        </radialGradient>
+        {isGold && (
+          <linearGradient id={`${uid}-gold`} x1="12" y1="60" x2="108" y2="96" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FEF08A" />
+            <stop offset="45%" stopColor="#F59E0B" />
+            <stop offset="100%" stopColor="#B45309" />
+          </linearGradient>
+        )}
       </defs>
-      <circle cx="24" cy="30" r="9" fill={hex} stroke={isLight ? '#94A3B8' : '#FFFFFF'} strokeWidth="2.5" />
-      <circle cx="98" cy="36" r="7" fill={hex} stroke={isLight ? '#94A3B8' : '#FFFFFF'} strokeWidth="2.5" />
-      <circle cx="94" cy="92" r="8" fill={hex} stroke={isLight ? '#94A3B8' : '#FFFFFF'} strokeWidth="2.5" />
+
+      {/* Bold paint brushstroke swoosh */}
       <path
-        d="M60 16 C60 16 94 52 94 74 C94 93 79 106 60 106 C41 106 26 93 26 74 C26 52 60 16 60 16 Z"
-        fill={`url(#gloss-${hex.replace('#', '')})`}
-        stroke={isLight ? '#94A3B8' : '#FFFFFF'}
-        strokeWidth="4"
+        d="M14 82 C26 56 58 50 86 58 C100 62 110 72 104 84 C98 98 68 104 38 102 C22 101 8 95 14 82 Z"
+        fill={fillPaint}
+        stroke={strokeCol}
+        strokeWidth="3.5"
+        strokeLinejoin="round"
       />
-      <ellipse cx="47" cy="64" rx="7" ry="13" transform="rotate(-18 47 64)" fill="#FFFFFF" fillOpacity="0.5" />
-      <circle cx="44" cy="83" r="3.5" fill="#FFFFFF" fillOpacity="0.55" />
+      {/* Brush bristle streaks & shine inside the paint */}
+      <path
+        d="M28 84 Q56 70 90 76"
+        stroke={isWhite ? '#CBD5E1' : '#FFFFFF'}
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        opacity={isBlack ? 0.35 : 0.5}
+      />
+      {/* Little paint splatters */}
+      <circle cx="20" cy="60" r="4.5" fill={fillPaint} stroke={strokeCol} strokeWidth="1.8" />
+      <circle cx="102" cy="54" r="3.8" fill={fillPaint} stroke={strokeCol} strokeWidth="1.8" />
+
+      {/* Sparkles for Gold */}
+      {isGold && (
+        <g fill="#FFFFFF">
+          <path d="M36 74 L38.5 79.5 L44 82 L38.5 84.5 L36 90 L33.5 84.5 L28 82 L33.5 79.5 Z" />
+          <path d="M88 64 L89.5 68 L93.5 69.5 L89.5 71 L88 75 L86.5 71 L82.5 69.5 L86.5 68 Z" />
+        </g>
+      )}
+
+      {/* Tilted Artist Paintbrush dipped in the paint */}
+      <g transform="rotate(34 68 48)">
+        {/* Wooden handle */}
+        <path
+          d="M62 8 C62 4 74 4 74 8 L72 48 H64 Z"
+          fill="#D97706"
+          stroke="#1E1033"
+          strokeWidth="3"
+          strokeLinejoin="round"
+        />
+        <path d="M66 11 L65.5 44" stroke="#FDE68A" strokeWidth="2" strokeLinecap="round" opacity="0.65" />
+        {/* Silver ferrule */}
+        <rect x="62.5" y="47" width="11" height="11" rx="2" fill="#E2E8F0" stroke="#1E1033" strokeWidth="2.8" />
+        {/* Brush bristles dipped in the exact paint color */}
+        <path
+          d="M62.5 58 H73.5 C75 68 72 78 68 82 C64 78 61 68 62.5 58 Z"
+          fill={fillPaint}
+          stroke="#1E1033"
+          strokeWidth="2.8"
+          strokeLinejoin="round"
+        />
+      </g>
     </svg>
   );
 };
@@ -128,7 +177,7 @@ export const Illustration: React.FC<IllustrationProps> = ({
       return <CustomSkirtSvg className={className} />;
     }
     if (dictWord.fluentIcon === 'color-swatch' && dictWord.colorHex) {
-      return <ColorDropletSvg hex={dictWord.colorHex} className={className} />;
+      return <ColorBrushSvg hex={dictWord.colorHex} className={className} />;
     }
     return (
       <FluentEmoji3DWithFallback

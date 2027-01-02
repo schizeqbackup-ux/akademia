@@ -394,7 +394,7 @@ export default function App() {
     });
   };
 
-  const handleFinishColoring = (pageId: string, fills: Record<string, string>) => {
+  const handleFinishColoring = (pageId: string, fills: Record<string, string>, imageDataUrl?: string) => {
     setProfile((prev) => {
       if (!prev) return prev;
       const already = (prev.coloringCompletedIds ?? []).includes(pageId);
@@ -404,6 +404,7 @@ export default function App() {
         createdAt: Date.now(),
         pageId,
         fills: { ...fills },
+        ...(imageDataUrl ? { imageDataUrl } : {}),
       };
       updated = {
         ...updated,
@@ -765,7 +766,7 @@ export default function App() {
           </div>
         )}
 
-        {/* WORD SCRAMBLE LEVELS: All 3 Levels Unlocked + Mix (All) */}
+        {/* WORD SCRAMBLE LEVELS: Minimalist 1 / 2 / 3 / Mix */}
         {screen === 'scramble-levels' && (() => {
           const masteredList = profile.masteredWords?.[locale] ?? [];
           const totalMastered = masteredList.length;
@@ -776,8 +777,6 @@ export default function App() {
             lvl: WordDifficulty;
             stars: string;
             emoji: string;
-            badge: string;
-            lettersHint: string;
             cardBg: string;
             border: string;
             bar: string;
@@ -787,8 +786,6 @@ export default function App() {
               lvl: 1,
               stars: '⭐',
               emoji: '🐱',
-              badge: locale === 'pl' ? 'Łatwy' : locale === 'nl' ? 'Makkelijk' : 'Easy',
-              lettersHint: locale === 'pl' ? '3–4 litery' : locale === 'nl' ? '3–4 letters' : '3–4 letters',
               cardBg: 'from-pink-950/90 via-plum-900 to-plum-950',
               border: 'border-candy-pink/75',
               bar: 'bg-candy-pink',
@@ -798,8 +795,6 @@ export default function App() {
               lvl: 2,
               stars: '⭐⭐',
               emoji: '👑',
-              badge: locale === 'pl' ? 'Średni' : locale === 'nl' ? 'Gemiddeld' : 'Medium',
-              lettersHint: locale === 'pl' ? '5 liter' : locale === 'nl' ? '5 letters' : '5 letters',
               cardBg: 'from-purple-950/90 via-plum-900 to-plum-950',
               border: 'border-candy-purple/80',
               bar: 'bg-candy-purple',
@@ -809,8 +804,6 @@ export default function App() {
               lvl: 3,
               stars: '⭐⭐⭐',
               emoji: '🏆',
-              badge: locale === 'pl' ? 'Mistrz' : locale === 'nl' ? 'Meester' : 'Master',
-              lettersHint: locale === 'pl' ? '6+ liter' : locale === 'nl' ? '6+ letters' : '6+ letters',
               cardBg: 'from-amber-950/85 via-plum-900 to-plum-950',
               border: 'border-candy-gold/85',
               bar: 'bg-candy-gold',
@@ -831,9 +824,7 @@ export default function App() {
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </GameButton>
-                <div className="text-lg md:text-2xl font-extrabold text-white bg-plum-900/90 border border-white/15 rounded-2xl px-5 py-1.5 shadow">
-                  ✍️ {locale === 'pl' ? 'Wybierz poziom' : locale === 'nl' ? 'Kies niveau' : 'Pick a level'}
-                </div>
+                <div className="text-2xl">🔤</div>
                 <div className="w-12" />
               </div>
 
@@ -851,20 +842,17 @@ export default function App() {
                       }}
                       className={`relative rounded-[2rem] p-4 md:p-6 flex flex-col items-center justify-between text-center border-2 shadow-xl transition-all hover:scale-[1.02] bg-gradient-to-b ${card.cardBg} ${card.border}`}
                     >
-                      <span className="text-sm md:text-base tracking-widest mb-1">{card.stars}</span>
+                      <span className="text-sm md:text-base tracking-widest mb-1.5">{card.stars}</span>
 
-                      <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-plum-950/80 border border-white/15 flex items-center justify-center text-4xl md:text-5xl mb-2 shadow-inner">
+                      <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-plum-950/80 border border-white/15 flex items-center justify-center text-4xl md:text-5xl mb-2.5 shadow-inner">
                         {card.emoji}
                       </div>
 
-                      <div className="text-2xl md:text-3xl font-extrabold text-white leading-none">
-                        {card.lvl} · {card.badge}
-                      </div>
-                      <div className="text-xs text-purple-200/85 font-semibold mt-1">
-                        {card.lettersHint}
+                      <div className="text-3xl md:text-4xl font-extrabold text-white leading-none">
+                        {card.lvl}
                       </div>
 
-                      <div className="text-sm font-bold text-purple-100 mt-2 flex items-center gap-1">
+                      <div className="text-sm font-bold text-purple-100 mt-2.5 flex items-center gap-1">
                         {prog.isComplete && <CheckCircle2 className="w-4 h-4 text-candy-mint" />}
                         <span>
                           {prog.mastered} / {prog.total}
@@ -880,15 +868,14 @@ export default function App() {
                         />
                       </div>
 
-                      <div className={`w-full py-2.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-1.5 shadow ${card.btnBg}`}>
-                        <Play className="w-4 h-4 fill-current" />
-                        <span>{t.play}</span>
+                      <div className={`w-full py-2.5 rounded-2xl font-extrabold flex items-center justify-center shadow ${card.btnBg}`}>
+                        <Play className="w-5 h-5 fill-current" />
                       </div>
                     </motion.button>
                   );
                 })}
 
-                {/* 4th Tile: All Levels Mix */}
+                {/* 4th Tile: Mix */}
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.96 }}
@@ -898,20 +885,17 @@ export default function App() {
                   }}
                   className="relative rounded-[2rem] p-4 md:p-6 flex flex-col items-center justify-between text-center border-2 border-candy-mint/80 shadow-xl transition-all hover:scale-[1.02] bg-gradient-to-b from-emerald-950/85 via-plum-900 to-plum-950"
                 >
-                  <span className="text-sm md:text-base tracking-widest mb-1">✨🌈✨</span>
+                  <span className="text-sm md:text-base tracking-widest mb-1.5">✨🌈✨</span>
 
-                  <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-plum-950/80 border border-white/15 flex items-center justify-center text-4xl md:text-5xl mb-2 shadow-inner">
+                  <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-plum-950/80 border border-white/15 flex items-center justify-center text-4xl md:text-5xl mb-2.5 shadow-inner">
                     🎲
                   </div>
 
-                  <div className="text-2xl md:text-3xl font-extrabold text-white leading-none">
-                    {locale === 'pl' ? 'Wszystko' : locale === 'nl' ? 'Alles' : 'All Mix'}
-                  </div>
-                  <div className="text-xs text-emerald-200/90 font-semibold mt-1">
-                    {locale === 'pl' ? 'Mix poziomów 1–3' : locale === 'nl' ? 'Mix niveau 1–3' : 'Levels 1–3 mix'}
+                  <div className="text-3xl md:text-4xl font-extrabold text-white leading-none">
+                    Mix
                   </div>
 
-                  <div className="text-sm font-bold text-purple-100 mt-2 flex items-center gap-1">
+                  <div className="text-sm font-bold text-purple-100 mt-2.5 flex items-center gap-1">
                     {totalMastered >= totalWordsAll && <CheckCircle2 className="w-4 h-4 text-candy-mint" />}
                     <span>
                       {totalMastered} / {totalWordsAll}
@@ -925,9 +909,8 @@ export default function App() {
                     />
                   </div>
 
-                  <div className="w-full py-2.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-1.5 shadow bg-candy-mint text-plum-950">
-                    <Play className="w-4 h-4 fill-current" />
-                    <span>{t.play}</span>
+                  <div className="w-full py-2.5 rounded-2xl font-extrabold flex items-center justify-center shadow bg-candy-mint text-plum-950">
+                    <Play className="w-5 h-5 fill-current" />
                   </div>
                 </motion.button>
               </div>

@@ -13,6 +13,8 @@ import {
   Star,
   UserCheck,
   X,
+  Minus,
+  Plus,
   ZoomIn,
 } from 'lucide-react';
 import {
@@ -92,7 +94,30 @@ export const DressUpStudio: React.FC<Props> = ({
   const [buyPreviewItem, setBuyPreviewItem] = useState<DressItemDef | null>(null);
   const [wonBooster, setWonBooster] = useState<FashionBoosterRollResult | null>(null);
   const [lastSelectedItemId, setLastSelectedItemId] = useState<string>('');
-  const [zoomMode, setZoomMode] = useState<'scene' | 'kitty' | 'face'>('scene');
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const stageBoxRef = useRef<HTMLDivElement | null>(null);
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const dragOriginRef = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null);
+  const pinchOriginRef = useRef<{ dist: number; zoom: number } | null>(null);
+
+  const clampZoom = (z: number) => Math.min(2.6, Math.max(1, Math.round(z * 100) / 100));
+  const clampPan = (nx: number, ny: number, z: number) => {
+    const box = stageBoxRef.current;
+    if (!box || z <= 1.01) return { x: 0, y: 0 };
+    const maxX = ((z - 1) * box.clientWidth) / 2;
+    const maxY = ((z - 1) * box.clientHeight) / 2;
+    return {
+      x: Math.max(-maxX, Math.min(maxX, nx)),
+      y: Math.max(-maxY, Math.min(maxY, ny)),
+    };
+  };
+
+  const applyZoom = (nextZ: number) => {
+    const clamped = clampZoom(nextZ);
+    setZoom(clamped);
+    setPan((prev) => clampPan(prev.x, prev.y, clamped));
+  };
 
   useEffect(() => {
     setMode(initialMode);
@@ -404,48 +429,139 @@ export const DressUpStudio: React.FC<Props> = ({
       {/* Main 2-Column Layout */}
       <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-center min-h-0">
         {/* Left: Animated Kitty Stage */}
-        <div className="md:col-span-5 flex flex-col items-center justify-center my-1 gap-2">
-          <div className="relative pt-2.5">
+        <div className="md:col-span-5 flex flex-col items-center justify-center my-1 gap-2.5">
+          {/* Cute Cat-Eared Nameplate with Rounded Plush Ears & Crisp Paw Prints */}
+          <div className="relative pt-3 select-none">
             <svg
-              viewBox="0 0 120 22"
-              className="w-28 h-5 absolute -top-0.5 left-1/2 -translate-x-1/2 pointer-events-none"
+              viewBox="0 0 180 28"
+              className="w-36 md:w-44 h-6 absolute -top-0.5 left-1/2 -translate-x-1/2 pointer-events-none drop-shadow"
               aria-hidden="true"
             >
-              <path d="M16 22 L24 2 L42 22 Z" fill="#FF5CA8" stroke="#FFFFFF" strokeWidth="2.5" strokeLinejoin="round" />
-              <path d="M22 20 L26 9 L36 20 Z" fill="#FDE047" />
-              <path d="M104 22 L96 2 L78 22 Z" fill="#8B5CF6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinejoin="round" />
-              <path d="M98 20 L94 9 L84 20 Z" fill="#38BDF8" />
+              {/* Soft rounded left ear */}
+              <path
+                d="M28 28 C25 10 33 2 44 5 C53 8 61 17 65 28 Z"
+                fill="#2B1B45"
+                stroke="#F472B6"
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M36 25 C35 15 39 10 45 12 C50 14 54 19 56 25 Z"
+                fill="#F9A8D4"
+              />
+              {/* Soft rounded right ear */}
+              <path
+                d="M152 28 C155 10 147 2 136 5 C127 8 119 17 115 28 Z"
+                fill="#2B1B45"
+                stroke="#F472B6"
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M144 25 C145 15 141 10 135 12 C130 14 126 19 124 25 Z"
+                fill="#F9A8D4"
+              />
             </svg>
-            <div className="p-[3px] rounded-full bg-gradient-to-r from-[#FF5CA8] via-[#FACC15] via-[#34D399] via-[#38BDF8] to-[#A855F7] shadow-lg">
-              <div className="bg-plum-900/95 rounded-full px-5 py-1 md:py-1.5 flex items-center gap-2">
-                <span className="text-sm">🐾</span>
+            <div className="p-[2.5px] rounded-full bg-gradient-to-r from-candy-pink via-pink-300 to-candy-gold shadow-lg">
+              <div className="bg-plum-900 rounded-full px-5 py-1.5 flex items-center gap-2.5">
+                <svg viewBox="0 0 24 24" className="w-4 h-4 text-pink-300 shrink-0" fill="currentColor" aria-hidden="true">
+                  <circle cx="6.5" cy="9" r="2.2" />
+                  <circle cx="10.2" cy="6" r="2.2" />
+                  <circle cx="14.2" cy="6" r="2.2" />
+                  <circle cx="17.8" cy="9" r="2.2" />
+                  <path d="M12 10.5 C8.8 10.5 6.8 13.4 7.5 16.2 C8 18.2 10 19 12 19 C14 19 16 18.2 16.5 16.2 C17.2 13.4 15.2 10.5 12 10.5 Z" />
+                </svg>
                 <span className="text-sm md:text-lg font-extrabold text-white tracking-wide truncate max-w-[180px] md:max-w-[240px]">
                   {displayName}
                 </span>
-                <span className="text-sm">✨</span>
+                <svg viewBox="0 0 24 24" className="w-4 h-4 text-pink-300 shrink-0" fill="currentColor" aria-hidden="true">
+                  <circle cx="6.5" cy="9" r="2.2" />
+                  <circle cx="10.2" cy="6" r="2.2" />
+                  <circle cx="14.2" cy="6" r="2.2" />
+                  <circle cx="17.8" cy="9" r="2.2" />
+                  <path d="M12 10.5 C8.8 10.5 6.8 13.4 7.5 16.2 C8 18.2 10 19 12 19 C14 19 16 18.2 16.5 16.2 C17.2 13.4 15.2 10.5 12 10.5 Z" />
+                </svg>
               </div>
             </div>
           </div>
 
-          <div className="relative w-full max-w-[255px] md:max-w-[500px] lg:max-w-[560px] max-h-[74vh] aspect-[12/13] rounded-[2.2rem] border-4 border-white/75 shadow-2xl overflow-hidden bg-plum-900">
-            <motion.button
-              type="button"
+          {/* Interactive Free-Zoom & Pan Kitty Stage */}
+          <div
+            ref={stageBoxRef}
+            onWheel={(e) => {
+              e.preventDefault();
+              const delta = e.deltaY < 0 ? 0.2 : -0.2;
+              applyZoom(zoom + delta);
+            }}
+            onPointerDown={(e) => {
+              (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+              pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+              if (pointersRef.current.size === 2) {
+                const pts = Array.from(pointersRef.current.values());
+                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                pinchOriginRef.current = { dist: Math.max(1, dist), zoom };
+                dragOriginRef.current = null;
+              } else if (pointersRef.current.size === 1) {
+                dragOriginRef.current = {
+                  x: e.clientX,
+                  y: e.clientY,
+                  panX: pan.x,
+                  panY: pan.y,
+                  moved: false,
+                };
+              }
+            }}
+            onPointerMove={(e) => {
+              if (!pointersRef.current.has(e.pointerId)) return;
+              pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+              if (pointersRef.current.size === 2 && pinchOriginRef.current) {
+                const pts = Array.from(pointersRef.current.values());
+                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                const nextZ = clampZoom(pinchOriginRef.current.zoom * (dist / pinchOriginRef.current.dist));
+                setZoom(nextZ);
+                setPan((prev) => clampPan(prev.x, prev.y, nextZ));
+              } else if (pointersRef.current.size === 1 && dragOriginRef.current) {
+                const dx = e.clientX - dragOriginRef.current.x;
+                const dy = e.clientY - dragOriginRef.current.y;
+                if (Math.hypot(dx, dy) > 7) {
+                  dragOriginRef.current.moved = true;
+                }
+                if (zoom > 1.01) {
+                  setPan(clampPan(dragOriginRef.current.panX + dx, dragOriginRef.current.panY + dy, zoom));
+                }
+              }
+            }}
+            onPointerUp={(e) => {
+              const wasTap =
+                pointersRef.current.size === 1 &&
+                dragOriginRef.current &&
+                !dragOriginRef.current.moved;
+              pointersRef.current.delete(e.pointerId);
+              if (pointersRef.current.size < 2) pinchOriginRef.current = null;
+              if (pointersRef.current.size === 0) dragOriginRef.current = null;
+              if (wasTap) handleTapKitty();
+            }}
+            onPointerCancel={(e) => {
+              pointersRef.current.delete(e.pointerId);
+              if (pointersRef.current.size < 2) pinchOriginRef.current = null;
+              if (pointersRef.current.size === 0) dragOriginRef.current = null;
+            }}
+            className={`relative w-full max-w-[255px] md:max-w-[500px] lg:max-w-[560px] max-h-[74vh] aspect-[12/13] rounded-[2.2rem] border-4 border-white/75 shadow-2xl overflow-hidden bg-plum-900 select-none touch-none ${
+              zoom > 1.01 ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+            }`}
+          >
+            <motion.div
               key={bounceKey}
               initial={{ scale: 0.96 }}
               animate={{ scale: 1 }}
               transition={{ type: 'spring', stiffness: 360, damping: 18 }}
-              onClick={handleTapKitty}
-              className="w-full h-full cursor-pointer focus:outline-none block"
+              className="w-full h-full"
             >
-              <motion.div
-                animate={
-                  zoomMode === 'face'
-                    ? { scale: 2.05, y: '18%' }
-                    : zoomMode === 'kitty'
-                    ? { scale: 1.32, y: '-9%' }
-                    : { scale: 1, y: '0%' }
-                }
-                transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+              <div
+                style={{
+                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                  transition: dragOriginRef.current?.moved || pinchOriginRef.current ? 'none' : 'transform 160ms ease-out',
+                }}
                 className="w-full h-full origin-center"
               >
                 <AnimatedKitty
@@ -456,28 +572,60 @@ export const DressUpStudio: React.FC<Props> = ({
                   animate
                   className="w-full h-full"
                 />
-              </motion.div>
-            </motion.button>
+              </div>
+            </motion.div>
 
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                sfx.pop();
-                setZoomMode((z) => (z === 'scene' ? 'kitty' : z === 'kitty' ? 'face' : 'scene'));
-              }}
-              aria-label={locale === 'pl' ? 'Przybliż' : locale === 'nl' ? 'Inzoomen' : 'Zoom'}
-              className="absolute bottom-3 right-3 z-20 px-3 py-1.5 rounded-2xl bg-plum-950/85 hover:bg-plum-900 border-2 border-white/40 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg active:scale-90 transition-transform"
+            {/* Compact Free-Zoom Controls (− / + / 1:1) */}
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+              className="absolute bottom-3 right-3 z-20 flex items-center gap-1 p-1 rounded-2xl bg-plum-950/85 border-2 border-white/35 shadow-lg backdrop-blur-sm"
             >
-              <ZoomIn className="w-4 h-4 text-candy-gold" />
-              <span>
-                {zoomMode === 'scene'
-                  ? locale === 'pl' ? 'Scena' : locale === 'nl' ? 'Scène' : 'Scene'
-                  : zoomMode === 'kitty'
-                  ? locale === 'pl' ? 'Kotek' : locale === 'nl' ? 'Katje' : 'Kitty'
-                  : locale === 'pl' ? 'Buźka' : locale === 'nl' ? 'Gezicht' : 'Face'}
-              </span>
-            </button>
+              <button
+                type="button"
+                disabled={zoom <= 1.01}
+                onClick={() => {
+                  sfx.pop();
+                  applyZoom(zoom - 0.35);
+                }}
+                aria-label={locale === 'pl' ? 'Oddal' : locale === 'nl' ? 'Uitzoomen' : 'Zoom out'}
+                className="w-7 h-7 rounded-xl bg-plum-800 hover:bg-plum-700 disabled:opacity-35 text-white flex items-center justify-center active:scale-90 transition-transform"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+
+              {zoom > 1.01 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.pop();
+                    setZoom(1);
+                    setPan({ x: 0, y: 0 });
+                  }}
+                  aria-label="Reset zoom"
+                  className="px-2 h-7 rounded-xl bg-candy-pink text-white text-[11px] font-extrabold active:scale-90 transition-transform"
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+              ) : (
+                <span className="px-1.5 text-candy-gold flex items-center justify-center">
+                  <ZoomIn className="w-4 h-4" />
+                </span>
+              )}
+
+              <button
+                type="button"
+                disabled={zoom >= 2.59}
+                onClick={() => {
+                  sfx.pop();
+                  applyZoom(zoom + 0.35);
+                }}
+                aria-label={locale === 'pl' ? 'Przybliż' : locale === 'nl' ? 'Inzoomen' : 'Zoom in'}
+                className="w-7 h-7 rounded-xl bg-plum-800 hover:bg-plum-700 disabled:opacity-35 text-white flex items-center justify-center active:scale-90 transition-transform"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
 
             <AnimatePresence>
               {justSnapped && (

@@ -76,6 +76,7 @@ export function buildProfileFingerprint(profile: PlayerProfile): string {
     sc: profile.savedColorings,
     so: profile.savedOutfits,
     finishes: profile.itemFinishes,
+    unlockedFinishes: profile.unlockedItemFinishes,
     claimed: profile.claimedAchievements,
     eq: profile.equippedOutfit,
     cw: profile.crosswordsCompleted,

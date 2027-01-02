@@ -87,21 +87,15 @@ function generateProblems(
 
     for (let tries = 0; tries < 20; tries++) {
       if (op === 'add') {
-        if (level === 1) {
-          a = randInt(1, 8);
-          b = randInt(1, Math.min(8, 10 - a));
-        } else {
-          a = randInt(2, 9);
-          b = randInt(2, 9);
-        }
+        a = randInt(1, 9);
+        b = randInt(1, 9);
         answer = a + b;
       } else {
-        // Subtraction: always >= 0, single-digit visual friendly
         if (level === 1) {
           a = randInt(2, 9);
           b = randInt(1, a);
         } else {
-          a = randInt(4, 12);
+          a = randInt(5, 18);
           b = randInt(1, Math.min(9, a));
         }
         answer = a - b;
@@ -298,11 +292,7 @@ export const MathEngine: React.FC<Props> = ({
 
       if (e.key >= '0' && e.key <= '9') {
         e.preventDefault();
-        if (st.mathLevel === 1 && st.inputVal === '1' && e.key === '0') {
-          st.handleDigitSelect('10');
-        } else {
-          st.handleDigitSelect(e.key);
-        }
+        st.handleDigitSelect(e.key);
       }
     };
 
@@ -429,13 +419,7 @@ export const MathEngine: React.FC<Props> = ({
     setStatus('playing');
     setDirtyAfterWrong(true);
 
-    if (mathLevel === 1) {
-      // Single-tap direct answer 0..10
-      setInputVal(numStr);
-    } else {
-      // Multi-digit up to 2 digits (0..18)
-      setInputVal((prev) => (prev.length >= 2 ? numStr : prev === '0' ? numStr : prev + numStr));
-    }
+    setInputVal((prev) => (prev.length >= 2 ? numStr : prev === '0' ? numStr : prev + numStr));
   };
 
   const handleBackspace = () => {
@@ -789,62 +773,29 @@ export const MathEngine: React.FC<Props> = ({
         </div>
       ) : (
         <div className="bg-plum-900/85 border border-white/10 rounded-3xl p-3 shadow-xl shrink-0">
-          {mathLevel === 1 ? (
-            <div className="grid grid-cols-6 gap-1.5 mb-2.5">
-              {['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].map((n) => {
-                const selected = inputVal === n;
-                return (
-                  <motion.button
-                    key={n}
-                    type="button"
-                    whileTap={{ scale: 0.88 }}
-                    onClick={() => handleDigitSelect(n)}
-                    className={`h-11 rounded-xl text-xl font-bold flex items-center justify-center border-b-4 transition-all ${
-                      selected
-                        ? 'bg-candy-purple text-white border-candy-purpleDark ring-2 ring-white'
-                        : 'bg-gradient-to-b from-pink-400 to-candy-pink text-white border-candy-pinkDark'
-                    }`}
-                  >
-                    {n}
-                  </motion.button>
-                );
-              })}
-              <button
+          <div className="grid grid-cols-5 gap-1.5 mb-2.5">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((n) => (
+              <motion.button
+                key={n}
                 type="button"
-                onClick={handleBackspace}
-                disabled={inputVal.length === 0}
-                className="h-11 rounded-xl bg-plum-800 text-purple-200 border-b-4 border-plum-950 flex items-center justify-center disabled:opacity-40 active:scale-90"
+                whileTap={{ scale: 0.88 }}
+                onClick={() => handleDigitSelect(n)}
+                className="h-11 rounded-xl text-xl font-bold flex items-center justify-center bg-gradient-to-b from-pink-400 to-candy-pink text-white border-b-4 border-candy-pinkDark"
               >
-                <Delete className="w-5 h-5" />
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-5 gap-1.5 mb-2.5">
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((n) => (
-                <motion.button
-                  key={n}
-                  type="button"
-                  whileTap={{ scale: 0.88 }}
-                  onClick={() => handleDigitSelect(n)}
-                  className="h-11 rounded-xl text-xl font-bold flex items-center justify-center bg-gradient-to-b from-pink-400 to-candy-pink text-white border-b-4 border-candy-pinkDark"
-                >
-                  {n}
-                </motion.button>
-              ))}
-            </div>
-          )}
+                {n}
+              </motion.button>
+            ))}
+          </div>
 
           <div className="flex items-center gap-2">
-            {mathLevel === 2 && (
-              <GameButton
-                variant="dark"
-                onClick={handleBackspace}
-                disabled={inputVal.length === 0}
-                className="px-4 py-2.5"
-              >
-                <Delete className="w-5 h-5" />
-              </GameButton>
-            )}
+            <GameButton
+              variant="dark"
+              onClick={handleBackspace}
+              disabled={inputVal.length === 0}
+              className="px-4 py-2.5"
+            >
+              <Delete className="w-5 h-5" />
+            </GameButton>
             <GameButton
               variant={canCheck ? 'mint' : 'purple'}
               onClick={handleCheck}

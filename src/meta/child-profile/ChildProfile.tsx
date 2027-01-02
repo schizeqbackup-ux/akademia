@@ -116,6 +116,8 @@ export const ChildProfile: React.FC<Props> = ({
               <AvatarArt
                 avatarId={profile.activeAvatarId}
                 outfit={profile.equippedOutfit}
+                catTier={profile.catCardTiers?.[profile.equippedOutfit.catId] ?? 1}
+                itemFinishes={profile.itemFinishes}
                 className="w-24 h-24 md:w-28 md:h-28"
               />
               <span className="absolute -bottom-1 -right-2 bg-candy-gold text-plum-950 text-xs font-extrabold px-2.5 py-0.5 rounded-full border-2 border-plum-900 shadow">

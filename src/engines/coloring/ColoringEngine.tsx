@@ -51,7 +51,20 @@ const PAGES: { id: PageId; emoji: string }[] = [
 ];
 
 const DEFAULT_FILL = '#FFFFFF';
-const QUICK_SWATCHES = ['#FF5CA8', '#FACC15', '#34D399', '#38BDF8', '#8B5CF6', '#FB923C'];
+const QUICK_SWATCHES = [
+  '#111827',
+  '#FFFFFF',
+  '#9CA3AF',
+  '#8B5A2B',
+  '#EF4444',
+  '#FB923C',
+  '#FACC15',
+  '#22C55E',
+  '#3B82F6',
+  '#8B5CF6',
+  '#FF5CA8',
+  '#FDE6C4',
+];
 
 function hslToHex(h: number, s: number, l: number): string {
   const s1 = s / 100;
@@ -74,8 +87,9 @@ const ColorWheel: React.FC<{
   hue: number;
   sat: number;
   lightness: number;
+  displayColor?: string;
   onChange: (h: number, s: number) => void;
-}> = ({ hue, sat, lightness, onChange }) => {
+}> = ({ hue, sat, lightness, displayColor, onChange }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const draggingRef = useRef(false);
 
@@ -147,7 +161,7 @@ const ColorWheel: React.FC<{
         style={{
           left: `${knobX}%`,
           top: `${knobY}%`,
-          backgroundColor: hslToHex(hue, sat, lightness),
+          backgroundColor: displayColor ?? hslToHex(hue, sat, lightness),
         }}
         className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-3 border-white shadow-lg ring-2 ring-black/50 pointer-events-none"
       />
@@ -166,11 +180,12 @@ export const ColoringEngine: React.FC<Props> = ({
   const [sat, setSat] = useState(95);
   const [lightness, setLightness] = useState(62);
   const [eraserOn, setEraserOn] = useState(false);
+  const [exactHex, setExactHex] = useState<string | null>(null);
   const [fillsByPage, setFillsByPage] = useState<Record<string, Record<string, string>>>({});
   const [historyByPage, setHistoryByPage] = useState<Record<string, Record<string, string>[]>>({});
   const [justSaved, setJustSaved] = useState(false);
 
-  const selectedColor = eraserOn ? DEFAULT_FILL : hslToHex(hue, sat, lightness);
+  const selectedColor = eraserOn ? DEFAULT_FILL : (exactHex ?? hslToHex(hue, sat, lightness));
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -317,10 +332,12 @@ export const ColoringEngine: React.FC<Props> = ({
             hue={hue}
             sat={sat}
             lightness={lightness}
+            displayColor={selectedColor}
             onChange={(h, s) => {
               setEraserOn(false);
               setHue(h);
               setSat(s);
+              setExactHex(null);
             }}
           />
 
@@ -332,12 +349,13 @@ export const ColoringEngine: React.FC<Props> = ({
             />
             <input
               type="range"
-              min={22}
-              max={88}
+              min={0}
+              max={100}
               value={lightness}
               onChange={(e) => {
                 setEraserOn(false);
                 setLightness(Number(e.target.value));
+                setExactHex(null);
               }}
               className="w-full accent-candy-pink cursor-pointer"
               aria-label="Brightness"
@@ -346,30 +364,28 @@ export const ColoringEngine: React.FC<Props> = ({
 
           {/* 6 Quick Swatches */}
           <div className="grid grid-cols-6 gap-1.5">
-            {QUICK_SWATCHES.map((hex, i) => (
-              <button
-                key={hex}
-                type="button"
-                onClick={() => {
-                  sfx.pop();
-                  setEraserOn(false);
-                  const presets: [number, number, number][] = [
-                    [332, 100, 68],
-                    [48, 96, 53],
-                    [158, 64, 52],
-                    [199, 89, 60],
-                    [258, 90, 66],
-                    [27, 96, 61],
-                  ];
-                  setHue(presets[i][0]);
-                  setSat(presets[i][1]);
-                  setLightness(presets[i][2]);
-                }}
-                style={{ backgroundColor: hex }}
-                className="h-9 rounded-xl border-2 border-white/30 shadow active:scale-90"
-                aria-label={hex}
-              />
-            ))}
+            {QUICK_SWATCHES.map((hex) => {
+              const active = !eraserOn && selectedColor.toUpperCase() === hex.toUpperCase();
+              return (
+                <button
+                  key={hex}
+                  type="button"
+                  onClick={() => {
+                    sfx.pop();
+                    setEraserOn(false);
+                    setExactHex(hex);
+                    if (hex === '#111827') setLightness(8);
+                    else if (hex === '#FFFFFF') setLightness(100);
+                    else setLightness(55);
+                  }}
+                  style={{ backgroundColor: hex }}
+                  className={`h-8 sm:h-9 rounded-xl border-2 shadow active:scale-90 transition-transform ${
+                    active ? 'border-candy-gold scale-105 ring-2 ring-white/70' : 'border-white/40'
+                  }`}
+                  aria-label={hex}
+                />
+              );
+            })}
           </div>
 
           {/* Eraser + Done */}

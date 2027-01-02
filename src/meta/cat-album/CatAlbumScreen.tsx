@@ -13,14 +13,11 @@ import {
 import {
   CatBoosterRollResult,
   CatCardDef,
-  CatSeriesId,
   PlayerProfile,
 } from '../../core/types';
 import {
   CAT_CARDS,
-  CAT_SERIES_BY_ID,
-  getCatSeriesCards,
-  rollCatBooster,
+  areAllCatsMaxed,
 } from '../../content/catAlbum';
 import { NeocatArt } from '../../content/NeocatArt';
 import {
@@ -37,7 +34,7 @@ interface Props {
   profile: PlayerProfile;
   rewardUnboxResult?: CatBoosterRollResult | null;
   onRewardUnboxHandled?: () => void;
-  onOpenCatBooster: (seriesId: CatSeriesId) => CatBoosterRollResult | null;
+  onOpenCatBooster: () => CatBoosterRollResult | null;
   onDressCat: (catId: string) => void;
   onSelectAvatar: (catId: string) => void;
   onBack: () => void;
@@ -80,31 +77,14 @@ export const CatAlbumScreen: React.FC<Props> = ({
 
   const ownedTotal = Object.keys(tiers).length;
   const boosters = profile.catBoosters ?? 0;
-  const allMaxed = CAT_CARDS.every((c) => (tiers[c.id] ?? 0) >= 4);
-
-  const pickSeriesWithSpace = (): CatSeriesId => {
-    const seriesOrder: CatSeriesId[] = ['royal', 'sweet', 'magic', 'cozy'];
-    // Collect every new cat across all series before spending task boosters on upgrades.
-    for (const series of seriesOrder) {
-      if (getCatSeriesCards(series).some((card) => !tiers[card.id])) {
-        return series;
-      }
-    }
-    for (const s of seriesOrder) {
-      if (rollCatBooster(s, tiers) !== null) return s;
-    }
-    return 'royal';
-  };
-
-  const activeSeriesForModal = unboxResult?.card.series ?? pickSeriesWithSpace();
-  const seriesMeta = CAT_SERIES_BY_ID[activeSeriesForModal];
+  const allMaxed = areAllCatsMaxed(tiers);
 
   const handleOpenBooster = () => {
     if (boosters <= 0 || allMaxed) {
       sfx.error();
       return;
     }
-    const res = onOpenCatBooster(pickSeriesWithSpace());
+    const res = onOpenCatBooster();
     if (res) {
       sfx.pop();
       setUnboxResult(res);
@@ -113,7 +93,6 @@ export const CatAlbumScreen: React.FC<Props> = ({
 
   return (
     <div className="flex flex-col h-full w-full max-w-md md:max-w-5xl mx-auto px-4 md:px-6 pb-4 pt-1 overflow-hidden">
-      {/* Header */}
       <div className="flex items-center justify-between mb-3 shrink-0">
         <GameButton variant="dark" onClick={onBack} className="px-3 py-2">
           <ArrowLeft className="w-5 h-5" />
@@ -134,7 +113,6 @@ export const CatAlbumScreen: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Open Cat Booster CTA */}
       <div className="mb-3 shrink-0">
         <GameButton
           variant={boosters > 0 && !allMaxed ? 'gold' : 'dark'}
@@ -151,7 +129,6 @@ export const CatAlbumScreen: React.FC<Props> = ({
         </GameButton>
       </div>
 
-      {/* Continuous 32-Cat Grid (no artificial category tabs!) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
         {CAT_CARDS.map((card) => {
           const tier = tiers[card.id];
@@ -207,7 +184,6 @@ export const CatAlbumScreen: React.FC<Props> = ({
         })}
       </div>
 
-      {/* Animated Inspect Cat Card Modal */}
       <AnimatePresence>
         {selectedCard && tiers[selectedCard.id] && (
           <motion.div
@@ -307,14 +283,13 @@ export const CatAlbumScreen: React.FC<Props> = ({
         )}
       </AnimatePresence>
 
-      {/* Cat Booster Unboxing Modal */}
       <AnimatePresence>
         {unboxResult && (
           <BoosterUnboxModal
             pack={{
-              emoji: seriesMeta.emoji,
-              packGradient: seriesMeta.packGradient,
-              title: seriesMeta.title[locale],
+              emoji: '🐱',
+              packGradient: 'from-pink-500 via-fuchsia-500 to-purple-600',
+              title: locale === 'pl' ? 'Kocia Kolekcja' : locale === 'nl' ? 'Katten Collectie' : 'Kitty Collection',
             }}
             catResult={unboxResult}
             locale={locale}

@@ -56,7 +56,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         className="min-w-0 flex items-center gap-1.5 md:gap-3 bg-plum-900/95 hover:bg-plum-800/95 border border-candy-pink/35 rounded-2xl px-2 md:px-3 py-1 md:py-1.5 active:scale-95 transition-transform shadow-md"
       >
         <div className="relative w-8 h-8 md:w-9 md:h-9 shrink-0">
-          <AvatarArt avatarId={profile.activeAvatarId} outfit={profile.equippedOutfit} className="w-8 h-8 md:w-9 md:h-9" />
+          <AvatarArt avatarId={profile.activeAvatarId} outfit={profile.equippedOutfit} catTier={profile.catCardTiers?.[profile.equippedOutfit.catId] ?? 1} itemFinishes={profile.itemFinishes} className="w-8 h-8 md:w-9 md:h-9" />
           <span className="absolute -bottom-1 -right-1 bg-candy-pink text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-plum-950">
             {profile.level}
           </span>

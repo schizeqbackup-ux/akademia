@@ -35,7 +35,7 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
   }
 
   const v = visual ?? DEFAULT_VISUAL;
-  const darkFur = v.fur === '#241B35' || v.fur === '#1E1B4B' || v.fur === '#312E81' || v.fur === '#1F2937';
+  const darkFur = v.fur === '#241B35' || v.fur === '#1E1B4B' || v.fur === '#312E81' || v.fur === '#1F2937' || v.fur === '#0891B2' || v.fur === '#E11D48';
   const ink = darkFur ? '#FDF2F8' : '#1D132E';
   const outline = darkFur ? '#8B5CF6' : '#2E1065';
 
@@ -56,24 +56,34 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
         </g>
       )}
 
-      {/* Neocat Ears (big, expressive, slightly rounded) */}
-      <path
-        d="M27 57 Q20 26 28 22 Q37 20 50 36 Z"
-        fill={v.fur}
-        stroke={outline}
-        strokeWidth="3.2"
-        strokeLinejoin="round"
-      />
-      <path d="M30 50 Q26 32 31 29 Q37 28 45 38 Z" fill={v.earInner} />
-
-      <path
-        d="M93 57 Q100 26 92 22 Q83 20 70 36 Z"
-        fill={v.fur}
-        stroke={outline}
-        strokeWidth="3.2"
-        strokeLinejoin="round"
-      />
-      <path d="M90 50 Q94 32 89 29 Q83 28 75 38 Z" fill={v.earInner} />
+      {v.tail === 'fluffy' && (
+        <path d="M88 86 Q112 76 106 54 Q100 46 92 58 Q96 72 82 78 Z" fill={v.fur} stroke={outline} strokeWidth="2.8" strokeLinejoin="round" />
+      )}
+      {v.tail === 'star' && (
+        <g>
+          <path d="M88 84 Q108 74 104 54" stroke="#FDE047" strokeWidth="5" strokeLinecap="round" fill="none" />
+          <path d="M104 46 L106.5 52 L113 52.5 L108 56.5 L109.5 63 L104 59.5 L98.5 63 L100 56.5 L95 52.5 L101.5 52 Z" fill="#FDE047" stroke={outline} strokeWidth="1.5" />
+        </g>
+      )}
+      {v.ears === 'folded' ? (
+        <g>
+          <path d="M26 56 Q16 42 28 34 Q40 30 48 40 Q36 46 32 58 Z" fill={v.fur} stroke={outline} strokeWidth="3.2" strokeLinejoin="round" />
+          <path d="M94 56 Q104 42 92 34 Q80 30 72 40 Q84 46 88 58 Z" fill={v.fur} stroke={outline} strokeWidth="3.2" strokeLinejoin="round" />
+        </g>
+      ) : (
+        <g>
+          <path d="M27 57 Q20 26 28 22 Q37 20 50 36 Z" fill={v.fur} stroke={outline} strokeWidth="3.2" strokeLinejoin="round" />
+          <path d="M30 50 Q26 32 31 29 Q37 28 45 38 Z" fill={v.earInner} />
+          <path d="M93 57 Q100 26 92 22 Q83 20 70 36 Z" fill={v.fur} stroke={outline} strokeWidth="3.2" strokeLinejoin="round" />
+          <path d="M90 50 Q94 32 89 29 Q83 28 75 38 Z" fill={v.earInner} />
+        </g>
+      )}
+      {v.cheeks === 'fluffy' && (
+        <g fill={v.fur} stroke={outline} strokeWidth="2.8" strokeLinejoin="round">
+          <path d="M24 68 L15 72 L22 78 L16 84 L28 84 Z" />
+          <path d="M96 68 L105 72 L98 78 L104 84 L92 84 Z" />
+        </g>
+      )}
 
       {/* Plump Neocat Blob Head/Body */}
       <path
@@ -121,6 +131,12 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
       )}
       {v.pattern === 'siamese' && (
         <ellipse cx="60" cy="69" rx="22" ry="15" fill={v.furShade} opacity="0.55" />
+      )}
+      {v.pattern === 'panda' && (
+        <g fill={v.furShade} opacity="0.88">
+          <ellipse cx="45" cy="64" rx="11" ry="9" transform="rotate(-14 45 64)" />
+          <ellipse cx="75" cy="64" rx="11" ry="9" transform="rotate(14 75 64)" />
+        </g>
       )}
       {v.pattern === 'spots' && (
         <g fill={v.furShade} opacity="0.75">
@@ -190,6 +206,15 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
           <circle cx="46" cy="65" r="4.5" fill={ink} />
           <path d="M67 61 H81" stroke={ink} strokeWidth="3" strokeLinecap="round" />
           <circle cx="74" cy="65" r="4.5" fill={ink} />
+        </g>
+      )}
+      {v.eyes === 'cool' && (
+        <g>
+          <rect x="33" y="56" width="23" height="15" rx="5" fill="#0F172A" stroke="#FACC15" strokeWidth="2.5" />
+          <rect x="64" y="56" width="23" height="15" rx="5" fill="#0F172A" stroke="#FACC15" strokeWidth="2.5" />
+          <line x1="56" y1="62" x2="64" y2="62" stroke="#FACC15" strokeWidth="2.5" />
+          <path d="M38 60 L44 60 L39 67 Z" fill="#FFFFFF" opacity="0.35" />
+          <path d="M69 60 L75 60 L70 67 Z" fill="#FFFFFF" opacity="0.35" />
         </g>
       )}
       {v.eyes === 'glasses' && (
@@ -418,6 +443,22 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
           <rect x="-10" y="-7" width="20" height="14" rx="3" fill="#8B5CF6" stroke="#FFFFFF" strokeWidth="1.5" />
           <path d="M0 -7 V7" stroke="#FFFFFF" strokeWidth="1.5" />
         </g>
+      )}
+      {v.neck === 'bowtie' && (
+        <g transform="translate(60 96)">
+          <path d="M0 0 L-13 -7 L-11 7 Z" fill="#FF5CA8" stroke={outline} strokeWidth="2" strokeLinejoin="round" />
+          <path d="M0 0 L13 -7 L11 7 Z" fill="#FF5CA8" stroke={outline} strokeWidth="2" strokeLinejoin="round" />
+          <circle cx="0" cy="0" r="4" fill="#FACC15" stroke={outline} strokeWidth="1.8" />
+        </g>
+      )}
+      {v.neck === 'scarf' && (
+        <g>
+          <rect x="36" y="90" width="48" height="10" rx="5" fill="#EF4444" stroke={outline} strokeWidth="2" />
+          <path d="M70 96 L80 109 L68 110 L62 98 Z" fill="#DC2626" stroke={outline} strokeWidth="1.8" strokeLinejoin="round" />
+        </g>
+      )}
+      {v.neck === 'bandana' && (
+        <path d="M38 92 L82 92 L60 110 Z" fill="#F43F5E" stroke={outline} strokeWidth="2.2" strokeLinejoin="round" />
       )}
     </svg>
   );

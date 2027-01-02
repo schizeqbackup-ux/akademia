@@ -15,8 +15,11 @@ import {
   X,
 } from 'lucide-react';
 import {
+  CardTier,
   DressItemDef,
   EquippedOutfit,
+  FashionBoosterRollResult,
+  ItemFinish,
   PlayerProfile,
 } from '../../core/types';
 import { CAT_CARD_BY_ID, CAT_CARDS } from '../../content/catAlbum';
@@ -31,9 +34,9 @@ import {
 import { NeocatArt } from '../../content/NeocatArt';
 import { AnimatedKitty } from '../../shared/components/AnimatedKitty';
 import { GameButton } from '../../shared/components/GameButton';
+import { getTierBadgeClasses, getTierLabel } from '../../shared/components/CardFrame';
 import { sfx } from '../../shared/utils/audio';
-import { ITEM_FINISHES, ITEM_FINISH_BY_ID } from '../../content/itemFinishes';
-import { ItemFinish } from '../../core/types';
+import { ITEM_FINISH_BY_ID } from '../../content/itemFinishes';
 
 interface Props {
   profile: PlayerProfile;
@@ -41,7 +44,7 @@ interface Props {
   onChangeOutfit: (next: EquippedOutfit) => void;
   onSetCustomAvatar: () => void;
   onUnlockSingleItem: (itemId: string, cost: number) => void;
-  onBuyAnyFashionBooster: () => DressItemDef | null;
+  onBuyAnyFashionBooster: () => FashionBoosterRollResult | null;
   onSaveOutfitToGallery: (outfit: EquippedOutfit, title: string) => void;
   onChangeItemFinish: (itemId: string, finish: ItemFinish) => void;
   onExit: () => void;
@@ -74,6 +77,10 @@ export const DressUpStudio: React.FC<Props> = ({
   const unlockedFashion = profile.unlockedFashionIds ?? [];
   const unlockedCats = CAT_CARDS.filter((c) => (profile.catCardTiers?.[c.id] ?? 0) > 0);
   const currentCat = CAT_CARD_BY_ID[outfit.catId] ?? CAT_CARDS[0];
+  const currentCatMaxTier: CardTier = (profile.catCardTiers?.[currentCat.id] ?? 1) as CardTier;
+  const activeCatTier: CardTier = outfit.catTierOverride
+    ? (Math.min(outfit.catTierOverride, currentCatMaxTier) as CardTier)
+    : currentCatMaxTier;
   const displayName = (profile.childName && profile.childName.trim()) || currentCat.name[locale];
 
   const [mode, setMode] = useState<'wardrobe' | 'shop'>(initialMode);
@@ -82,7 +89,8 @@ export const DressUpStudio: React.FC<Props> = ({
   const [showHearts, setShowHearts] = useState(false);
   const [justSnapped, setJustSnapped] = useState(false);
   const [buyPreviewItem, setBuyPreviewItem] = useState<DressItemDef | null>(null);
-  const [wonBoosterItem, setWonBoosterItem] = useState<DressItemDef | null>(null);
+  const [wonBooster, setWonBooster] = useState<FashionBoosterRollResult | null>(null);
+  const [lastSelectedItemId, setLastSelectedItemId] = useState<string>('');
 
   useEffect(() => {
     setMode(initialMode);
@@ -93,17 +101,15 @@ export const DressUpStudio: React.FC<Props> = ({
       if (e.key === 'Escape') {
         e.preventDefault();
         if (buyPreviewItem) setBuyPreviewItem(null);
-        else if (wonBoosterItem) setWonBoosterItem(null);
+        else if (wonBooster) setWonBooster(null);
         else onExit();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [buyPreviewItem, wonBoosterItem, onExit]);
+  }, [buyPreviewItem, wonBooster, onExit]);
 
-  const pulseKitty = () => {
-    setBounceKey((k) => k + 1);
-  };
+  const pulseKitty = () => setBounceKey((k) => k + 1);
 
   const handleTapKitty = () => {
     sfx.success();
@@ -120,16 +126,16 @@ export const DressUpStudio: React.FC<Props> = ({
     window.setTimeout(() => setJustSnapped(false), 1800);
   };
 
-  const applyItemToOutfit = (item: DressItemDef) => {
+  const applyItemToOutfit = (item: DressItemDef, forceEquip = false) => {
     const next: EquippedOutfit = { ...outfit };
     if (item.slot === 'eyes') {
-      next.eyes = next.eyes === item.id ? 'eyes-sparkle' : item.id;
+      next.eyes = !forceEquip && next.eyes === item.id ? 'eyes-sparkle' : item.id;
     } else if (item.slot === 'mouth') {
-      next.mouth = next.mouth === item.id ? 'mouth-cat' : item.id;
+      next.mouth = !forceEquip && next.mouth === item.id ? 'mouth-cat' : item.id;
     } else if (item.slot === 'scene') {
       next.scene = item.id;
     } else if (item.slot === 'dress') {
-      if (next.dress === item.id) {
+      if (!forceEquip && next.dress === item.id) {
         next.dress = '';
       } else {
         next.dress = item.id;
@@ -137,16 +143,17 @@ export const DressUpStudio: React.FC<Props> = ({
         next.bottom = '';
       }
     } else if (item.slot === 'top' || item.slot === 'bottom') {
-      if (next[item.slot] === item.id) {
+      if (!forceEquip && next[item.slot] === item.id) {
         next[item.slot] = '';
       } else {
         next[item.slot] = item.id;
         next.dress = '';
       }
     } else {
-      next[item.slot] = next[item.slot] === item.id ? '' : item.id;
+      next[item.slot] = !forceEquip && next[item.slot] === item.id ? '' : item.id;
     }
     onChangeOutfit(next);
+    setLastSelectedItemId(item.id);
   };
 
   const handleToggleItem = (item: DressItemDef) => {
@@ -170,7 +177,7 @@ export const DressUpStudio: React.FC<Props> = ({
     onUnlockSingleItem(buyPreviewItem.id, SINGLE_ITEM_COST);
     if (equipNow) {
       pulseKitty();
-      applyItemToOutfit(buyPreviewItem);
+      applyItemToOutfit(buyPreviewItem, true);
     }
     setBuyPreviewItem(null);
   };
@@ -186,7 +193,7 @@ export const DressUpStudio: React.FC<Props> = ({
       return;
     }
     sfx.fanfare();
-    setWonBoosterItem(won);
+    setWonBooster(won);
   };
 
   const handleRandomize = () => {
@@ -269,9 +276,34 @@ export const DressUpStudio: React.FC<Props> = ({
       }
     : outfit;
 
+  // Determine if the currently selected/equipped item in this tab has unlocked booster finishes
+  const tabEquippedIds: string[] =
+    tab === 'head'
+      ? [outfit.head]
+      : tab === 'clothes'
+      ? [outfit.dress, outfit.top, outfit.bottom, outfit.shoes]
+      : tab === 'extras'
+      ? [outfit.glasses, outfit.wings, outfit.handheld, outfit.neck, outfit.aura]
+      : tab === 'scenes'
+      ? [outfit.scene]
+      : [];
+
+  const activeVariantItemId =
+    (lastSelectedItemId && tabEquippedIds.includes(lastSelectedItemId) && (profile.unlockedItemFinishes?.[lastSelectedItemId]?.length ?? 0) > 0
+      ? lastSelectedItemId
+      : tabEquippedIds.find((id) => id && (profile.unlockedItemFinishes?.[id]?.length ?? 0) > 0)) ?? '';
+
+  const activeItemUnlockedFinishes: ItemFinish[] = activeVariantItemId
+    ? ['none', ...(profile.unlockedItemFinishes?.[activeVariantItemId] ?? [])]
+    : [];
+
   const renderItemTile = (item: DressItemDef) => {
     const owned = isDressItemOwned(item.id, unlockedFashion);
     const equipped = outfit[item.slot] === item.id;
+    const unlockedFinishes = profile.unlockedItemFinishes?.[item.id] ?? [];
+    const curFinish = (profile.itemFinishes?.[item.id] ?? 'none') as ItemFinish;
+    const finishMeta = curFinish !== 'none' ? ITEM_FINISH_BY_ID[curFinish] : null;
+
     return (
       <motion.button
         key={item.id}
@@ -291,6 +323,15 @@ export const DressUpStudio: React.FC<Props> = ({
             <Check className="w-3 h-3 stroke-[3]" />
           </div>
         )}
+        {owned && unlockedFinishes.length > 0 && (
+          <div
+            className={`absolute top-1 left-1 px-1 py-0.5 rounded-full text-[9px] font-extrabold border ${
+              finishMeta ? finishMeta.badgeBg : 'bg-plum-800 text-candy-gold border-candy-gold/40'
+            }`}
+          >
+            {finishMeta ? finishMeta.emoji : '✨'}
+          </div>
+        )}
         {!owned && (
           <div className="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-plum-900/95 border border-candy-gold/50 text-candy-gold text-[9px] font-extrabold flex items-center gap-0.5">
             <Lock className="w-2.5 h-2.5" />
@@ -299,7 +340,7 @@ export const DressUpStudio: React.FC<Props> = ({
         )}
 
         <span
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-2xl shadow-inner border border-white/10"
+          className={`w-10 h-10 rounded-xl flex items-center justify-center text-2xl shadow-inner border border-white/10 ${finishMeta?.glowCss ?? ''}`}
           style={{ backgroundColor: item.color ? `${item.color}33` : 'rgba(255,255,255,0.06)' }}
         >
           {item.emoji}
@@ -360,7 +401,7 @@ export const DressUpStudio: React.FC<Props> = ({
 
       {/* Main 2-Column Layout */}
       <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-center min-h-0">
-        {/* Left: Rainbow Cat Name Tag + Animated Kitty Stage */}
+        {/* Left: Animated Kitty Stage */}
         <div className="md:col-span-5 flex flex-col items-center justify-center my-1 gap-2">
           <div className="relative pt-2.5">
             <svg
@@ -395,6 +436,7 @@ export const DressUpStudio: React.FC<Props> = ({
           >
             <AnimatedKitty
               outfit={stageOutfit}
+              catTier={activeCatTier}
               itemFinishes={profile.itemFinishes}
               showScene
               animate
@@ -428,7 +470,7 @@ export const DressUpStudio: React.FC<Props> = ({
           </motion.button>
         </div>
 
-        {/* Right: Unified Wardrobe & Shop Panel */}
+        {/* Right: Wardrobe & Shop Panel */}
         <div className="md:col-span-7 bg-plum-900/95 border-2 border-white/20 rounded-3xl p-3 md:p-5 shadow-2xl flex flex-col gap-2.5 min-h-0 flex-1 md:max-h-[620px]">
           <div className="grid grid-cols-2 gap-2 shrink-0">
             <button
@@ -466,7 +508,8 @@ export const DressUpStudio: React.FC<Props> = ({
             </button>
           </div>
 
-          {mode === 'shop' && totalUnowned > 0 && (
+          {/* 15-star Upgraded Fashion Booster CTA */}
+          {mode === 'shop' && (
             <button
               type="button"
               onClick={handleOpenUnifiedBooster}
@@ -480,17 +523,17 @@ export const DressUpStudio: React.FC<Props> = ({
                 <div>
                   <div className="text-xs md:text-sm font-extrabold text-white leading-tight">
                     {locale === 'pl'
-                      ? 'Losowy Booster Mody'
+                      ? 'Booster Ulepszonych Ciuszków ✨'
                       : locale === 'nl'
-                      ? 'Willekeurige Mode Booster'
-                      : 'Random Fashion Booster'}
+                      ? 'Speciale Mode Booster ✨'
+                      : 'Upgraded Fashion Booster ✨'}
                   </div>
                   <div className="text-[10px] text-pink-100">
                     {locale === 'pl'
-                      ? '1 nowy ciuszek ze wszystkich kategorii (bez duplikatów)'
+                      ? 'Losuje wersję Foil, Brokat, Złoto, Tęcza lub Neon!'
                       : locale === 'nl'
-                      ? '1 nieuw item uit alle categorieën'
-                      : '1 new item from all categories (no duplicates)'}
+                      ? 'Geeft een Foil, Glitter, Goud of Regenboog versie!'
+                      : 'Rolls Foil, Glitter, Gold, Rainbow or Neon edition!'}
                   </div>
                 </div>
               </div>
@@ -534,11 +577,41 @@ export const DressUpStudio: React.FC<Props> = ({
             })}
           </div>
 
+          {/* Cat Card Rank Fur Effect Switcher (only shown if selected cat has Tier >= 2) */}
+          {mode === 'wardrobe' && tab === 'cats' && currentCatMaxTier >= 2 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 px-2 rounded-2xl bg-plum-950/85 border border-candy-gold/30 shrink-0">
+              <span className="text-[10px] font-extrabold text-candy-gold shrink-0">
+                ✨ {locale === 'pl' ? 'Futerko:' : locale === 'nl' ? 'Vacht:' : 'Fur:'}
+              </span>
+              {([1, 2, 3, 4] as CardTier[])
+                .filter((tier) => tier <= currentCatMaxTier)
+                .map((tier) => (
+                  <button
+                    key={tier}
+                    type="button"
+                    onClick={() => {
+                      sfx.pop();
+                      pulseKitty();
+                      onChangeOutfit({ ...outfit, catTierOverride: tier });
+                    }}
+                    className={`shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-extrabold border transition-all ${
+                      activeCatTier === tier
+                        ? `${getTierBadgeClasses(tier)} border-white scale-105`
+                        : 'bg-plum-900 text-purple-200 border-white/10 opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    {getTierLabel(tier, locale)}
+                  </button>
+                ))}
+            </div>
+          )}
+
           <div className="flex-1 overflow-y-auto no-scrollbar pr-0.5">
             {mode === 'wardrobe' && tab === 'cats' ? (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {unlockedCats.map((cat) => {
                   const selected = outfit.catId === cat.id;
+                  const tier = (profile.catCardTiers?.[cat.id] ?? 1) as CardTier;
                   return (
                     <motion.button
                       key={cat.id}
@@ -547,7 +620,7 @@ export const DressUpStudio: React.FC<Props> = ({
                       onClick={() => {
                         sfx.pop();
                         pulseKitty();
-                        onChangeOutfit({ ...outfit, catId: cat.id });
+                        onChangeOutfit({ ...outfit, catId: cat.id, catTierOverride: undefined });
                       }}
                       className={`relative rounded-2xl p-2 flex flex-col items-center border-2 transition-all ${
                         selected
@@ -555,12 +628,17 @@ export const DressUpStudio: React.FC<Props> = ({
                           : 'bg-plum-950/80 border-white/10 hover:border-candy-pink/50'
                       }`}
                     >
+                      {tier >= 2 && (
+                        <span className={`absolute top-1 left-1 text-[8px] uppercase px-1.5 py-0.5 rounded-full ${getTierBadgeClasses(tier)}`}>
+                          {getTierLabel(tier, locale)}
+                        </span>
+                      )}
                       {selected && (
                         <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center">
                           <Check className="w-3 h-3 stroke-[3]" />
                         </div>
                       )}
-                      <NeocatArt visual={cat.visual} className="w-14 h-14" />
+                      <NeocatArt visual={cat.visual} isGoldRing={tier >= 3} className="w-14 h-14" />
                       <span className="text-[11px] font-bold text-white truncate w-full text-center mt-1">
                         {cat.name[locale]}
                       </span>
@@ -618,46 +696,36 @@ export const DressUpStudio: React.FC<Props> = ({
             )}
           </div>
 
-          {/* 12-Finish Overlay Bar for Active Slot Item */}
-          {(() => {
-            const activeId =
-              tab === 'face'
-                ? outfit.eyes || outfit.glasses || outfit.mouth
-                : tab === 'head'
-                ? outfit.head
-                : tab === 'clothes'
-                ? outfit.dress || outfit.top || outfit.bottom || outfit.shoes
-                : tab === 'extras'
-                ? outfit.glasses || outfit.wings || outfit.handheld || outfit.neck || outfit.aura
-                : tab === 'scenes'
-                ? outfit.scene
-                : '';
-            if (!activeId) return null;
-            const curFinish = (profile.itemFinishes?.[activeId] ?? 'none') as ItemFinish;
-            return (
-              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1 px-1.5 rounded-2xl bg-plum-950/85 border border-white/15 shrink-0">
-                <span className="text-[10px] font-extrabold text-pink-200 shrink-0 mr-0.5">✨</span>
-                {ITEM_FINISHES.map((f) => (
+          {/* Unlocked Booster Finish Switcher (ONLY shown when an equipped item has won booster variants) */}
+          {mode === 'wardrobe' && activeVariantItemId && activeItemUnlockedFinishes.length > 1 && (
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1 px-2 rounded-2xl bg-plum-950/90 border border-candy-pink/35 shrink-0">
+              <span className="text-[10px] font-extrabold text-pink-200 shrink-0 mr-1">
+                ✨ {DRESS_ITEMS.find((i) => i.id === activeVariantItemId)?.label[locale]}:
+              </span>
+              {activeItemUnlockedFinishes.map((fid) => {
+                const f = ITEM_FINISH_BY_ID[fid];
+                const cur = (profile.itemFinishes?.[activeVariantItemId] ?? 'none') as ItemFinish;
+                return (
                   <button
-                    key={f.id}
+                    key={fid}
                     type="button"
                     onClick={() => {
                       sfx.pop();
                       pulseKitty();
-                      onChangeItemFinish(activeId, f.id);
+                      onChangeItemFinish(activeVariantItemId, fid);
                     }}
                     className={`shrink-0 px-2 py-1 rounded-xl text-[10px] font-extrabold border transition-all ${
-                      curFinish === f.id
+                      cur === fid
                         ? `${f.badgeBg} scale-105`
                         : 'bg-plum-900/80 text-purple-200 border-white/10 opacity-75 hover:opacity-100'
                     }`}
                   >
-                    {f.emoji} {f.label[locale]}
+                    {f.emoji} {fid === 'none' ? (locale === 'pl' ? 'Zwykła' : locale === 'nl' ? 'Basis' : 'Base') : f.label[locale]}
                   </button>
-                ))}
-              </div>
-            );
-          })()}
+                );
+              })}
+            </div>
+          )}
 
           <div className="flex items-center justify-between text-[11px] font-bold text-purple-200/80 shrink-0 px-1">
             <span className="inline-flex items-center gap-1">
@@ -669,7 +737,7 @@ export const DressUpStudio: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Inline Purchase Modal */}
+      {/* Inline Base Purchase Modal (10 ⭐) */}
       <AnimatePresence>
         {buyPreviewItem && (
           <motion.div
@@ -704,10 +772,10 @@ export const DressUpStudio: React.FC<Props> = ({
               </h3>
               <p className="text-xs text-purple-200 mb-4">
                 {locale === 'pl'
-                  ? `Masz ⭐ ${profile.stars}`
+                  ? `Wersja podstawowa · Masz ⭐ ${profile.stars}`
                   : locale === 'nl'
-                  ? `Je hebt ⭐ ${profile.stars}`
-                  : `You have ⭐ ${profile.stars}`}
+                  ? `Basisversie · Je hebt ⭐ ${profile.stars}`
+                  : `Base edition · You have ⭐ ${profile.stars}`}
               </p>
               <GameButton
                 variant="gold"
@@ -730,59 +798,71 @@ export const DressUpStudio: React.FC<Props> = ({
         )}
       </AnimatePresence>
 
-      {/* Inline Unified Booster Reveal Modal */}
+      {/* Inline Upgraded Booster Reveal Modal (15 ⭐) */}
       <AnimatePresence>
-        {wonBoosterItem && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setWonBoosterItem(null)}
-          >
+        {wonBooster && (() => {
+          const finishMeta = ITEM_FINISH_BY_ID[wonBooster.finish];
+          return (
             <motion.div
-              initial={{ scale: 0.8, rotate: -4 }}
-              animate={{ scale: 1, rotate: 0 }}
-              exit={{ scale: 0.85, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xs bg-plum-900 border-2 border-candy-pink rounded-3xl p-5 shadow-2xl text-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+              onClick={() => setWonBooster(null)}
             >
-              <div className="inline-flex items-center gap-1 bg-candy-gold text-plum-950 text-xs font-extrabold px-3 py-1 rounded-full mb-3">
-                <Gift className="w-3.5 h-3.5" />
-                {locale === 'pl' ? 'NOWY CIUSZEK!' : locale === 'nl' ? 'NIEUW ITEM!' : 'NEW ITEM!'}
-              </div>
-              <div
-                className="w-20 h-20 mx-auto rounded-2xl flex items-center justify-center text-5xl border-2 border-white/30 mb-3"
-                style={{ backgroundColor: wonBoosterItem.color ? `${wonBoosterItem.color}44` : '#2B1B45' }}
+              <motion.div
+                initial={{ scale: 0.8, rotate: -4 }}
+                animate={{ scale: 1, rotate: 0 }}
+                exit={{ scale: 0.85, opacity: 0 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-xs bg-plum-900 border-2 border-candy-pink rounded-3xl p-5 shadow-2xl text-center"
               >
-                {wonBoosterItem.emoji}
-              </div>
-              <h3 className="text-lg font-extrabold text-white mb-4">
-                {wonBoosterItem.label[locale]}
-              </h3>
-              <div className="flex gap-2">
-                <GameButton
-                  variant="mint"
-                  onClick={() => {
-                    pulseKitty();
-                    applyItemToOutfit(wonBoosterItem);
-                    setWonBoosterItem(null);
-                  }}
-                  className="flex-1 py-2.5 text-sm font-extrabold"
+                <div className="inline-flex items-center gap-1 bg-candy-gold text-plum-950 text-xs font-extrabold px-3 py-1 rounded-full mb-2">
+                  <Gift className="w-3.5 h-3.5" />
+                  {wonBooster.isNewItem
+                    ? locale === 'pl' ? 'NOWA WERSJA SPECJALNA!' : locale === 'nl' ? 'NIEUWE SPECIALE EDITIE!' : 'NEW SPECIAL EDITION!'
+                    : locale === 'pl' ? 'ULEPSZENIE CIUSZKA!' : locale === 'nl' ? 'ITEM UPGRADE!' : 'ITEM UPGRADE!'}
+                </div>
+
+                <div className="mb-3">
+                  <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold border ${finishMeta.badgeBg}`}>
+                    {finishMeta.emoji} {finishMeta.label[locale]}
+                  </span>
+                </div>
+
+                <div
+                  className={`w-20 h-20 mx-auto rounded-2xl flex items-center justify-center text-5xl border-2 border-white/40 mb-3 ${finishMeta.glowCss}`}
+                  style={{ backgroundColor: wonBooster.item.color ? `${wonBooster.item.color}44` : '#2B1B45' }}
                 >
-                  {locale === 'pl' ? 'Załóż teraz!' : locale === 'nl' ? 'Draag nu!' : 'Wear now!'}
-                </GameButton>
-                <GameButton
-                  variant="dark"
-                  onClick={() => setWonBoosterItem(null)}
-                  className="px-4 py-2.5 text-sm"
-                >
-                  OK
-                </GameButton>
-              </div>
+                  {wonBooster.item.emoji}
+                </div>
+                <h3 className="text-lg font-extrabold text-white mb-4">
+                  {wonBooster.item.label[locale]}
+                </h3>
+                <div className="flex gap-2">
+                  <GameButton
+                    variant="mint"
+                    onClick={() => {
+                      pulseKitty();
+                      applyItemToOutfit(wonBooster.item, true);
+                      setWonBooster(null);
+                    }}
+                    className="flex-1 py-2.5 text-sm font-extrabold"
+                  >
+                    {locale === 'pl' ? 'Załóż teraz!' : locale === 'nl' ? 'Draag nu!' : 'Wear now!'}
+                  </GameButton>
+                  <GameButton
+                    variant="dark"
+                    onClick={() => setWonBooster(null)}
+                    className="px-4 py-2.5 text-sm"
+                  >
+                    OK
+                  </GameButton>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
+          );
+        })()}
       </AnimatePresence>
     </div>
   );

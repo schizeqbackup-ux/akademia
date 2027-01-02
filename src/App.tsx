@@ -16,8 +16,8 @@ import {
 } from 'lucide-react';
 import {
   CatBoosterRollResult,
-  CatSeriesId,
   DressItemDef,
+  FashionBoosterRollResult,
   EngineResult,
   EquippedOutfit,
   FashionSeriesId,
@@ -50,7 +50,7 @@ import { getClaimableAchievementKeys } from './content/achievements';
 import {
   FASHION_BOOSTER_COST,
   rollFashionBooster,
-  rollAnyFashionBooster,
+  rollUpgradedFashionBooster,
 } from './content/fashionCatalog';
 import { AvatarArt } from './shared/components/AvatarArt';
 import { TopBar } from './shared/components/TopBar';
@@ -313,9 +313,9 @@ export default function App() {
   const handleCrosswordComplete = (result: EngineResult) => handleGameComplete('crossword', result);
   const handleMathComplete = (result: EngineResult) => handleGameComplete('math', result);
 
-  const handleOpenCatBooster = (seriesId: CatSeriesId): CatBoosterRollResult | null => {
+  const handleOpenCatBooster = (): CatBoosterRollResult | null => {
     if ((profile.catBoosters ?? 0) <= 0) return null;
-    const roll = rollCatBooster(seriesId, profile.catCardTiers ?? {});
+    const roll = rollCatBooster(profile.catCardTiers ?? {});
     if (!roll) return null;
 
     updateProfile({
@@ -344,23 +344,36 @@ export default function App() {
     return item;
   };
 
-  const handleBuyAnyFashionBooster = (): DressItemDef | null => {
+  const handleBuyAnyFashionBooster = (): FashionBoosterRollResult | null => {
     if (profile.stars < FASHION_BOOSTER_COST) return null;
-    const item = rollAnyFashionBooster(profile.unlockedFashionIds ?? []);
-    if (!item) return null;
+    const roll = rollUpgradedFashionBooster(
+      profile.unlockedFashionIds ?? [],
+      profile.unlockedItemFinishes ?? {}
+    );
+    if (!roll) return null;
 
     setProfile((prev) => {
       if (!prev || prev.stars < FASHION_BOOSTER_COST) return prev;
+      const prevFinishes = prev.unlockedItemFinishes?.[roll.item.id] ?? [];
+      const nextUnlockedFinishes: Record<string, ItemFinish[]> = {
+        ...(prev.unlockedItemFinishes ?? {}),
+        [roll.item.id]: Array.from(new Set([...prevFinishes, roll.finish])),
+      };
       const next: PlayerProfile = {
         ...prev,
         stars: prev.stars - FASHION_BOOSTER_COST,
         boostersOpened: (prev.boostersOpened ?? 0) + 1,
-        unlockedFashionIds: Array.from(new Set([...(prev.unlockedFashionIds ?? []), item.id])),
+        unlockedFashionIds: Array.from(new Set([...(prev.unlockedFashionIds ?? []), roll.item.id])),
+        unlockedItemFinishes: nextUnlockedFinishes,
+        itemFinishes: {
+          ...(prev.itemFinishes ?? {}),
+          [roll.item.id]: roll.finish,
+        },
       };
       saveProfile(next);
       return next;
     });
-    return item;
+    return roll;
   };
 
   const handleChangeItemFinish = (itemId: string, finish: ItemFinish) => {
@@ -1043,10 +1056,7 @@ export default function App() {
                     sfx.pop();
                     setRewardSummary(null);
                     setActivePack(null);
-                    const seriesOrder: CatSeriesId[] = ['royal', 'sweet', 'magic', 'cozy'];
-                    const tiers = profile.catCardTiers ?? {};
-                    const series = seriesOrder.find((id) => CAT_CARDS.some((card) => card.series === id && !tiers[card.id])) ?? 'royal';
-                    const opened = handleOpenCatBooster(series);
+                    const opened = handleOpenCatBooster();
                     setRewardCatUnbox(opened);
                     navigateTo('cat-album');
                   }}

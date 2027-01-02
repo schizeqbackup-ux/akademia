@@ -13,7 +13,7 @@ import {
   WordAttemptRecord,
 } from './types';
 import { CAT_CARD_BY_ID } from '../content/catAlbum';
-import { DEFAULT_EQUIPPED_OUTFIT, DRESS_ITEM_BY_ID } from '../content/fashionCatalog';
+import { DEFAULT_EQUIPPED_OUTFIT, DRESS_ITEM_BY_ID, resolveLegacyFashionId } from '../content/fashionCatalog';
 
 const PROFILE_KEY = 'kocia_akademia_profile_v1';
 
@@ -92,6 +92,7 @@ export function createDefaultProfile(): PlayerProfile {
     savedOutfits: [],
     savedColorings: [],
     itemFinishes: {},
+    unlockedItemFinishes: {},
     claimedAchievements: [],
     petRewardClaimedAt: 0,
     boostersOpened: 0,
@@ -293,13 +294,20 @@ function sanitizeCatTiers(raw: Record<string, unknown> | undefined): Record<stri
 function sanitizeOutfit(raw: Partial<EquippedOutfit> | undefined): EquippedOutfit {
   const base = { ...DEFAULT_EQUIPPED_OUTFIT };
   if (!raw || typeof raw !== 'object') return base;
-  const validItem = (value: unknown, fallback: string) =>
-    typeof value === 'string' &&
-    (value === '' || Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, value))
-      ? value
+  const validItem = (value: unknown, fallback: string) => {
+    if (typeof value !== 'string') return fallback;
+    const resolved = value === '' ? '' : resolveLegacyFashionId(value);
+    return resolved === '' || Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, resolved)
+      ? resolved
       : fallback;
+  };
+  const tierOverride =
+    raw.catTierOverride === 1 || raw.catTierOverride === 2 || raw.catTierOverride === 3 || raw.catTierOverride === 4
+      ? raw.catTierOverride
+      : undefined;
   return {
     catId: raw.catId && raw.catId in CAT_CARD_BY_ID ? raw.catId : base.catId,
+    ...(tierOverride ? { catTierOverride: tierOverride } : {}),
     eyes: validItem(raw.eyes, base.eyes),
     mouth: validItem(raw.mouth, base.mouth),
     head: validItem(raw.head, base.head),
@@ -367,9 +375,13 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
   );
 
   const unlockedFashionIds = Array.isArray(raw.unlockedFashionIds)
-    ? raw.unlockedFashionIds.filter(
-        (id): id is string =>
-          typeof id === 'string' && Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, id)
+    ? Array.from(
+        new Set(
+          raw.unlockedFashionIds
+            .filter((id): id is string => typeof id === 'string')
+            .map((id) => resolveLegacyFashionId(id))
+            .filter((id) => Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, id))
+        )
       )
     : [];
 
@@ -378,13 +390,33 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     'galaxy', 'bubbles', 'candy', 'hearts', 'sunset',
   ]);
   const itemFinishes: Record<string, ItemFinish> = {};
+  const unlockedItemFinishes: Record<string, ItemFinish[]> = {};
+  if (raw.unlockedItemFinishes && typeof raw.unlockedItemFinishes === 'object') {
+    for (const [rawId, list] of Object.entries(raw.unlockedItemFinishes)) {
+      const itemId = resolveLegacyFashionId(rawId);
+      if (Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, itemId) && Array.isArray(list)) {
+        const clean = Array.from(
+          new Set(
+            list.filter((f): f is ItemFinish => typeof f === 'string' && validFinishes.has(f as ItemFinish) && f !== 'none')
+          )
+        );
+        if (clean.length > 0) {
+          unlockedItemFinishes[itemId] = Array.from(new Set([...(unlockedItemFinishes[itemId] ?? []), ...clean]));
+        }
+      }
+    }
+  }
   if (raw.itemFinishes && typeof raw.itemFinishes === 'object') {
-    for (const [itemId, finish] of Object.entries(raw.itemFinishes)) {
+    for (const [rawId, finish] of Object.entries(raw.itemFinishes)) {
+      const itemId = resolveLegacyFashionId(rawId);
       if (
         Object.prototype.hasOwnProperty.call(DRESS_ITEM_BY_ID, itemId) &&
         typeof finish === 'string' && validFinishes.has(finish as ItemFinish)
       ) {
         itemFinishes[itemId] = finish as ItemFinish;
+        if (finish !== 'none') {
+          unlockedItemFinishes[itemId] = Array.from(new Set([...(unlockedItemFinishes[itemId] ?? []), finish as ItemFinish]));
+        }
       }
     }
   }
@@ -411,6 +443,7 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     catBoosters: typeof raw.catBoosters === 'number' ? raw.catBoosters : 1,
     unlockedFashionIds,
     itemFinishes,
+    unlockedItemFinishes,
     savedOutfits: Array.isArray(raw.savedOutfits) ? raw.savedOutfits : [],
     savedColorings: Array.isArray(raw.savedColorings) ? raw.savedColorings : [],
     coloringCompletedIds: Array.isArray(raw.coloringCompletedIds) ? raw.coloringCompletedIds : [],

@@ -114,7 +114,8 @@ export type CatPattern =
   | 'galaxy'
   | 'heart'
   | 'siamese'
-  | 'spots';
+  | 'spots'
+  | 'panda';
 
 export type CatEyes =
   | 'happy'
@@ -125,7 +126,8 @@ export type CatEyes =
   | 'smug'
   | 'wide'
   | 'glasses'
-  | 'star';
+  | 'star'
+  | 'cool';
 
 export type CatMouth = 'cat' | 'blep' | 'open' | 'smile' | 'o';
 
@@ -175,6 +177,10 @@ export interface CatVisualSpec {
   mouth: CatMouth;
   accessory: CatAccessory;
   prop: CatProp;
+  ears?: 'normal' | 'folded';
+  cheeks?: 'normal' | 'fluffy';
+  neck?: 'none' | 'bowtie' | 'scarf' | 'bandana';
+  tail?: 'none' | 'fluffy' | 'star';
 }
 
 export type CatSeriesId = 'royal' | 'sweet' | 'magic' | 'cozy';
@@ -189,7 +195,6 @@ export interface CatSeriesMeta {
 
 export interface CatCardDef {
   id: string;
-  series: CatSeriesId;
   visual: CatVisualSpec;
   name: LocalizedText;
   tagline: LocalizedText;
@@ -239,6 +244,13 @@ export interface DressItemDef {
   label: LocalizedText;
 }
 
+export interface FashionBoosterRollResult {
+  item: DressItemDef;
+  finish: ItemFinish;
+  isNewItem: boolean;
+  isNewFinish: boolean;
+}
+
 export interface SavedOutfitEntry {
   id: string;
   createdAt: number;
@@ -270,6 +282,7 @@ export type ItemFinish =
 
 export interface EquippedOutfit {
   catId: string;
+  catTierOverride?: CardTier;
   eyes: string;
   mouth: string;
   head: string;
@@ -355,6 +368,7 @@ export interface PlayerProfile {
   savedOutfits?: SavedOutfitEntry[];
   savedColorings?: SavedColoringEntry[];
   itemFinishes?: Record<string, ItemFinish>;
+  unlockedItemFinishes?: Record<string, ItemFinish[]>;
   claimedAchievements?: string[];
   petRewardClaimedAt: number;
   boostersOpened: number;

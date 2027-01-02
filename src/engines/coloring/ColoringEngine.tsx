@@ -44,6 +44,16 @@ const PAGES: ColoringPageDef[] = [
   { id: 'seahorse', src: '/coloring/seahorse.png', label: { pl: 'Konik morski', en: 'Seahorse', nl: 'Zeepaardje' } },
   { id: 'biplane', src: '/coloring/biplane.png', label: { pl: 'Samolot', en: 'Biplane', nl: 'Vliegtuig' } },
   { id: 'porsche', src: '/coloring/porsche.png', label: { pl: 'Porsche', en: 'Porsche', nl: 'Porsche' } },
+  { id: 'box-kitties', src: '/coloring/box-kitties.png', label: { pl: 'Kotki w pudełku', en: 'Box Kitties', nl: 'Katjes in doos' } },
+  { id: 'heart-kitties', src: '/coloring/heart-kitties.png', label: { pl: 'Kotki z serduszkami', en: 'Heart Kitties', nl: 'Hartjeskatjes' } },
+  { id: 'happy-kitty', src: '/coloring/happy-kitty.png', label: { pl: 'Wesoły kotek', en: 'Happy Kitty', nl: 'Blij katje' } },
+  { id: 'love-kitties', src: '/coloring/love-kitties.png', label: { pl: 'Zakochane kotki', en: 'Love Kitties', nl: 'Lieve katjes' } },
+  { id: 'moon-kitty', src: '/coloring/moon-kitty.png', label: { pl: 'Kotek na księżycu', en: 'Moon Kitty', nl: 'Katje op de maan' } },
+  { id: 'snail-kitty', src: '/coloring/snail-kitty.png', label: { pl: 'Kotek i ślimak', en: 'Kitty & Snail', nl: 'Katje en slak' } },
+  { id: 'avocato', src: '/coloring/avocato.png', label: { pl: 'Awokotek', en: 'Avocato', nl: 'Avocato' } },
+  { id: 'sunflower-kitty', src: '/coloring/sunflower-kitty.png', label: { pl: 'Kotek ze słonecznikiem', en: 'Sunflower Kitty', nl: 'Zonnebloemkatje' } },
+  { id: 'space-kitty', src: '/coloring/space-kitty.png', label: { pl: 'Kosmiczny kotek', en: 'Space Kitty', nl: 'Ruimtekatje' } },
+  { id: 'birthday-kitty', src: '/coloring/birthday-kitty.png', label: { pl: 'Urodzinowy kotek', en: 'Birthday Kitty', nl: 'Verjaardagskatje' } },
 ];
 
 const CANVAS_W = 800;

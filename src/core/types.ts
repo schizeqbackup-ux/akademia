@@ -8,7 +8,7 @@ export type MathDifficulty = 1 | 2;
 
 export type MathOperation = 'add' | 'sub' | 'mul' | 'div';
 
-export type MathMode = 'add' | 'sub' | 'mixed';
+export type MathMode = 'add' | 'sub' | 'mixed' | 'compare';
 
 export type WordCategoryId =
   | 'animals'
@@ -357,6 +357,7 @@ export type CrosswordKeyboardMode = 'easy' | 'full';
 
 export interface PlayerProfile {
   version: number;
+  schemaVersion: number;
   parentPin: string;
   childName: string;
   locale: Locale;

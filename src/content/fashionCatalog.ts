@@ -239,6 +239,7 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'head-beret', slot: 'head', series: 'royal', emoji: '🎨', color: '#F43F5E', label: { pl: 'Beret Malarza', en: 'Artist Beret', nl: 'Kunstenaarsbaret' } },
   { id: 'head-headphones', slot: 'head', series: 'casual', emoji: '🎧', color: '#38BDF8', label: { pl: 'Słuchawki', en: 'Headphones', nl: 'Koptelefoon' } },
   { id: 'head-party', slot: 'head', series: 'casual', emoji: '🎉', color: '#34D399', label: { pl: 'Czapeczka', en: 'Party Hat', nl: 'Feesthoed' } },
+  { id: 'head-chef', slot: 'head', series: 'casual', emoji: '👨‍🍳', color: '#F8FAFC', label: { pl: 'Czapka Szefa Kuchni', en: 'Chef Hat', nl: 'Koksmuts' } },
   { id: 'head-labubu-pink', slot: 'head', series: 'magic', color: '#F472B6', emoji: '🧸', label: { pl: 'Labubu Róż', en: 'Labubu Pink', nl: 'Labubu Roze' } },
   { id: 'head-labubu-mint', slot: 'head', series: 'magic', color: '#34D399', emoji: '🧸', label: { pl: 'Labubu Mięta', en: 'Labubu Mint', nl: 'Labubu Munt' } },
   { id: 'head-labubu-sky', slot: 'head', series: 'magic', color: '#38BDF8', emoji: '🧸', label: { pl: 'Labubu Niebo', en: 'Labubu Sky', nl: 'Labubu Blauw' } },
@@ -253,6 +254,7 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'hood-bee', slot: 'head', series: 'casual', color: '#FACC15', emoji: '🐝', label: { pl: 'Kaptur Pszczółka', en: 'Bee Hood', nl: 'Bij Capuchon' } },
   { id: 'hood-fox', slot: 'head', series: 'scenes', color: '#FB923C', emoji: '🦊', label: { pl: 'Kaptur Lisek', en: 'Fox Hood', nl: 'Vos Capuchon' } },
   { id: 'hood-unicorn', slot: 'head', series: 'magic', color: '#F9A8D4', emoji: '🦄', label: { pl: 'Kaptur Jednorożec', en: 'Unicorn Hood', nl: 'Eenhoorn Capuchon' } },
+  { id: 'hood-sunflower', slot: 'head', series: 'scenes', color: '#FACC15', emoji: '🌻', label: { pl: 'Kapturek Słonecznik', en: 'Sunflower Hood', nl: 'Zonnebloemkapje' } },
 
   // === BASE DRESSES ===
   { id: 'dress-pink-ball', slot: 'dress', series: 'royal', starter: true, emoji: '👗', color: '#FF5CA8', label: { pl: 'Suknia Balowa', en: 'Ball Gown', nl: 'Baljurk' } },
@@ -260,6 +262,10 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'dress-ice', slot: 'dress', series: 'magic', emoji: '❄️', color: '#38BDF8', label: { pl: 'Suknia Lodowa', en: 'Ice Gown', nl: 'IJsjurk' } },
   { id: 'dress-mermaid', slot: 'dress', series: 'magic', emoji: '🧜‍♀️', color: '#2DD4BF', label: { pl: 'Syrenka Turkus', en: 'Aqua Mermaid', nl: 'Turquoise Zeemeermin' } },
   { id: 'dress-rainbow', slot: 'dress', series: 'casual', emoji: '🌈', color: '#F472B6', label: { pl: 'Tęczowa', en: 'Rainbow', nl: 'Regenboog' } },
+  { id: 'dress_dino_suit', slot: 'dress', series: 'magic', emoji: '🦖', color: '#34D399', label: { pl: 'Kostium Dino', en: 'Dino Costume', nl: 'Dino-kostuum' } },
+  { id: 'dress_bee_suit', slot: 'dress', series: 'casual', emoji: '🐝', color: '#FACC15', label: { pl: 'Kostium Pszczółki', en: 'Bee Costume', nl: 'Bijen-kostuum' } },
+  { id: 'dress_fox_suit', slot: 'dress', series: 'scenes', emoji: '🦊', color: '#FB923C', label: { pl: 'Kostium Liska', en: 'Fox Costume', nl: 'Vossen-kostuum' } },
+  { id: 'dress_panda_suit', slot: 'dress', series: 'casual', emoji: '🐼', color: '#F8FAFC', label: { pl: 'Kostium Pandy', en: 'Panda Costume', nl: 'Panda-kostuum' } },
   { id: 'dress-gold-queen', slot: 'dress', series: 'royal', emoji: '🌟', color: '#FACC15', label: { pl: 'Suknia Złota', en: 'Gold Gown', nl: 'Gouden Jurk' } },
   { id: 'dress-pajama', slot: 'dress', series: 'casual', emoji: '🌙', color: '#818CF8', label: { pl: 'Piżamka', en: 'Pajamas', nl: 'Pyjama' } },
 
@@ -285,6 +291,8 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'glass-round', slot: 'glasses', series: 'casual', starter: true, emoji: '👓', color: '#94A3B8', label: { pl: 'Okrągłe', en: 'Round Glasses', nl: 'Ronde Bril' } },
   { id: 'glass-hearts', slot: 'glasses', series: 'royal', emoji: '🩷', color: '#FF5CA8', label: { pl: 'Okulary Serca', en: 'Heart Glasses', nl: 'Hartjesbril' } },
   { id: 'glass-stars', slot: 'glasses', series: 'magic', emoji: '⭐', color: '#FACC15', label: { pl: 'Okulary Gwiazdy', en: 'Star Shades', nl: 'Sterrenbril' } },
+  { id: 'glass-cat', slot: 'glasses', series: 'casual', emoji: '🐱', color: '#C084FC', label: { pl: 'Kocie Okulary', en: 'Kitty Glasses', nl: 'Kattenbril' } },
+  { id: 'glass-sun', slot: 'glasses', series: 'scenes', emoji: '🕶️', color: '#38BDF8', label: { pl: 'Okulary Słoneczne', en: 'Sunglasses', nl: 'Zonnebril' } },
 
   // === WINGS ===
   { id: 'wings-butterfly', slot: 'wings', series: 'magic', emoji: '🦋', color: '#F472B6', label: { pl: 'Motyla Róż', en: 'Pink Butterfly', nl: 'Roze Vlinder' } },
@@ -297,6 +305,9 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'hand-icecream', slot: 'handheld', series: 'casual', emoji: '🍦', color: '#F472B6', label: { pl: 'Lody', en: 'Ice Cream', nl: 'IJsje' } },
   { id: 'hand-teddy', slot: 'handheld', series: 'scenes', emoji: '🧸', color: '#B45309', label: { pl: 'Miś', en: 'Teddy', nl: 'Beer' } },
   { id: 'hand-guitar', slot: 'handheld', series: 'casual', emoji: '🎸', color: '#FF5CA8', label: { pl: 'Gitara', en: 'Guitar', nl: 'Gitaar' } },
+  { id: 'hand-mouse', slot: 'handheld', series: 'casual', emoji: '🐭', color: '#CBD5E1', label: { pl: 'Mała Myszka', en: 'Little Mouse', nl: 'Klein Muisje' } },
+  { id: 'prop_donut', slot: 'handheld', series: 'casual', emoji: '🍩', color: '#F472B6', label: { pl: 'Pączek', en: 'Donut', nl: 'Donut' } },
+  { id: 'prop_trophy', slot: 'handheld', series: 'royal', emoji: '🏆', color: '#FACC15', label: { pl: 'Trofeum', en: 'Trophy', nl: 'Trofee' } },
 
   // === NECK ===
   { id: 'neck-bowtie', slot: 'neck', series: 'royal', starter: true, emoji: '🎀', color: '#FF5CA8', label: { pl: 'Muszka', en: 'Bowtie', nl: 'Strikje' } },

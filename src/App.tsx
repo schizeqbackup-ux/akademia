@@ -60,6 +60,8 @@ import { ReadingModeEngine } from './engines/word-scramble/ReadingModeEngine';
 import { CrosswordEngine } from './engines/crossword/CrosswordEngine';
 import { MathEngine } from './engines/math/MathEngine';
 import { MemoEngine } from './engines/memo/MemoEngine';
+import { PawCrownEngine } from './engines/tic-tac-toe/PawCrownEngine';
+import { DictationEngine } from './engines/word-scramble/DictationEngine';
 import { DictionaryScreen } from './engines/dictionary/DictionaryScreen';
 import { ColoringEngine } from './engines/coloring/ColoringEngine';
 import { DressUpStudio } from './engines/dressup/DressUpStudio';
@@ -73,13 +75,14 @@ import { saveBackupToDevice } from './shared/utils/backup';
 
 type Screen =
   | 'home'
-  | 'word-modes'
   | 'scramble-levels'
   | 'play-scramble'
   | 'play-reading'
+  | 'dictation'
   | 'play-crossword'
   | 'play-math'
   | 'play-memo'
+  | 'play-paw-crown'
   | 'dictionary'
   | 'coloring'
   | 'dressup'
@@ -90,8 +93,7 @@ type Screen =
   | 'parent';
 
 function screenToModule(screen: Screen): TrackedModuleId | null {
-  if (screen === 'play-scramble' || screen === 'scramble-levels' || screen === 'word-modes') return 'word-scramble';
-  if (screen === 'play-reading') return 'word-scramble';
+  if (screen === 'play-scramble' || screen === 'scramble-levels' || screen === 'play-reading' || screen === 'dictation') return 'word-scramble';
   if (screen === 'play-crossword') return 'crossword';
   if (screen === 'play-math') return 'math';
   if (screen === 'dictionary') return 'dictionary';
@@ -105,7 +107,7 @@ function screenToModule(screen: Screen): TrackedModuleId | null {
   return null;
 }
 
-type RewardMode = 'scramble' | 'reading' | 'crossword' | 'math' | 'memo';
+type RewardMode = 'scramble' | 'reading' | 'dictation' | 'crossword' | 'math' | 'memo';
 
 function isPerfectResult(result: EngineResult): boolean {
   if (result.isPerfect !== undefined) return result.isPerfect;
@@ -608,12 +610,26 @@ export default function App() {
                 whileTap={{ scale: 0.95 }}
                 onClick={() => {
                   sfx.pop();
-                  navigateTo('word-modes');
+                  navigateTo('scramble-levels');
                 }}
                 className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-pink/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
               >
-                <GameTileArtwork game="words" className="w-20 h-20 sm:w-24 sm:h-24" />
-                <span className="text-base md:text-lg font-bold text-white">{t.tileWords}</span>
+                <GameTileArtwork game="words" locale={locale} className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-base md:text-lg font-bold text-white">{t.tileWriting}</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  setRunKey((k) => k + 1);
+                  navigateTo('play-reading');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-mint/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="reading" locale={locale} className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-base md:text-lg font-bold text-white">{t.tileReading}</span>
               </motion.button>
 
               <motion.button
@@ -656,6 +672,20 @@ export default function App() {
               >
                 <GameTileArtwork game="memo" className="w-20 h-20 sm:w-24 sm:h-24" />
                 <span className="text-base md:text-lg font-bold text-white">{t.tileMemo}</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  setRunKey((k) => k + 1);
+                  navigateTo('play-paw-crown');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-gold/65 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="paw-crown" className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-base md:text-lg font-bold text-white">{t.tilePawCrown}</span>
               </motion.button>
 
               <motion.button
@@ -730,42 +760,6 @@ export default function App() {
           </div>
         )}
 
-        {screen === 'word-modes' && (
-          <div className="h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-5 pt-2 flex flex-col">
-            <div className="flex items-center justify-between mb-5">
-              <GameButton variant="dark" onClick={() => { sfx.back(); navigateTo('home'); }} className="px-3 py-2">
-                <ArrowLeft className="w-5 h-5" />
-              </GameButton>
-              <h2 className="text-xl md:text-2xl font-extrabold text-white">
-                {locale === 'pl' ? 'Jak chcesz ćwiczyć?' : locale === 'nl' ? 'Hoe wil je oefenen?' : 'How would you like to practice?'}
-              </h2>
-              <span className="text-2xl">🐱</span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 flex-1 content-center">
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                onClick={() => { sfx.pop(); navigateTo('scramble-levels'); }}
-                className="min-h-48 rounded-[2rem] border-2 border-candy-pink/70 bg-gradient-to-br from-plum-800 to-plum-950 p-6 text-white shadow-xl flex flex-col items-center justify-center gap-3"
-              >
-                <span className="text-6xl">✍️</span>
-                <span className="text-2xl font-extrabold">{locale === 'pl' ? 'Pisanie' : locale === 'nl' ? 'Schrijven' : 'Writing'}</span>
-                <span className="text-sm text-purple-100">{locale === 'pl' ? 'Ułóż słowo z literek' : locale === 'nl' ? 'Maak het woord met letters' : 'Build a word with letters'}</span>
-              </motion.button>
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                onClick={() => { sfx.pop(); setRunKey((k) => k + 1); navigateTo('play-reading'); }}
-                className="min-h-48 rounded-[2rem] border-2 border-candy-mint/70 bg-gradient-to-br from-plum-800 to-plum-950 p-6 text-white shadow-xl flex flex-col items-center justify-center gap-3"
-              >
-                <span className="text-6xl">📖</span>
-                <span className="text-2xl font-extrabold">{locale === 'pl' ? 'Czytanie' : locale === 'nl' ? 'Lezen' : 'Reading'}</span>
-                <span className="text-sm text-purple-100">{locale === 'pl' ? 'Przeczytaj słowo i wybierz obrazek' : locale === 'nl' ? 'Lees het woord en kies het plaatje' : 'Read the word and pick the picture'}</span>
-              </motion.button>
-            </div>
-          </div>
-        )}
-
         {/* WORD SCRAMBLE LEVELS: Minimalist 1 / 2 / 3 / Mix */}
         {screen === 'scramble-levels' && (() => {
           const masteredList = profile.masteredWords?.[locale] ?? [];
@@ -818,7 +812,7 @@ export default function App() {
                   variant="dark"
                   onClick={() => {
                     sfx.back();
-                    navigateTo('word-modes');
+                    navigateTo('home');
                   }}
                   className="px-3 py-2"
                 >
@@ -829,6 +823,16 @@ export default function App() {
               </div>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-5 overflow-y-auto no-scrollbar pb-4 flex-1 content-center">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => { sfx.pop(); setRunKey((k) => k + 1); navigateTo('dictation'); }}
+                  className="rounded-3xl border-2 border-candy-mint/60 bg-gradient-to-b from-plum-800 to-plum-950 p-4 flex flex-col items-center justify-center gap-3 min-h-[190px] shadow-xl"
+                >
+                  <span className="text-5xl">📝</span>
+                  <span className="text-lg font-extrabold text-white">{t.dictation}</span>
+                  <span className="text-xs text-purple-100 text-center">{t.dictationPrompt}</span>
+                </motion.button>
                 {levelCards.map((card) => {
                   const prog = getLevelProgress(locale, card.lvl, masteredList);
                   return (
@@ -942,7 +946,19 @@ export default function App() {
             onComplete={(result) => handleGameComplete('reading', result)}
             onExit={() => {
               sfx.back();
-              navigateTo('word-modes');
+              navigateTo('home');
+            }}
+          />
+        )}
+
+        {screen === 'dictation' && (
+          <DictationEngine
+            key={runKey}
+            locale={locale}
+            onComplete={(result) => handleGameComplete('dictation', result)}
+            onExit={() => {
+              sfx.back();
+              navigateTo('scramble-levels');
             }}
           />
         )}
@@ -982,6 +998,17 @@ export default function App() {
             key={runKey}
             locale={locale}
             onComplete={(result) => handleGameComplete('memo', result)}
+            onExit={() => {
+              sfx.back();
+              navigateTo('home');
+            }}
+          />
+        )}
+
+        {screen === 'play-paw-crown' && (
+          <PawCrownEngine
+            key={runKey}
+            locale={locale}
             onExit={() => {
               sfx.back();
               navigateTo('home');
@@ -1215,6 +1242,21 @@ export default function App() {
                   </GameButton>
                 )}
 
+                {rewardSummary.mode === 'dictation' && (
+                  <GameButton
+                    variant="purple"
+                    onClick={() => {
+                      sfx.pop();
+                      setRewardSummary(null);
+                      setRunKey((k) => k + 1);
+                    }}
+                    className="w-full py-2.5 text-base"
+                  >
+                    <Play className="w-5 h-5 fill-current" />
+                    {t.play}
+                  </GameButton>
+                )}
+
                 <GameButton
                   variant="pink"
                   onClick={() => {
@@ -1222,8 +1264,8 @@ export default function App() {
                     setRewardSummary(null);
                     setActivePack(null);
                     navigateTo(
-                      rewardSummary.mode === 'scramble' || rewardSummary.mode === 'reading'
-                        ? (rewardSummary.mode === 'reading' ? 'word-modes' : 'scramble-levels')
+                      rewardSummary.mode === 'scramble' || rewardSummary.mode === 'dictation'
+                        ? 'scramble-levels'
                         : 'home'
                     );
                   }}

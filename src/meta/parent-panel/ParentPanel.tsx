@@ -168,17 +168,23 @@ export const ParentPanel: React.FC<Props> = ({
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
+      const rawText = String(reader.result ?? '');
       try {
-        const parsed = JSON.parse(String(reader.result)) as Partial<PlayerProfile>;
-        if (parsed && typeof parsed.version === 'number') {
+        const parsed = JSON.parse(rawText) as Partial<PlayerProfile>;
+        if (
+          parsed && typeof parsed === 'object' &&
+          (typeof parsed.version === 'number' || typeof parsed.schemaVersion === 'number')
+        ) {
           sfx.success();
           onUpdateProfile(migrateProfile(parsed));
           showNotice(t.backupLoaded);
         } else {
+          try { window.localStorage.setItem(`kocia_akademia_backup_quarantine_${Date.now()}`, rawText.slice(0, 1_000_000)); } catch { /* Leave the original file untouched. */ }
           sfx.error();
           showNotice(t.backupInvalid);
         }
       } catch {
+        try { window.localStorage.setItem(`kocia_akademia_backup_quarantine_${Date.now()}`, rawText.slice(0, 1_000_000)); } catch { /* Leave the original file untouched. */ }
         sfx.error();
         showNotice(t.backupInvalid);
       }

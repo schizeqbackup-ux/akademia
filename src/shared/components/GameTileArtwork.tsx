@@ -1,11 +1,16 @@
 import React from 'react';
+import { Locale } from '../../core/types';
 
 interface Props {
-  game: 'words' | 'crossword' | 'math' | 'memo' | 'dictionary' | 'coloring' | 'dressup' | 'gallery' | 'settings';
+  game: 'words' | 'reading' | 'crossword' | 'math' | 'memo' | 'paw-crown' | 'dictionary' | 'coloring' | 'dressup' | 'gallery' | 'settings';
   className?: string;
+  locale?: Locale;
 }
 
-export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24' }) => {
+export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24', locale = 'pl' }) => {
+  const writingExample = locale === 'en' ? 'CAT' : locale === 'nl' ? 'KAT' : 'KOT';
+  const crosswordAcross = writingExample;
+  const crosswordDown = locale === 'en' ? 'BAT' : locale === 'nl' ? 'MAT' : 'LOT';
   if (game === 'words') {
     return (
       <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
@@ -21,11 +26,24 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
         <ellipse cx="74" cy="52" rx="3.5" ry="2" fill="#FF94C6" />
         <path d="M58 51 L62 51 L60 54 Z" fill="#FF5CA8" />
         <rect x="14" y="74" width="28" height="30" rx="8" fill="#FF5CA8" stroke="#FBCFE8" strokeWidth="2" />
-        <text x="28" y="95" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="800" fontFamily="Baloo 2, sans-serif">K</text>
+        <text x="28" y="95" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="800" fontFamily="Baloo 2, sans-serif">{writingExample[0]}</text>
         <rect x="46" y="70" width="28" height="30" rx="8" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2" />
-        <text x="60" y="91" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="800" fontFamily="Baloo 2, sans-serif">O</text>
+        <text x="60" y="91" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="800" fontFamily="Baloo 2, sans-serif">{writingExample[1]}</text>
         <rect x="78" y="74" width="28" height="30" rx="8" fill="#34D399" stroke="#D1FAE5" strokeWidth="2" />
-        <text x="92" y="95" textAnchor="middle" fill="#130D1E" fontSize="18" fontWeight="800" fontFamily="Baloo 2, sans-serif">T</text>
+        <text x="92" y="95" textAnchor="middle" fill="#130D1E" fontSize="18" fontWeight="800" fontFamily="Baloo 2, sans-serif">{writingExample[2]}</text>
+      </svg>
+    );
+  }
+
+  if (game === 'reading') {
+    return (
+      <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
+        <circle cx="60" cy="60" r="47" fill="#34D399" fillOpacity="0.18" />
+        <path d="M16 33 Q37 27 58 37 V94 Q37 84 16 91 Z" fill="#FFF7ED" stroke="#34D399" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M104 33 Q83 27 62 37 V94 Q83 84 104 91 Z" fill="#FDF2F8" stroke="#34D399" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M60 37 V94" stroke="#0F766E" strokeWidth="3" />
+        <path d="M26 48 H48 M26 58 H48 M26 68 H44 M72 48 H94 M72 58 H94 M72 68 H90" stroke="#8B5CF6" strokeWidth="3" strokeLinecap="round" />
+        <path d="M44 79 L55 90 L79 66" stroke="#FF5CA8" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
@@ -36,20 +54,20 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
         <circle cx="60" cy="60" r="48" fill="#FACC15" fillOpacity="0.18" />
         <rect x="8" y="43" width="32" height="32" rx="8" fill="#FACC15" stroke="#FEF08A" strokeWidth="2.5" />
         <text x="13" y="53" fill="#130D1E" fontSize="9" fontWeight="800">1→</text>
-        <text x="24" y="67" textAnchor="middle" fill="#130D1E" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">D</text>
+        <text x="24" y="67" textAnchor="middle" fill="#130D1E" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">{crosswordAcross[0]}</text>
 
         <rect x="44" y="43" width="32" height="32" rx="8" fill="#34D399" stroke="#FFFFFF" strokeWidth="2.5" />
-        <text x="60" y="67" textAnchor="middle" fill="#130D1E" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">O</text>
+        <text x="60" y="67" textAnchor="middle" fill="#130D1E" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">{crosswordAcross[1]}</text>
 
         <rect x="80" y="43" width="32" height="32" rx="8" fill="#FF5CA8" stroke="#FBCFE8" strokeWidth="2.5" />
-        <text x="96" y="67" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">M</text>
+        <text x="96" y="67" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">{crosswordAcross[2]}</text>
 
         <rect x="44" y="7" width="32" height="32" rx="8" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2.5" />
         <text x="49" y="17" fill="#FEF08A" fontSize="9" fontWeight="800">2↓</text>
-        <text x="60" y="31" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">K</text>
+        <text x="60" y="31" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">{crosswordDown[0]}</text>
 
         <rect x="44" y="79" width="32" height="32" rx="8" fill="#8B5CF6" stroke="#DDD6FE" strokeWidth="2.5" />
-        <text x="60" y="103" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">T</text>
+        <text x="60" y="103" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="Baloo 2, sans-serif">{crosswordDown[2]}</text>
       </svg>
     );
   }
@@ -67,6 +85,19 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
         <path d="M96 33 Q99 27 104 29" stroke="#22C55E" strokeWidth="3" strokeLinecap="round" />
         <rect x="18" y="74" width="84" height="30" rx="12" fill="#2B1B45" stroke="#FF5CA8" strokeWidth="2.5" />
         <text x="60" y="95" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800" fontFamily="Baloo 2, sans-serif">2 + 1 = 3</text>
+      </svg>
+    );
+  }
+
+  if (game === 'paw-crown') {
+    return (
+      <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
+        <circle cx="60" cy="60" r="47" fill="#FACC15" fillOpacity="0.16" />
+        <rect x="20" y="20" width="80" height="80" rx="13" fill="#2B1B45" stroke="#FACC15" strokeWidth="3" />
+        <path d="M46.5 20 V100 M73.5 20 V100 M20 46.5 H100 M20 73.5 H100" stroke="#C4B5FD" strokeWidth="3" />
+        <text x="33" y="42" textAnchor="middle" fill="#FF5CA8" fontSize="21">🐾</text>
+        <text x="60" y="69" textAnchor="middle" fill="#FACC15" fontSize="21">👑</text>
+        <text x="87" y="96" textAnchor="middle" fill="#FF5CA8" fontSize="21">🐾</text>
       </svg>
     );
   }

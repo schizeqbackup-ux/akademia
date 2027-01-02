@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   Locale,
+  CatCardDef,
   PlayerProfile,
   WordCategoryId,
   WordDifficulty,
@@ -68,6 +69,7 @@ export const ContentBrowser: React.FC<Props> = ({ profile }) => {
   const [levelFilter, setLevelFilter] = useState<'all' | WordDifficulty>('all');
   const [mathSeed, setMathSeed] = useState(0);
   const [colSub, setColSub] = useState<'cats' | 'fashion'>('cats');
+  const [selectedCat, setSelectedCat] = useState<CatCardDef | null>(null);
 
   const masteredSet = useMemo(
     () => new Set(profile.masteredWords?.[locale] ?? []),
@@ -356,20 +358,27 @@ export const ContentBrowser: React.FC<Props> = ({ profile }) => {
 
           {colSub === 'cats' ? (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {CAT_CARDS.map((c) => (
-                <div
+              {CAT_CARDS.map((c) => {
+                const tier = profile.catCardTiers?.[c.id] ?? 0;
+                const status = tier
+                  ? locale === 'pl' ? `Odblokowany · poziom ${tier}` : locale === 'nl' ? `Ontgrendeld · niveau ${tier}` : `Unlocked · tier ${tier}`
+                  : locale === 'pl' ? 'Zablokowany' : locale === 'nl' ? 'Vergrendeld' : 'Locked';
+                return <button
                   key={c.id}
-                  className="bg-plum-900/90 border border-white/10 rounded-2xl p-2.5 flex flex-col items-center text-center"
+                  type="button"
+                  onClick={() => { sfx.pop(); setSelectedCat(c); }}
+                  aria-label={`${c.name[locale]} — ${status}`}
+                  className="cursor-pointer bg-plum-900/90 border border-white/10 rounded-2xl p-2.5 flex flex-col items-center text-center hover:border-candy-pink/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-candy-gold transition-colors"
                 >
                   <NeocatArt visual={c.visual} className="w-16 h-16" />
                   <div className="font-bold text-xs text-white mt-1">
                     {c.name[locale]}
                   </div>
                   <div className="text-[10px] text-purple-300">
-                    {c.tagline[locale]}
+                    {status}
                   </div>
-                </div>
-              ))}
+                </button>;
+              })}
             </div>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
@@ -386,6 +395,32 @@ export const ContentBrowser: React.FC<Props> = ({ profile }) => {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {selectedCat && (
+        <div
+          role="presentation"
+          onClick={() => setSelectedCat(null)}
+          className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedCat.name[locale]}
+            onClick={(event) => event.stopPropagation()}
+            className="relative w-full max-w-sm rounded-3xl border-2 border-candy-pink bg-plum-900 p-6 text-center shadow-2xl"
+          >
+            <button type="button" onClick={() => setSelectedCat(null)} aria-label={locale === 'pl' ? 'Zamknij' : locale === 'nl' ? 'Sluiten' : 'Close'} className="absolute top-2 right-2 w-10 h-10 rounded-full bg-plum-950 text-white text-2xl">×</button>
+            <NeocatArt visual={selectedCat.visual} className="w-36 h-36 mx-auto" />
+            <h2 className="text-xl font-extrabold text-white mt-2">{selectedCat.name[locale]}</h2>
+            <p className="text-sm text-pink-200 mt-1">{selectedCat.tagline[locale]}</p>
+            <p className="text-xs font-bold text-candy-gold mt-3">
+              {profile.catCardTiers?.[selectedCat.id]
+                ? (locale === 'pl' ? `Odblokowany · poziom ${profile.catCardTiers[selectedCat.id]}` : locale === 'nl' ? `Ontgrendeld · niveau ${profile.catCardTiers[selectedCat.id]}` : `Unlocked · tier ${profile.catCardTiers[selectedCat.id]}`)
+                : locale === 'pl' ? 'Zablokowany' : locale === 'nl' ? 'Vergrendeld' : 'Locked'}
+            </p>
+          </div>
         </div>
       )}
     </div>

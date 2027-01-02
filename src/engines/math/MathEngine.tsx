@@ -40,6 +40,8 @@ interface MathProblem {
   b: number;
   answer: number;
   iconId: string;
+  kind?: 'greater' | 'match';
+  choices?: number[];
 }
 
 interface MathQueueItem {
@@ -76,6 +78,43 @@ function generateProblems(
   const seen = new Set<string>();
 
   for (let i = 0; i < count; i++) {
+    if (mode === 'compare') {
+      const kind = i % 2 === 0 ? 'greater' : 'match';
+      const first = randInt(0, 99);
+      if (kind === 'greater') {
+        let second = randInt(0, 99);
+        while (second === first) second = randInt(0, 99);
+        problems.push({
+          id: `compare-greater-${i}-${first}-${second}`,
+          operation: 'add',
+          a: first,
+          b: second,
+          answer: Math.max(first, second),
+          iconId: 'star',
+          kind,
+        });
+      } else {
+        const answer = first;
+        const choiceSet = new Set<number>([answer]);
+        while (choiceSet.size < 4) choiceSet.add(randInt(0, 99));
+        const choices = [...choiceSet];
+        for (let choice = choices.length - 1; choice > 0; choice--) {
+          const swap = Math.floor(Math.random() * (choice + 1));
+          [choices[choice], choices[swap]] = [choices[swap], choices[choice]];
+        }
+        problems.push({
+          id: `compare-match-${i}-${answer}`,
+          operation: 'add',
+          a: answer,
+          b: 0,
+          answer,
+          iconId: 'star',
+          kind,
+          choices,
+        });
+      }
+      continue;
+    }
     let op: MathOperation;
     if (mode === 'add') op = 'add';
     else if (mode === 'sub') op = 'sub';
@@ -130,6 +169,24 @@ function generateProblems(
 }
 
 function speakEquation(p: MathProblem, locale: Locale): void {
+  if (p.kind === 'greater') {
+    const phrase = locale === 'pl'
+      ? `Która liczba jest większa? ${p.a} czy ${p.b}`
+      : locale === 'nl'
+      ? `Welk getal is groter? ${p.a} of ${p.b}`
+      : `Which number is bigger? ${p.a} or ${p.b}`;
+    speakWord(phrase, locale);
+    return;
+  }
+  if (p.kind === 'match') {
+    const phrase = locale === 'pl'
+      ? `Znajdź liczbę ${p.answer}`
+      : locale === 'nl'
+      ? `Zoek het getal ${p.answer}`
+      : `Find the number ${p.answer}`;
+    speakWord(phrase, locale);
+    return;
+  }
   const opWord: Record<Locale, Record<MathOperation, string>> = {
     pl: { add: 'dodać', sub: 'odjąć', mul: 'razy', div: 'podzielić przez' },
     en: { add: 'plus', sub: 'minus', mul: 'times', div: 'divided by' },
@@ -167,6 +224,7 @@ export const MathEngine: React.FC<Props> = ({
   const [starsTotal, setStarsTotal] = useState(0);
   const [hintsTotal, setHintsTotal] = useState(0);
   const mathEventsRef = useRef<MathAttemptRecord[]>([]);
+  const roundHadMistakesRef = useRef(false);
   const timersRef = useRef<number[]>([]);
 
   useEffect(() => {
@@ -226,6 +284,7 @@ export const MathEngine: React.FC<Props> = ({
     setStarsTotal(0);
     setHintsTotal(0);
     mathEventsRef.current = [];
+    roundHadMistakesRef.current = false;
     setMode(selectedMode);
   };
 
@@ -366,6 +425,16 @@ export const MathEngine: React.FC<Props> = ({
             </div>
             <div className="text-xl font-bold text-white">{t.mathModeMixed}</div>
           </motion.button>
+
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            onClick={() => startMode('compare')}
+            className="rounded-3xl p-4 bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-mint/60 flex flex-col items-center justify-center gap-2.5 shadow-xl"
+          >
+            <div className="w-14 h-14 rounded-2xl bg-candy-mint text-plum-950 text-2xl font-extrabold flex items-center justify-center shadow">&lt; &gt;</div>
+            <div className="text-center text-base font-bold text-white">{t.mathModeCompare}</div>
+          </motion.button>
         </div>
 
         {/* Future-ready locked operations (Multiplication & Division) */}
@@ -402,7 +471,7 @@ export const MathEngine: React.FC<Props> = ({
     checkCooldown === 0 &&
     dirtyAfterWrong;
 
-  const canHint = status !== 'correct' && status !== 'learning' && hintCooldown === 0;
+  const canHint = mode !== 'compare' && status !== 'correct' && status !== 'learning' && hintCooldown === 0;
   const showSkipBtn = hintClicks > 0 && status !== 'correct' && status !== 'learning';
 
   const handleToggleItemCount = (key: string) => {
@@ -440,6 +509,7 @@ export const MathEngine: React.FC<Props> = ({
       sfx.fanfare();
       onComplete({
         completed: true,
+        isPerfect: !roundHadMistakesRef.current,
         xpEarned: 30 + Math.min(20, nextStars),
         starsEarned: Math.max(2, nextStars),
         hintsUsed: hintsTotal,
@@ -449,10 +519,8 @@ export const MathEngine: React.FC<Props> = ({
     }
   };
 
-  const handleCheck = () => {
-    if (!canCheck) return;
-    const numeric = Number(inputVal);
-
+  const submitAnswer = (numeric: number) => {
+    if (status === 'correct' || status === 'learning') return;
     if (numeric === problem.answer) {
       sfx.success();
       setStatus('correct');
@@ -462,13 +530,15 @@ export const MathEngine: React.FC<Props> = ({
       else if (mistakes === 2 || hintClicks >= 2) earned = 2;
       if (currentItem.isRetry) earned = mistakes === 0 ? 2 : 1;
 
-      mathEventsRef.current.push({
-        operation: problem.operation,
-        solved: true,
-        mistakes,
-        hints: hintClicks,
-        skipped: false,
-      });
+      if (mode !== 'compare') {
+        mathEventsRef.current.push({
+          operation: problem.operation,
+          solved: true,
+          mistakes,
+          hints: hintClicks,
+          skipped: false,
+        });
+      }
 
       let nextQueue = queue;
       if (!currentItem.isRetry && (mistakes >= 2 || hintClicks >= 2)) {
@@ -481,11 +551,17 @@ export const MathEngine: React.FC<Props> = ({
       }, 850);
     } else {
       sfx.error();
+      roundHadMistakesRef.current = true;
       setMistakes((m) => m + 1);
       setStatus('wrong');
       setDirtyAfterWrong(false);
       setCheckCooldown(2);
     }
+  };
+
+  const handleCheck = () => {
+    if (!canCheck) return;
+    submitAnswer(Number(inputVal));
   };
 
   const handleHint = () => {
@@ -537,13 +613,16 @@ export const MathEngine: React.FC<Props> = ({
     if (learnCooldown > 0) return;
     sfx.pop();
 
-    mathEventsRef.current.push({
-      operation: problem.operation,
-      solved: false,
-      mistakes,
-      hints: hintClicks,
-      skipped: true,
-    });
+    roundHadMistakesRef.current = true;
+    if (mode !== 'compare') {
+      mathEventsRef.current.push({
+        operation: problem.operation,
+        solved: false,
+        mistakes,
+        hints: hintClicks,
+        skipped: true,
+      });
+    }
 
     let nextQueue = queue;
     if (!currentItem.isRetry) {
@@ -571,7 +650,7 @@ export const MathEngine: React.FC<Props> = ({
         onClick={() => handleToggleItemCount(key)}
         className={`relative rounded-xl p-1 flex items-center justify-center transition-all ${
           crossedOut
-            ? 'opacity-35 grayscale cursor-default'
+            ? 'opacity-70 grayscale cursor-default bg-rose-950/60 ring-2 ring-rose-400/80'
             : isCounted
             ? 'bg-candy-gold/25 ring-2 ring-candy-gold scale-105'
             : 'hover:bg-white/5'
@@ -580,7 +659,7 @@ export const MathEngine: React.FC<Props> = ({
         <Illustration id={problem.iconId} className={sizeClass} />
         {crossedOut && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <X className="w-8 h-8 text-rose-500 stroke-[3.5] drop-shadow" />
+            <X className="w-9 h-9 text-rose-400 stroke-[5] drop-shadow-[0_0_3px_white]" />
           </div>
         )}
         {isCounted && !crossedOut && (
@@ -647,6 +726,24 @@ export const MathEngine: React.FC<Props> = ({
       {/* Responsive Content: vertical on mobile, 2-column on PC */}
       <div className="flex-1 flex flex-col justify-evenly md:grid md:grid-cols-12 md:gap-8 md:items-center min-h-0">
       <div className="md:col-span-7 flex flex-col gap-3">
+      {problem.kind ? (
+        <div className="min-h-[320px] rounded-[2rem] border-2 border-candy-mint/60 bg-gradient-to-br from-plum-800 to-plum-950 p-5 sm:p-8 flex flex-col items-center justify-center gap-6 shadow-2xl">
+          <p className="text-center text-lg sm:text-2xl font-extrabold text-white">
+            {problem.kind === 'greater' ? t.mathCompareGreater : t.mathCompareMatch}
+          </p>
+          {problem.kind === 'greater' ? (
+            <div className="flex items-center justify-center gap-4 sm:gap-8">
+              <span className="min-w-24 min-h-24 sm:min-w-32 sm:min-h-32 px-4 rounded-3xl bg-plum-900 border-2 border-candy-pink/70 flex items-center justify-center text-5xl sm:text-6xl font-extrabold text-white">{problem.a}</span>
+              <span className="text-3xl text-candy-gold">🐱</span>
+              <span className="min-w-24 min-h-24 sm:min-w-32 sm:min-h-32 px-4 rounded-3xl bg-plum-900 border-2 border-candy-purple/70 flex items-center justify-center text-5xl sm:text-6xl font-extrabold text-white">{problem.b}</span>
+            </div>
+          ) : (
+            <span className="min-w-32 min-h-32 px-6 rounded-3xl bg-plum-900 border-2 border-candy-gold/70 flex items-center justify-center text-6xl sm:text-7xl font-extrabold text-candy-gold">{problem.answer}</span>
+          )}
+          {status === 'correct' && <p className="text-candy-mint text-lg font-extrabold">{t.awesome}</p>}
+        </div>
+      ) : (
+      <>
       {/* Visual Fruit/Object Scene */}
       <div className="relative bg-plum-900/90 border-2 border-candy-purple/40 rounded-3xl p-3.5 md:p-5 my-1 shadow-2xl flex flex-col items-center">
         {currentItem.isRetry && status !== 'correct' && (
@@ -753,6 +850,8 @@ export const MathEngine: React.FC<Props> = ({
       </motion.div>
 
       </div>
+      </>
+      )}
 
       {/* Right Column on PC: Bottom Keypad OR Learning Confirm */}
       <div className="md:col-span-5">
@@ -770,6 +869,25 @@ export const MathEngine: React.FC<Props> = ({
             {learnCooldown > 0 ? `${learnCooldown}s...` : t.learnNext}
             {learnCooldown === 0 && <ArrowRight className="w-5 h-5" />}
           </GameButton>
+        </div>
+      ) : problem.kind ? (
+        <div className="grid grid-cols-2 gap-3 md:gap-4">
+          {(problem.kind === 'greater' ? [problem.a, problem.b] : problem.choices ?? []).map((choice, choiceIndex) => (
+            <motion.button
+              key={`${problem.id}-${choiceIndex}-${choice}`}
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              disabled={status === 'correct'}
+              onClick={() => submitAnswer(choice)}
+              className={`min-h-24 md:min-h-32 rounded-3xl border-2 text-4xl md:text-5xl font-extrabold text-white shadow-xl transition-all ${
+                status === 'correct' && choice === problem.answer
+                  ? 'bg-candy-mint border-white text-plum-950'
+                  : 'bg-gradient-to-b from-plum-800 to-plum-950 border-candy-purple/60 hover:border-candy-gold'
+              }`}
+            >
+              {choice}
+            </motion.button>
+          ))}
         </div>
       ) : (
         <div className="bg-plum-900/90 border-2 border-white/15 rounded-3xl p-3.5 md:p-5 shadow-2xl shrink-0">

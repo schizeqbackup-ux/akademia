@@ -237,15 +237,7 @@ export const ReadingModeEngine: React.FC<Props> = ({
       <div className="flex-1 flex flex-col md:grid md:grid-cols-12 gap-4 md:gap-8 md:items-center min-h-0">
         {current.variant === 'word-to-pic' ? (
           <>
-            <div className="md:col-span-5 bg-gradient-to-br from-plum-800 via-plum-900 to-plum-950 border-2 border-candy-pink/60 rounded-[2rem] p-6 md:p-10 md:min-h-[340px] flex flex-col items-center justify-center gap-4 shadow-2xl">
-              <div className="inline-flex items-center gap-1.5 text-xs md:text-sm font-bold uppercase tracking-wider text-candy-gold text-center">
-                <Sparkles className="w-4 h-4 shrink-0" />
-                {locale === 'pl'
-                  ? 'Przeczytaj słowo i wybierz obrazek'
-                  : locale === 'nl'
-                  ? 'Lees het woord en kies het plaatje'
-                  : 'Read the word and pick the picture'}
-              </div>
+            <div className="md:col-span-5 bg-gradient-to-br from-plum-800 via-plum-900 to-plum-950 border-2 border-candy-pink/60 rounded-[2rem] p-6 md:p-10 md:min-h-[340px] flex flex-col items-center justify-center shadow-2xl">
               <div className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-widest text-white select-all text-center break-words">
                 {current.target.words[locale]}
               </div>

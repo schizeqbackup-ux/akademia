@@ -16,6 +16,21 @@ import { CAT_CARD_BY_ID } from '../content/catAlbum';
 import { DEFAULT_EQUIPPED_OUTFIT, DRESS_ITEM_BY_ID, resolveLegacyFashionId } from '../content/fashionCatalog';
 
 const PROFILE_KEY = 'kocia_akademia_profile_v1';
+const MIGRATION_BACKUP_KEY = 'kocia_akademia_profile_before_schema_9';
+const LOCAL_MIGRATION_BACKUP_KEY = 'kocia_akademia_profile_migration_snapshot_v9';
+const QUARANTINE_KEY = 'kocia_akademia_profile_quarantine_v1';
+export const CURRENT_PROFILE_SCHEMA_VERSION = 9;
+
+function saveQuarantineSnapshot(raw: unknown): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const key = `${QUARANTINE_KEY}_${Date.now()}`;
+    const serialized = typeof raw === 'string' ? raw : JSON.stringify(raw);
+    if (serialized) window.localStorage.setItem(key, serialized.slice(0, 1_000_000));
+  } catch {
+    // Keep the original IndexedDB value in place when local quarantine storage is unavailable.
+  }
+}
 
 export function getTodayKey(): string {
   const d = new Date();
@@ -71,6 +86,7 @@ export function createDefaultProfile(): PlayerProfile {
   const now = Date.now();
   return {
     version: 8,
+    schemaVersion: CURRENT_PROFILE_SCHEMA_VERSION,
     parentPin: '1234',
     childName: '',
     locale: 'pl',
@@ -326,6 +342,11 @@ function sanitizeOutfit(raw: Partial<EquippedOutfit> | undefined): EquippedOutfi
 
 export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
   const base = createDefaultProfile();
+  // v0.8 profiles predate schemaVersion; treat them as schema 8 and upgrade in place.
+  const incomingSchema = Number.isInteger(raw.schemaVersion)
+    ? Math.max(1, raw.schemaVersion as number)
+    : 8;
+  const schemaVersion = Math.max(CURRENT_PROFILE_SCHEMA_VERSION, incomingSchema);
   const mergedStats: PlayerStats = {
     ...base.stats,
     ...(raw.stats ?? {}),
@@ -423,10 +444,14 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
 
   const locale: Locale = raw.locale === 'en' || raw.locale === 'nl' ? raw.locale : 'pl';
 
+  const safeCounter = (value: unknown, fallback: number) =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : fallback;
+
   return {
     ...base,
     ...raw,
     version: 8,
+    schemaVersion,
     parentPin: typeof raw.parentPin === 'string' && /^\d{4}$/.test(raw.parentPin)
       ? raw.parentPin
       : '1234',
@@ -440,18 +465,21 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     activeAvatarId: validAvatar,
     masteredWords,
     catCardTiers,
-    catBoosters: typeof raw.catBoosters === 'number' ? raw.catBoosters : 1,
+    xp: safeCounter(raw.xp, base.xp),
+    level: Math.max(1, safeCounter(raw.level, base.level)),
+    stars: safeCounter(raw.stars, base.stars),
+    catBoosters: safeCounter(raw.catBoosters, base.catBoosters),
     unlockedFashionIds,
     itemFinishes,
     unlockedItemFinishes,
     savedOutfits: Array.isArray(raw.savedOutfits) ? raw.savedOutfits : [],
     savedColorings: Array.isArray(raw.savedColorings) ? raw.savedColorings : [],
     coloringCompletedIds: Array.isArray(raw.coloringCompletedIds) ? raw.coloringCompletedIds : [],
-    petRewardClaimedAt: typeof raw.petRewardClaimedAt === 'number' ? raw.petRewardClaimedAt : 0,
-    boostersOpened: typeof raw.boostersOpened === 'number' ? raw.boostersOpened : 0,
-    crosswordsCompleted: typeof raw.crosswordsCompleted === 'number' ? raw.crosswordsCompleted : 0,
-    mathRoundsCompleted: typeof raw.mathRoundsCompleted === 'number' ? raw.mathRoundsCompleted : 0,
-    perfectRoundsCompleted: typeof raw.perfectRoundsCompleted === 'number' ? raw.perfectRoundsCompleted : 0,
+    petRewardClaimedAt: safeCounter(raw.petRewardClaimedAt, 0),
+    boostersOpened: safeCounter(raw.boostersOpened, 0),
+    crosswordsCompleted: safeCounter(raw.crosswordsCompleted, 0),
+    mathRoundsCompleted: safeCounter(raw.mathRoundsCompleted, 0),
+    perfectRoundsCompleted: safeCounter(raw.perfectRoundsCompleted, 0),
     equippedOutfit: sanitizeOutfit(raw.equippedOutfit),
     pet: { ...base.pet, ...(raw.pet ?? {}) },
     stats: mergedStats,
@@ -461,12 +489,46 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
 export async function loadProfile(): Promise<PlayerProfile> {
   try {
     const saved = await get<Partial<PlayerProfile>>(PROFILE_KEY);
-    if (saved && typeof saved.version === 'number') {
+    if (saved && typeof saved === 'object') {
+      const looksLikeProfile =
+        typeof saved.version === 'number' ||
+        ['schemaVersion', 'stars', 'xp', 'stats', 'catCardTiers', 'masteredWords'].some((key) => key in saved);
+      if (!looksLikeProfile) {
+        await set(MIGRATION_BACKUP_KEY, saved);
+        saveQuarantineSnapshot(saved);
+        throw new Error('Stored profile is missing all known profile fields');
+      }
+      const currentVersion = Number.isInteger(saved.schemaVersion)
+        ? saved.schemaVersion as number
+        : 8;
+      if (currentVersion < CURRENT_PROFILE_SCHEMA_VERSION) {
+        // Keep both a fast localStorage snapshot and an IndexedDB copy before writing a migrated profile.
+        // If either snapshot cannot be made, the original primary profile remains untouched.
+        const snapshot = JSON.stringify(saved);
+        await set(MIGRATION_BACKUP_KEY, saved);
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem(LOCAL_MIGRATION_BACKUP_KEY, snapshot);
+        }
+        const migrated = migrateProfile(saved);
+        await set(PROFILE_KEY, migrated);
+        return migrated;
+      }
       return migrateProfile(saved);
     }
   } catch {
-    // Fallback to default if IndexedDB is blocked
+    // Keep an unreadable primary profile recoverable instead of replacing it with a fresh profile.
+    try {
+      const backup = await get<Partial<PlayerProfile>>(MIGRATION_BACKUP_KEY);
+      if (backup && typeof backup === 'object') return migrateProfile(backup);
+      if (typeof window !== 'undefined') {
+        const localSnapshot = window.localStorage.getItem(LOCAL_MIGRATION_BACKUP_KEY);
+        if (localSnapshot) return migrateProfile(JSON.parse(localSnapshot) as Partial<PlayerProfile>);
+      }
+    } catch {
+      // Recovery failed; the corrupt source remains untouched for manual recovery.
+    }
   }
+  saveQuarantineSnapshot({ reason: 'profile-load-failed', timestamp: Date.now() });
   return createDefaultProfile();
 }
 

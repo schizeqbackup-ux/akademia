@@ -2,6 +2,7 @@ import React, { useId } from 'react';
 import { CardTier, EquippedOutfit, ItemFinish } from '../../core/types';
 import { CAT_CARD_BY_ID } from '../../content/catAlbum';
 import { DRESS_ITEM_BY_ID } from '../../content/fashionCatalog';
+import { ITEM_FINISHES } from '../../content/itemFinishes';
 
 interface Props {
   outfit: EquippedOutfit;
@@ -16,20 +17,10 @@ interface Props {
   sceneOnly?: boolean;
 }
 
-const FINISH_COLORS: Record<Exclude<ItemFinish, 'none'>, [string, string, string]> = {
-  foil: ['#E2E8F0', '#F9A8D4', '#67E8F9'],
-  glitter: ['#F472B6', '#FDE047', '#C084FC'],
-  gold: ['#FEF08A', '#FACC15', '#CA8A04'],
-  neon: ['#E879F9', '#22D3EE', '#A3E635'],
-  rainbow: ['#FB7185', '#FDE047', '#38BDF8'],
-  crystal: ['#E0F2FE', '#67E8F9', '#818CF8'],
-  pearl: ['#FFF1F2', '#E9D5FF', '#BAE6FD'],
-  galaxy: ['#312E81', '#C084FC', '#EC4899'],
-  bubbles: ['#7DD3FC', '#FBCFE8', '#5EEAD4'],
-  candy: ['#F9A8D4', '#FFFFFF', '#FB7185'],
-  hearts: ['#FB7185', '#E879F9', '#F43F5E'],
-  sunset: ['#FBBF24', '#FB923C', '#F43F5E'],
-};
+const FINISH_COLORS = Object.fromEntries(
+  ITEM_FINISHES.filter((finish) => finish.id !== 'none' && finish.effectColors)
+    .map((finish) => [finish.id, finish.effectColors!])
+) as Record<Exclude<ItemFinish, 'none'>, [string, string, string]>;
 
 const SceneBackground: React.FC<{ sceneId: string; uid: string }> = ({ sceneId, uid }) => {
   if (sceneId === 'scene-meadow') {
@@ -1148,6 +1139,13 @@ export const AnimatedKitty: React.FC<Props> = ({
             )}
           </g>
         )}
+        {(outfit.handheld === 'hand-mouse' || outfit.handheld === 'prop_donut' || outfit.handheld === 'prop_trophy') && (
+          <g transform="translate(176 196)">
+            {outfit.handheld === 'hand-mouse' && <><ellipse cx="0" cy="4" rx="13" ry="10" fill={getFill(outfit.handheld, '#CBD5E1')} stroke="#1E1033" strokeWidth="2" /><circle cx="-8" cy="-5" r="5" fill="#CBD5E1" stroke="#1E1033" strokeWidth="1.5" /><circle cx="8" cy="-5" r="5" fill="#CBD5E1" stroke="#1E1033" strokeWidth="1.5" /><circle cx="-4" cy="2" r="1.5" fill="#1E1033" /><circle cx="4" cy="2" r="1.5" fill="#1E1033" /><path d="M12 5 Q23 8 18 15" fill="none" stroke="#F9A8D4" strokeWidth="2" /></>}
+            {outfit.handheld === 'prop_donut' && <><circle cx="0" cy="3" r="13" fill={getFill(outfit.handheld, '#F472B6')} stroke="#7C2D12" strokeWidth="2" /><circle cx="0" cy="3" r="5" fill="#FDE68A" stroke="#7C2D12" strokeWidth="1.5" /><path d="M-8 -4 L-6 -2 M5 -7 L6 -5 M8 8 L6 9 M-7 9 L-8 7" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" /></>}
+            {outfit.handheld === 'prop_trophy' && <><path d="M-8 -10 H8 L6 4 Q0 10 -6 4 Z" fill={getFill(outfit.handheld, '#FACC15')} stroke="#92400E" strokeWidth="2" /><path d="M-8 -7 H-13 Q-14 3 -5 3 M8 -7 H13 Q14 3 5 3 M0 7 V12 M-6 13 H6" fill="none" stroke="#92400E" strokeWidth="2.5" strokeLinecap="round" /></>}
+          </g>
+        )}
 
         {/* LION MANE (Leon) */}
         {mane && (
@@ -1473,6 +1471,14 @@ export const AnimatedKitty: React.FC<Props> = ({
             <path d="M114 97 H126" fill="none" />
           </g>
         )}
+        {(outfit.glasses === 'glass-cat' || outfit.glasses === 'glass-sun') && (
+          <g stroke={getFill(outfit.glasses, outfit.glasses === 'glass-cat' ? '#C084FC' : '#38BDF8')} strokeWidth="3" fill={getFill(outfit.glasses, '#C084FC')} fillOpacity="0.25">
+            <path d="M78 90 L82 82 L89 88 Q98 84 107 90 L107 104 Q100 112 92 104 L90 95 L86 104 Q78 112 72 104 Z" />
+            <path d="M133 90 Q142 84 151 88 L158 82 L162 90 L168 104 Q162 112 154 104 L150 95 L148 104 Q140 112 133 104 Z" />
+            <path d="M107 96 Q120 90 133 96" fill="none" />
+            {outfit.glasses === 'glass-sun' && <><path d="M78 92 L106 92 M134 92 L162 92" stroke="#0F172A" strokeWidth="7" opacity="0.65" /><path d="M88 96 L98 101 M144 96 L154 101" stroke="#FFFFFF" strokeWidth="2" /></>}
+          </g>
+        )}
 
         {/* NOSE & MOUTH (18 variants!) */}
         <path d="M113.5 109.5 L126.5 109.5 L120 117.5 Z" fill={isPinkFur ? "#9F1239" : "#FF5CA8"} stroke={stroke} strokeWidth="1.6" strokeLinejoin="round" />
@@ -1785,6 +1791,20 @@ export const AnimatedKitty: React.FC<Props> = ({
           <g>
             <path d="M98 62 L120 16 L142 62 Z" fill={getFill(outfit.head, '#34D399')} stroke="#FFFFFF" strokeWidth="2.5" strokeLinejoin="round" />
             <circle cx="120" cy="14" r="7" fill="#FACC15" />
+          </g>
+        )}
+        {outfit.head === 'head-chef' && (
+          <g>
+            <path d="M84 62 C76 57 80 46 90 45 C88 31 105 27 112 39 C117 26 135 28 136 40 C149 34 162 44 156 56 C164 57 166 62 162 68 H82 Z" fill={getFill(outfit.head, '#FFFFFF')} stroke="#1E1033" strokeWidth="2.8" strokeLinejoin="round" />
+            <rect x="82" y="60" width="76" height="12" rx="5" fill={getFill(outfit.head, '#F8FAFC')} stroke="#1E1033" strokeWidth="2.5" />
+          </g>
+        )}
+        {outfit.head === 'hood-sunflower' && (
+          <g>
+            <ellipse cx="120" cy="104" rx="64" ry="54" fill={getFill(outfit.head, '#FACC15')} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
+            {[0, 60, 120, 180, 240, 300].map((angle) => <ellipse key={angle} cx="120" cy="47" rx="12" ry="24" transform={`rotate(${angle} 120 62)`} fill="#FACC15" stroke="#92400E" strokeWidth="1.8" />)}
+            <circle cx="120" cy="62" r="14" fill="#92400E" stroke="#FDE68A" strokeWidth="2" />
+            <circle cx="115" cy="60" r="2" fill="#FFFFFF" /><circle cx="125" cy="60" r="2" fill="#FFFFFF" />
           </g>
         )}
         {outfit.head === 'hat_snow' && (

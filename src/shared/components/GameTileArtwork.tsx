@@ -2,7 +2,7 @@ import React from 'react';
 import { Locale } from '../../core/types';
 
 interface Props {
-  game: 'words' | 'reading' | 'dictation' | 'crossword' | 'word-builder' | 'math' | 'memo' | 'paw-crown' | 'tetris' | 'arkanoid' | 'dictionary' | 'coloring' | 'dressup' | 'gallery' | 'settings';
+  game: 'words' | 'reading' | 'dictation' | 'crossword' | 'word-builder' | 'math' | 'memo' | 'paw-crown' | 'tetris' | 'arkanoid' | 'dictionary' | 'coloring' | 'dressup' | 'pet' | 'gallery' | 'settings';
   className?: string;
   locale?: Locale;
 }
@@ -253,6 +253,20 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
         <circle cx="78" cy="89" r="3" fill="#34D399" />
         <path d="M94 22 L97 29 L104 30 L98 35 L100 42 L94 38 L88 42 L90 35 L84 30 L91 29 Z" fill="#FACC15" />
       </svg>
+    );
+  }
+
+  if (game === 'pet') {
+    return (
+      <div className={`relative flex items-center justify-center ${className}`} aria-hidden="true">
+        <div className="absolute inset-1 rounded-full bg-gradient-to-br from-pink-400/35 via-purple-400/30 to-amber-300/35 blur-[1px]" />
+        <img
+          src="/pet/kicia.png"
+          alt=""
+          draggable={false}
+          className="relative w-[86%] h-[86%] object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,0.45)]"
+        />
+      </div>
     );
   }
 

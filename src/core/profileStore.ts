@@ -121,11 +121,12 @@ export function createDefaultProfile(): PlayerProfile {
     perfectRoundsCompleted: 0,
     equippedOutfit: { ...DEFAULT_EQUIPPED_OUTFIT },
     pet: {
-      name: 'Mruczka',
-      speciesId: 'cat-royal-1',
+      name: 'Kicia',
+      speciesId: 'kicia-plush',
       lastFedAt: now,
       lastWashedAt: now,
       lastPlayedAt: now,
+      lovePoints: 0,
     },
     stats: createEmptyStats(),
   };
@@ -497,7 +498,15 @@ export function migrateProfile(raw: Partial<PlayerProfile>): PlayerProfile {
     wordBuilderWordsFound: safeCounter(raw.wordBuilderWordsFound, 0),
     perfectRoundsCompleted: safeCounter(raw.perfectRoundsCompleted, 0),
     equippedOutfit: sanitizeOutfit(raw.equippedOutfit),
-    pet: { ...base.pet, ...(raw.pet ?? {}) },
+    pet: {
+      ...base.pet,
+      ...(raw.pet ?? {}),
+      name:
+        raw.pet?.name && !(raw.pet.name === 'Mruczka' && raw.pet.speciesId === 'cat-royal-1')
+          ? raw.pet.name
+          : 'Kicia',
+      lovePoints: safeCounter(raw.pet?.lovePoints, 0),
+    },
     stats: mergedStats,
   };
 }

@@ -315,6 +315,7 @@ export interface PetState {
   lastFedAt: number;
   lastWashedAt: number;
   lastPlayedAt: number;
+  lovePoints?: number;
 }
 
 export interface LocaleStats {

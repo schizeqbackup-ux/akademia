@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Star } from 'lucide-react';
+import { ArrowLeft, Star, Trophy } from 'lucide-react';
 import { GameButton } from '../../../shared/components/GameButton';
 import { petSfx } from '../petSounds';
 
 interface DreamBallGameProps {
+  unlockedCardIds?: string[];
   onExit: (starsEarned: number) => void;
 }
 
@@ -25,10 +26,22 @@ interface Burst {
   color: string;
 }
 
-export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
+const GOAL_POINTS = 15;
+const TEAM_CATS = [
+  { id: 'cat-pink-rose', emoji: '🌸', color: '#FF5CA8' },
+  { id: 'cat-royal-1',   emoji: '👑', color: '#FACC15' },
+  { id: 'cat-mint-star', emoji: '⭐', color: '#34D399' },
+];
+
+export const DreamBallGame: React.FC<DreamBallGameProps> = ({
+  unlockedCardIds = [],
+  onExit,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [score, setScore] = useState(0);
+  const [won, setWon] = useState(false);
   const scoreRef = useRef(0);
+  const bonusRef = useRef(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -54,10 +67,16 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
     resize();
     window.addEventListener('resize', resize);
 
+    const unlockedSet = new Set(unlockedCardIds);
+    const buddies = [
+      ...TEAM_CATS.filter((c) => unlockedSet.has(c.id)),
+      ...TEAM_CATS.filter((c) => !unlockedSet.has(c.id)),
+    ].slice(0, 2);
+
     const cat = {
       x: width / 2,
       targetX: width / 2,
-      radius: 52,
+      radius: 50,
       bounceTimer: 0,
     };
 
@@ -72,7 +91,7 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
 
     const goodies: FloatingGoodie[] = [];
     const bursts: Burst[] = [];
-    const bgStars = Array.from({ length: 36 }, () => ({
+    const bgStars = Array.from({ length: 34 }, () => ({
       x: Math.random(),
       y: Math.random() * 0.72,
       r: 1.5 + Math.random() * 2.5,
@@ -82,7 +101,7 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
     const spawnGoodie = () => {
       goodies.push({
         x: 50 + Math.random() * (width - 100),
-        y: 65 + Math.random() * (height * 0.42),
+        y: 65 + Math.random() * (height * 0.4),
         vx: (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 35),
         r: 22,
         emoji: Math.random() < 0.6 ? '⭐' : '💖',
@@ -121,9 +140,7 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
       cat.targetX = Math.max(cat.radius, Math.min(width - cat.radius, clientX - rect.left));
     };
 
-    const onPointerDown = (e: PointerEvent) => {
-      updatePointer(e.clientX);
-    };
+    const onPointerDown = (e: PointerEvent) => updatePointer(e.clientX);
     const onPointerMove = (e: PointerEvent) => {
       if (e.buttons > 0 || e.pointerType === 'touch' || e.pointerType === 'mouse') {
         updatePointer(e.clientX);
@@ -137,21 +154,32 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
 
     let rafId = 0;
     let lastTs = performance.now();
+    let buddyCooldown = 0;
+
+    const addScore = (pts: number) => {
+      scoreRef.current += pts;
+      setScore(scoreRef.current);
+      if (scoreRef.current >= GOAL_POINTS && bonusRef.current === 0) {
+        bonusRef.current = 15;
+        setWon(true);
+        petSfx.starCatch();
+        addBurst(width / 2, height * 0.45, '#FACC15', 26);
+      }
+    };
 
     const loop = (now: number) => {
       const dt = Math.min(0.035, (now - lastTs) / 1000);
       lastTs = now;
 
-      // Move cat
       if (keys.left) cat.targetX -= 460 * dt;
       if (keys.right) cat.targetX += 460 * dt;
       cat.targetX = Math.max(cat.radius, Math.min(width - cat.radius, cat.targetX));
       cat.x += (cat.targetX - cat.x) * Math.min(1, dt * 16);
       if (cat.bounceTimer > 0) cat.bounceTimer = Math.max(0, cat.bounceTimer - dt);
+      if (buddyCooldown > 0) buddyCooldown = Math.max(0, buddyCooldown - dt);
 
       const catY = height - 76;
 
-      // Ball physics (gentle dreamy gravity)
       ball.vy += 430 * dt;
       ball.x += ball.vx * dt;
       ball.y += ball.vy * dt;
@@ -169,11 +197,10 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
         ball.vy = Math.abs(ball.vy) * 0.7;
       }
 
-      // Collision with Kicia
+      // Kicia bounce
       const dx = ball.x - cat.x;
       const dy = ball.y - (catY - 6);
-      const dist = Math.hypot(dx, dy);
-      if (dist < ball.r + cat.radius && ball.vy > 0) {
+      if (Math.hypot(dx, dy) < ball.r + cat.radius && ball.vy > 0) {
         const hitOffset = Math.max(-1, Math.min(1, dx / cat.radius));
         ball.vx = hitOffset * 280 + (Math.random() - 0.5) * 30;
         ball.vy = -(460 + Math.min(110, height * 0.14));
@@ -182,20 +209,35 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
         cat.bounceTimer = 0.28;
         petSfx.boing();
         addBurst(ball.x, ball.y + ball.r * 0.5, '#FF77C8', 10);
-        scoreRef.current += 1;
-        setScore(scoreRef.current);
+        addScore(1);
       }
 
-      // Soft respawn if ball hits the fluffy cloud floor
+      // Album buddy cats on left & right sides also help bounce the ball!
+      const sideY = height * 0.56;
+      const buddyPositions = [
+        { x: 54, y: sideY, dir: 1 },
+        { x: width - 54, y: sideY, dir: -1 },
+      ];
+      for (let i = 0; i < buddies.length; i++) {
+        const bp = buddyPositions[i];
+        if (buddyCooldown <= 0 && Math.hypot(ball.x - bp.x, ball.y - bp.y) < ball.r + 36) {
+          buddyCooldown = 0.35;
+          ball.vx = bp.dir * 260;
+          ball.vy = -380;
+          ball.squash = 0.9;
+          petSfx.boing();
+          addBurst(bp.x, bp.y, buddies[i].color, 8);
+          addScore(1);
+        }
+      }
+
       if (ball.y - ball.r > height + 10) {
         ball.x = width * (0.3 + Math.random() * 0.4);
         ball.y = 48;
         ball.vx = (Math.random() < 0.5 ? -1 : 1) * 120;
         ball.vy = 0;
-        addBurst(ball.x, ball.y, '#FDE047', 8);
       }
 
-      // Update goodies
       for (let i = goodies.length - 1; i >= 0; i--) {
         const g = goodies[i];
         g.x += g.vx * dt;
@@ -205,14 +247,12 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
         if (Math.hypot(ball.x - g.x, ball.y - gy) < ball.r + g.r) {
           petSfx.starCatch();
           addBurst(g.x, gy, '#FACC15', 14);
-          scoreRef.current += 2;
-          setScore(scoreRef.current);
+          addScore(2);
           goodies.splice(i, 1);
           spawnGoodie();
         }
       }
 
-      // Update bursts
       for (let i = bursts.length - 1; i >= 0; i--) {
         const p = bursts[i];
         p.x += p.vx * dt;
@@ -229,7 +269,23 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
 
-      // Twinkling dream stars
+      // Goal progress bar at top
+      const pct = Math.min(1, scoreRef.current / GOAL_POINTS);
+      const barW = Math.min(340, width * 0.55);
+      const barX = (width - barW) / 2;
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.roundRect(barX, 16, barW, 14, 7);
+      ctx.fill();
+      ctx.fillStyle = '#FACC15';
+      ctx.beginPath();
+      ctx.roundRect(barX, 16, barW * pct, 14, 7);
+      ctx.fill();
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🏆', barX + barW + 18, 23);
+
       for (const s of bgStars) {
         const alpha = 0.35 + 0.55 * Math.sin(now * 0.003 + s.tw);
         ctx.fillStyle = `rgba(255, 248, 220, ${alpha})`;
@@ -238,7 +294,6 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
         ctx.fill();
       }
 
-      // Fluffy pastel cloud floor
       ctx.fillStyle = 'rgba(255, 240, 250, 0.25)';
       for (let cx = 0; cx <= width + 80; cx += 75) {
         ctx.beginPath();
@@ -246,21 +301,31 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
         ctx.fill();
       }
 
-      // Goodies
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      // Draw album buddy cats
+      for (let i = 0; i < buddies.length; i++) {
+        const bp = buddyPositions[i];
+        const bob = Math.sin(now * 0.005 + i) * 8;
+        ctx.fillStyle = buddies[i].color;
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y + bob, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.font = '28px sans-serif';
+        ctx.fillText(buddies[i].emoji, bp.x, bp.y + bob + 1);
+      }
+
       ctx.font = '32px sans-serif';
       for (const g of goodies) {
         const gy = g.y + Math.sin(g.phase) * 8;
         ctx.fillText(g.emoji, g.x, gy);
       }
 
-      // Glowing Pink Ball
+      // Pink Ball
       ctx.save();
       ctx.translate(ball.x, ball.y);
-      const sx = 1 + ball.squash * 0.24;
-      const sy = 1 - ball.squash * 0.2;
-      ctx.scale(sx, sy);
+      ctx.scale(1 + ball.squash * 0.24, 1 - ball.squash * 0.2);
       const bGrad = ctx.createRadialGradient(-7, -7, 4, 0, 0, ball.r);
       bGrad.addColorStop(0, '#FFE4F3');
       bGrad.addColorStop(0.45, '#FF5CA8');
@@ -286,7 +351,6 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
         ctx.drawImage(sprite, cat.x - size / 2, catY - size / 2 - jumpLift, size, size);
       }
 
-      // Bursts
       for (const p of bursts) {
         ctx.globalAlpha = Math.max(0, p.life);
         ctx.fillStyle = p.color;
@@ -309,11 +373,11 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, []);
+  }, [unlockedCardIds]);
 
   const handleExit = () => {
-    const stars = Math.min(25, Math.floor(scoreRef.current / 3) * 5);
-    onExit(stars);
+    const baseStars = Math.min(20, Math.floor(scoreRef.current / 3) * 5);
+    onExit(baseStars + bonusRef.current);
   };
 
   return (
@@ -323,7 +387,7 @@ export const DreamBallGame: React.FC<DreamBallGameProps> = ({ onExit }) => {
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
         <div className="flex items-center gap-2 bg-plum-900/90 border-2 border-candy-pink/70 rounded-2xl px-4 py-1.5 shadow-lg">
-          <span className="text-2xl">🩷</span>
+          {won ? <Trophy className="w-5 h-5 text-candy-gold" /> : <span className="text-2xl">🩷</span>}
           <Star className="w-5 h-5 fill-candy-gold text-candy-gold" />
           <span className="text-xl font-black text-white">{score}</span>
         </div>

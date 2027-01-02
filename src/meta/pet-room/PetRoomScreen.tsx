@@ -13,6 +13,7 @@ interface PetRoomScreenProps {
   locale: Locale;
   pet: PetState;
   petRewardClaimedAt: number;
+  unlockedCardIds?: string[];
   onUpdatePet: (nextPet: PetState, claimDailyBonus?: boolean) => void;
   onEarnDreamReward?: (xp: number, stars: number) => void;
   onExit: () => void;
@@ -55,6 +56,7 @@ const POSE_SRC: Record<KiciaPose, string> = {
 export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
   pet,
   petRewardClaimedAt,
+  unlockedCardIds = [],
   onUpdatePet,
   onEarnDreamReward,
   onExit,
@@ -413,13 +415,13 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
 
   // Render active dream mini-game full-screen
   if (activeDream === 'ball') {
-    return <DreamBallGame onExit={handleExitDream} />;
+    return <DreamBallGame unlockedCardIds={unlockedCardIds} onExit={handleExitDream} />;
   }
   if (activeDream === 'bowling') {
     return <DreamBowlingGame onExit={handleExitDream} />;
   }
   if (activeDream === 'runner') {
-    return <DreamRunnerGame onExit={handleExitDream} />;
+    return <DreamRunnerGame unlockedCardIds={unlockedCardIds} onExit={handleExitDream} />;
   }
 
   const isSleeping = activity === 'sleep';

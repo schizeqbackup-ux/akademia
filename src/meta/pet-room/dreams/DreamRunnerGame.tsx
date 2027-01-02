@@ -1,10 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Star } from 'lucide-react';
+import { ArrowLeft, Star, Trophy } from 'lucide-react';
 import { GameButton } from '../../../shared/components/GameButton';
 import { petSfx } from '../petSounds';
 
 interface DreamRunnerGameProps {
+  unlockedCardIds?: string[];
   onExit: (starsEarned: number) => void;
+}
+
+interface Racer {
+  id: string;
+  emoji: string;
+  color: string;
+  progress: number; // 0..1
+  speed: number;
+  yOffset: number;
+  jumpY: number;
+  jumpVy: number;
+  finished: boolean;
+  finishRank: number;
+}
+
+interface CloudPlatform {
+  x: number;
+  yRatio: number; // 0..1 relative to groundY
+  w: number;
+  h: number;
 }
 
 interface Obstacle {
@@ -17,7 +38,7 @@ interface Obstacle {
 
 interface Treat {
   x: number;
-  y: number;
+  yRatio: number;
   emoji: string;
 }
 
@@ -29,16 +50,29 @@ interface Puff {
   color: string;
 }
 
-const OBSTACLE_TYPES = [
-  { emoji: '📦', w: 46, h: 46 },
-  { emoji: '🧶', w: 44, h: 44 },
-  { emoji: '🌵', w: 42, h: 52 },
+const ALBUM_RACERS: Array<{ id: string; emoji: string; color: string }> = [
+  { id: 'cat-pink-rose', emoji: '🌸', color: '#FF5CA8' },
+  { id: 'cat-royal-1',   emoji: '👑', color: '#FACC15' },
+  { id: 'cat-mint-star', emoji: '⭐', color: '#34D399' },
+  { id: 'cat-sky-cloud', emoji: '☁️', color: '#38BDF8' },
+  { id: 'cat-berry-gem', emoji: '💎', color: '#A855F7' },
 ];
 
-export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
+const OBSTACLE_TYPES = [
+  { emoji: '📦', w: 44, h: 44 },
+  { emoji: '🧶', w: 42, h: 42 },
+  { emoji: '🌵', w: 40, h: 50 },
+];
+
+export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({
+  unlockedCardIds = [],
+  onExit,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [score, setScore] = useState(0);
+  const [winnerEmoji, setWinnerEmoji] = useState<string | null>(null);
   const scoreRef = useRef(0);
+  const bonusRef = useRef(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -64,27 +98,64 @@ export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
     resize();
     window.addEventListener('resize', resize);
 
+    // Pick up to 3 album cats (prioritizing unlocked ones)
+    const unlockedSet = new Set(unlockedCardIds);
+    const orderedRivals = [
+      ...ALBUM_RACERS.filter((r) => unlockedSet.has(r.id)),
+      ...ALBUM_RACERS.filter((r) => !unlockedSet.has(r.id)),
+    ].slice(0, 3);
+
+    const racers: Racer[] = [
+      {
+        id: 'kicia',
+        emoji: '🖤',
+        color: '#FF5CA8',
+        progress: 0,
+        speed: 0.036,
+        yOffset: 0,
+        jumpY: 0,
+        jumpVy: 0,
+        finished: false,
+        finishRank: 0,
+      },
+      ...orderedRivals.map((r, i) => ({
+        id: r.id,
+        emoji: r.emoji,
+        color: r.color,
+        progress: 0,
+        speed: 0.028 + i * 0.0025,
+        yOffset: -(i + 1) * 24,
+        jumpY: 0,
+        jumpVy: 0,
+        finished: false,
+        finishRank: 0,
+      })),
+    ];
+
     const cat = {
-      x: 115,
-      y: 0,
+      x: 120,
+      y: 0, // negative = above groundY
       vy: 0,
       jumpsLeft: 2,
-      size: 86,
+      size: 84,
       blinkTimer: 0,
       runPhase: 0,
     };
 
+    const platforms: CloudPlatform[] = [
+      { x: 260, yRatio: 0.34, w: 150, h: 26 },
+      { x: 520, yRatio: 0.56, w: 165, h: 26 },
+      { x: 810, yRatio: 0.38, w: 150, h: 26 },
+      { x: 1120, yRatio: 0.58, w: 170, h: 26 },
+    ];
+
     const obstacles: Obstacle[] = [];
     const treats: Treat[] = [];
     const puffs: Puff[] = [];
-    const clouds = Array.from({ length: 6 }, (_, i) => ({
-      x: (i / 6) * 900,
-      y: 55 + (i % 3) * 55,
-      s: 28 + (i % 3) * 10,
-    }));
-
-    let spawnTimer = 1.1;
-    let treatTimer = 0.8;
+    let finishRankCounter = 0;
+    let raceFinished = false;
+    let spawnTimer = 1.2;
+    let treatTimer = 0.85;
     let trackOffset = 0;
 
     const addPuff = (x: number, y: number, color: string, count = 6) => {
@@ -101,7 +172,7 @@ export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
 
     const doJump = () => {
       if (cat.jumpsLeft <= 0) return;
-      cat.vy = cat.jumpsLeft === 2 ? -560 : -500;
+      cat.vy = cat.jumpsLeft === 2 ? -590 : -520;
       cat.jumpsLeft -= 1;
       petSfx.boing();
       const groundY = height - 88;
@@ -130,19 +201,80 @@ export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
       lastTs = now;
 
       const groundY = height - 88;
-      const speed = Math.min(370, 250 + scoreRef.current * 2.5);
+      const playfieldH = Math.max(220, groundY - 60);
+      const speed = Math.min(390, 260 + scoreRef.current * 2);
       trackOffset = (trackOffset + speed * dt) % 64;
 
-      // Cat physics (y is relative to groundY, negative = up in the air)
-      cat.vy += 1280 * dt;
+      const prevY = cat.y;
+      cat.vy += 1260 * dt;
       cat.y += cat.vy * dt;
+
+      // One-way Mario-style cloud platform landing (only when falling)
+      if (cat.vy >= 0) {
+        for (const plat of platforms) {
+          const platTop = -plat.yRatio * playfieldH;
+          const withinX = cat.x > plat.x - plat.w * 0.45 && cat.x < plat.x + plat.w * 0.45;
+          if (withinX && prevY <= platTop + 12 && cat.y >= platTop) {
+            cat.y = platTop;
+            cat.vy = 0;
+            cat.jumpsLeft = 2;
+          }
+        }
+      }
+
       if (cat.y >= 0) {
         cat.y = 0;
         cat.vy = 0;
         cat.jumpsLeft = 2;
       }
+
+      // Scroll cloud platforms
+      for (const plat of platforms) {
+        plat.x -= speed * 0.72 * dt;
+        if (plat.x + plat.w < -60) {
+          plat.x = width + 180 + Math.random() * 140;
+          plat.yRatio = 0.32 + Math.random() * 0.3;
+        }
+      }
+
       cat.runPhase += dt * 11;
       if (cat.blinkTimer > 0) cat.blinkTimer = Math.max(0, cat.blinkTimer - dt);
+
+      // Update race progress & rivals
+      for (const r of racers) {
+        if (r.finished) continue;
+        const jitter = Math.sin(now * 0.002 + r.yOffset) * 0.005;
+        const boost = r.id === 'kicia' && cat.y < -12 ? 0.012 : 0;
+        r.progress = Math.min(1, r.progress + (r.speed + jitter + boost) * dt);
+
+        // Rival AI hops over upcoming obstacles
+        r.jumpVy += 920 * dt;
+        r.jumpY += r.jumpVy * dt;
+        if (r.jumpY > 0) {
+          r.jumpY = 0;
+          r.jumpVy = 0;
+        }
+        if (r.id !== 'kicia' && r.jumpY === 0 && Math.random() < dt * 1.4) {
+          r.jumpVy = -380;
+        }
+
+        if (r.progress >= 1 && !r.finished) {
+          r.finished = true;
+          r.finishRank = ++finishRankCounter;
+          if (!raceFinished) {
+            raceFinished = true;
+            setWinnerEmoji(r.emoji);
+            if (r.id === 'kicia') {
+              bonusRef.current = 15;
+              petSfx.starCatch();
+            } else {
+              bonusRef.current = 5;
+              petSfx.boing();
+            }
+            addPuff(width * 0.75, groundY - 80, '#FACC15', 22);
+          }
+        }
+      }
 
       // Spawn obstacles
       spawnTimer -= dt;
@@ -155,23 +287,22 @@ export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
           emoji: spec.emoji,
           passed: false,
         });
-        spawnTimer = 1.35 + Math.random() * 0.95;
+        spawnTimer = 1.4 + Math.random() * 0.9;
       }
 
-      // Spawn floating treats (fish & stars)
+      // Spawn treats (on ground or near clouds)
       treatTimer -= dt;
       if (treatTimer <= 0) {
         treats.push({
           x: width + 50,
-          y: groundY - (70 + Math.random() * 130),
+          yRatio: 0.14 + Math.random() * 0.58,
           emoji: Math.random() < 0.55 ? '🐟' : '⭐',
         });
-        treatTimer = 0.85 + Math.random() * 0.7;
+        treatTimer = 0.85 + Math.random() * 0.65;
       }
 
-      const catCenterY = groundY + cat.y - cat.size * 0.46;
+      const catCenterY = groundY + cat.y - cat.size * 0.45;
 
-      // Move obstacles
       for (let i = obstacles.length - 1; i >= 0; i--) {
         const ob = obstacles[i];
         ob.x -= speed * dt;
@@ -179,9 +310,8 @@ export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
           ob.passed = true;
           scoreRef.current += 1;
           setScore(scoreRef.current);
+          racers[0].progress = Math.min(1, racers[0].progress + 0.015);
         }
-
-        // Forgiving hitbox
         const obCenterY = groundY - ob.h * 0.45;
         if (
           cat.blinkTimer <= 0 &&
@@ -191,38 +321,33 @@ export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
           cat.blinkTimer = 1.0;
           cat.vy = -260;
           petSfx.pinHit();
-          addPuff(ob.x, obCenterY, '#FDE047', 10);
+          addPuff(ob.x, obCenterY, '#FDE047', 9);
           obstacles.splice(i, 1);
           continue;
         }
-
         if (ob.x < -80) obstacles.splice(i, 1);
       }
 
-      // Move treats
       for (let i = treats.length - 1; i >= 0; i--) {
         const tr = treats[i];
         tr.x -= speed * dt;
-        if (Math.hypot(tr.x - cat.x, tr.y - catCenterY) < 52) {
+        const trY = groundY - tr.yRatio * playfieldH;
+        if (Math.hypot(tr.x - cat.x, trY - catCenterY) < 54) {
           petSfx.starCatch();
-          addPuff(tr.x, tr.y, '#FACC15', 8);
+          addPuff(tr.x, trY, '#FACC15', 8);
           scoreRef.current += 2;
           setScore(scoreRef.current);
+          racers[0].progress = Math.min(1, racers[0].progress + 0.02);
           treats.splice(i, 1);
           continue;
         }
         if (tr.x < -60) treats.splice(i, 1);
       }
 
-      // Clouds & puffs
-      for (const c of clouds) {
-        c.x -= speed * 0.22 * dt;
-        if (c.x < -90) c.x = width + 90;
-      }
       for (let i = puffs.length - 1; i >= 0; i--) {
         const p = puffs[i];
-        p.x -= speed * 0.25 * dt;
-        p.life -= dt * 2.4;
+        p.x -= speed * 0.2 * dt;
+        p.life -= dt * 2.2;
         if (p.life <= 0) puffs.splice(i, 1);
       }
 
@@ -234,27 +359,64 @@ export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, width, height);
 
-      // Soft dream clouds
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
-      for (const c of clouds) {
+      // Top race progress bar with all album cats & finish flag
+      const barX = 48;
+      const barW = Math.max(180, width - 96);
+      const barY = 26;
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.roundRect(barX, barY - 6, barW, 12, 6);
+      ctx.fill();
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🏁', barX + barW, barY);
+      for (const r of racers) {
+        const rx = barX + r.progress * barW;
+        ctx.fillStyle = r.color;
         ctx.beginPath();
-        ctx.arc(c.x, c.y, c.s, 0, Math.PI * 2);
-        ctx.arc(c.x + c.s * 0.85, c.y + 4, c.s * 0.78, 0, Math.PI * 2);
-        ctx.arc(c.x - c.s * 0.85, c.y + 6, c.s * 0.72, 0, Math.PI * 2);
+        ctx.arc(rx, barY, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '16px sans-serif';
+        ctx.fillText(r.emoji, rx, barY + 1);
+      }
+
+      // Mario-style cloud platforms
+      for (const plat of platforms) {
+        const py = groundY - plat.yRatio * playfieldH;
+        ctx.fillStyle = 'rgba(255, 250, 255, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(plat.x - plat.w / 2, py, plat.w, plat.h, 14);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(plat.x - plat.w * 0.25, py + 4, 18, 0, Math.PI * 2);
+        ctx.arc(plat.x, py - 2, 22, 0, Math.PI * 2);
+        ctx.arc(plat.x + plat.w * 0.25, py + 4, 18, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Rainbow dream track
+      // Rainbow track
       const stripes = ['#FF5CA8', '#FACC15', '#34D399', '#38BDF8', '#A855F7'];
-      const stripeH = 14;
       stripes.forEach((col, idx) => {
         ctx.fillStyle = col;
-        ctx.fillRect(0, groundY + idx * stripeH, width, stripeH + 2);
+        ctx.fillRect(0, groundY + idx * 14, width, 16);
       });
-      // Moving white sparkle dashes on track
       ctx.fillStyle = 'rgba(255,255,255,0.45)';
       for (let rx = -trackOffset; rx < width + 64; rx += 64) {
         ctx.fillRect(rx, groundY + 4, 26, 5);
+      }
+
+      // Rival album cats running in background lane
+      for (let i = 1; i < racers.length; i++) {
+        const r = racers[i];
+        const rx = 90 + r.progress * (width - 210);
+        const ry = groundY - 12 + r.jumpY + Math.abs(Math.sin(cat.runPhase + i)) * 6;
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.arc(rx, ry - 18, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '24px sans-serif';
+        ctx.fillText(r.emoji, rx, ry - 17);
       }
 
       // Puffs
@@ -268,14 +430,12 @@ export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
       ctx.globalAlpha = 1;
 
       // Treats & Obstacles
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '34px sans-serif';
+      ctx.font = '32px sans-serif';
       for (const tr of treats) {
-        const bob = Math.sin(now * 0.006 + tr.x * 0.02) * 5;
-        ctx.fillText(tr.emoji, tr.x, tr.y + bob);
+        const trY = groundY - tr.yRatio * playfieldH + Math.sin(now * 0.006 + tr.x * 0.02) * 5;
+        ctx.fillText(tr.emoji, tr.x, trY);
       }
-      ctx.font = '42px sans-serif';
+      ctx.font = '40px sans-serif';
       for (const ob of obstacles) {
         ctx.fillText(ob.emoji, ob.x, groundY - ob.h * 0.42);
       }
@@ -283,7 +443,7 @@ export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
       // Kicia sprite
       const inAir = cat.y < -4;
       const sprite = inAir && kiciaJump.complete ? kiciaJump : kiciaIdle;
-      const hopBob = inAir ? 0 : Math.abs(Math.sin(cat.runPhase)) * 8;
+      const hopBob = inAir ? 0 : Math.abs(Math.sin(cat.runPhase)) * 7;
       if (sprite.complete && sprite.naturalWidth > 0) {
         ctx.save();
         if (cat.blinkTimer > 0 && Math.floor(cat.blinkTimer * 12) % 2 === 0) {
@@ -310,11 +470,11 @@ export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, []);
+  }, [unlockedCardIds]);
 
   const handleExit = () => {
-    const stars = Math.min(25, Math.floor(scoreRef.current / 3) * 5);
-    onExit(stars);
+    const baseStars = Math.min(20, Math.floor(scoreRef.current / 3) * 5);
+    onExit(baseStars + bonusRef.current);
   };
 
   return (
@@ -324,7 +484,14 @@ export const DreamRunnerGame: React.FC<DreamRunnerGameProps> = ({ onExit }) => {
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
         <div className="flex items-center gap-2 bg-plum-900/90 border-2 border-candy-mint/70 rounded-2xl px-4 py-1.5 shadow-lg">
-          <span className="text-2xl">🌈</span>
+          {winnerEmoji ? (
+            <>
+              <Trophy className="w-5 h-5 text-candy-gold" />
+              <span className="text-2xl">{winnerEmoji}</span>
+            </>
+          ) : (
+            <span className="text-2xl">🌈</span>
+          )}
           <Star className="w-5 h-5 fill-candy-gold text-candy-gold" />
           <span className="text-xl font-black text-white">{score}</span>
         </div>

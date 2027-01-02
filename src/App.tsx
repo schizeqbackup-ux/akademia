@@ -1175,6 +1175,7 @@ export default function App() {
             locale={locale}
             pet={profile.pet}
             petRewardClaimedAt={profile.petRewardClaimedAt ?? 0}
+            unlockedCardIds={Object.keys(profile.catCardTiers ?? {})}
             onUpdatePet={(nextPet, claimDailyBonus) => {
               let updated: PlayerProfile = {
                 ...profile,

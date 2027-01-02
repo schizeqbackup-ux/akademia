@@ -193,7 +193,6 @@ export const DICTIONARY_WORDS: DictionaryWord[] = [
   { id: 'kite', category: 'toys', illustrationId: 'kite', fluentIcon: 'kite', emoji: '🪁', words: { pl: 'LATAWIEC', en: 'KITE', nl: 'VLIEGER' }, levels: { pl: 3, en: 2, nl: 3 } },
   { id: 'puzzle', category: 'toys', illustrationId: 'puzzle', fluentIcon: 'puzzle-piece', emoji: '🧩', words: { pl: 'PUZZLE', en: 'PUZZLE', nl: 'PUZZEL' }, levels: { pl: 3, en: 3, nl: 3 } },
   { id: 'dice', category: 'toys', illustrationId: 'dice', fluentIcon: 'game-die', emoji: '🎲', words: { pl: 'KOSTKA', en: 'DICE', nl: 'DOBBEL' }, levels: { pl: 3, en: 2, nl: 3 } },
-  { id: 'yoyo', category: 'toys', illustrationId: 'yoyo', fluentIcon: 'yo-yo', emoji: '🪀', words: { pl: 'JOJO', en: 'YOYO', nl: 'JOJO' }, levels: { pl: 1, en: 2, nl: 2 } },
   { id: 'eye', category: 'body', illustrationId: 'eye', fluentIcon: 'eye', emoji: '👁️', words: { pl: 'OKO', en: 'EYE', nl: 'OOG' }, levels: { pl: 1, en: 1, nl: 1 } },
   { id: 'nose', category: 'body', illustrationId: 'nose', fluentIcon: 'nose', emoji: '👃', words: { pl: 'NOS', en: 'NOSE', nl: 'NEUS' }, levels: { pl: 1, en: 2, nl: 2 } },
   { id: 'ear', category: 'body', illustrationId: 'ear', fluentIcon: 'ear', emoji: '👂', words: { pl: 'UCHO', en: 'EAR', nl: 'OOR' }, levels: { pl: 1, en: 1, nl: 1 } },
@@ -260,21 +259,14 @@ export const DICTIONARY_WORDS: DictionaryWord[] = [
   { id: 'jam', category: 'food', illustrationId: 'jam', fluentIcon: 'honey-pot', emoji: '🫙', words: { pl: 'DŻEM', en: 'JAM', nl: 'JAM' }, levels: { pl: 1, en: 1, nl: 1 } },
   { id: 'popcorn', category: 'food', illustrationId: 'popcorn', fluentIcon: 'popcorn', emoji: '🍿', words: { pl: 'POPCORN', en: 'POPCORN', nl: 'POPCORN' }, levels: { pl: 3, en: 3, nl: 3 } },
   { id: 'pretzel', category: 'food', illustrationId: 'pretzel', fluentIcon: 'pretzel', emoji: '🥨', words: { pl: 'PRECEL', en: 'PRETZEL', nl: 'PRETZEL' }, levels: { pl: 3, en: 3, nl: 3 } },
-  { id: 'toast', category: 'food', illustrationId: 'toast', fluentIcon: 'bread', emoji: '🍞', words: { pl: 'TOST', en: 'TOAST', nl: 'TOAST' }, levels: { pl: 1, en: 2, nl: 2 } },
-  { id: 'cocoa', category: 'food', illustrationId: 'cocoa', fluentIcon: 'hot-beverage', emoji: '☕', words: { pl: 'KAKAO', en: 'COCOA', nl: 'CACAO' }, levels: { pl: 2, en: 2, nl: 2 } },
 
   { id: 'rug', category: 'home', illustrationId: 'rug', fluentIcon: 'framed-picture', emoji: '🖼️', words: { pl: 'DYWAN', en: 'RUG', nl: 'MAT' }, levels: { pl: 2, en: 1, nl: 1 } },
-  { id: 'pot', category: 'home', illustrationId: 'pot', fluentIcon: 'pot-of-food', emoji: '🍲', words: { pl: 'GARNEK', en: 'POT', nl: 'POT' }, levels: { pl: 3, en: 1, nl: 1 } },
   { id: 'pan', category: 'home', illustrationId: 'pan', fluentIcon: 'shallow-pan-of-food', emoji: '🍳', words: { pl: 'PATELNIA', en: 'PAN', nl: 'PAN' }, levels: { pl: 3, en: 1, nl: 1 } },
   { id: 'comb', category: 'home', illustrationId: 'comb', fluentIcon: 'lipstick', emoji: '💄', words: { pl: 'GRZEBIEŃ', en: 'COMB', nl: 'KAM' }, levels: { pl: 3, en: 2, nl: 1 } },
-  { id: 'roof', category: 'home', illustrationId: 'roof', fluentIcon: 'house', emoji: '🏠', words: { pl: 'DACH', en: 'ROOF', nl: 'DAK' }, levels: { pl: 1, en: 2, nl: 1 } },
-  { id: 'pillow', category: 'home', illustrationId: 'pillow', fluentIcon: 'bed', emoji: '🛏️', words: { pl: 'PODUSZKA', en: 'PILLOW', nl: 'KUSSEN' }, levels: { pl: 3, en: 3, nl: 3 } },
   { id: 'teapot', category: 'home', illustrationId: 'teapot', fluentIcon: 'teapot', emoji: '🫖', words: { pl: 'CZAJNIK', en: 'TEAPOT', nl: 'THEEPOT' }, levels: { pl: 3, en: 3, nl: 3 } },
 
   { id: 'tie', category: 'clothes', illustrationId: 'tie', fluentIcon: 'necktie', emoji: '👔', words: { pl: 'KRAWAT', en: 'TIE', nl: 'DAS' }, levels: { pl: 3, en: 1, nl: 1 } },
   { id: 'helmet', category: 'clothes', illustrationId: 'helmet', fluentIcon: 'rescue-workers-helmet', emoji: '⛑️', words: { pl: 'KASK', en: 'HELMET', nl: 'HELM' }, levels: { pl: 1, en: 3, nl: 2 } },
-  { id: 'belt', category: 'clothes', illustrationId: 'belt', fluentIcon: 'jeans', emoji: '👖', words: { pl: 'PASEK', en: 'BELT', nl: 'RIEM' }, levels: { pl: 2, en: 2, nl: 2 } },
-  { id: 'sweater', category: 'clothes', illustrationId: 'sweater', fluentIcon: 'coat', emoji: '🧥', words: { pl: 'SWETER', en: 'SWEATER', nl: 'TRUI' }, levels: { pl: 3, en: 3, nl: 2 } },
   { id: 'jacket', category: 'clothes', illustrationId: 'jacket', fluentIcon: 'womans-clothes', emoji: '👚', words: { pl: 'KURTKA', en: 'JACKET', nl: 'VEST' }, levels: { pl: 3, en: 3, nl: 2 } },
   { id: 'mitten', category: 'clothes', illustrationId: 'mitten', fluentIcon: 'gloves', emoji: '🧤', words: { pl: 'RĘKAWICA', en: 'MITTEN', nl: 'WANT' }, levels: { pl: 3, en: 3, nl: 2 } },
 
@@ -285,26 +277,20 @@ export const DICTIONARY_WORDS: DictionaryWord[] = [
   { id: 'shell', category: 'nature', illustrationId: 'shell', fluentIcon: 'spiral-shell', emoji: '🐚', words: { pl: 'MUSZLA', en: 'SHELL', nl: 'SCHELP' }, levels: { pl: 3, en: 2, nl: 3 } },
   { id: 'palm', category: 'nature', illustrationId: 'palm', fluentIcon: 'palm-tree', emoji: '🌴', words: { pl: 'PALMA', en: 'PALM', nl: 'PALM' }, levels: { pl: 2, en: 2, nl: 2 } },
 
-  { id: 'top-toy', category: 'toys', illustrationId: 'top-toy', fluentIcon: 'yo-yo', emoji: '🪀', words: { pl: 'BĄK', en: 'TOP', nl: 'TOL' }, levels: { pl: 1, en: 1, nl: 1 } },
   { id: 'scooter', category: 'toys', illustrationId: 'scooter', fluentIcon: 'kick-scooter', emoji: '🛴', words: { pl: 'SKUTER', en: 'SCOOTER', nl: 'SCOOTER' }, levels: { pl: 3, en: 3, nl: 3 } },
   { id: 'anchor', category: 'toys', illustrationId: 'anchor', fluentIcon: 'anchor', emoji: '⚓', words: { pl: 'KOTWICA', en: 'ANCHOR', nl: 'ANKER' }, levels: { pl: 3, en: 3, nl: 2 } },
   { id: 'robot', category: 'toys', illustrationId: 'robot', fluentIcon: 'robot', emoji: '🤖', words: { pl: 'ROBOT', en: 'ROBOT', nl: 'ROBOT' }, levels: { pl: 2, en: 2, nl: 2 } },
-  { id: 'blocks', category: 'toys', illustrationId: 'blocks', fluentIcon: 'puzzle-piece', emoji: '🧩', words: { pl: 'KLOCKI', en: 'BLOCKS', nl: 'BLOKKEN' }, levels: { pl: 3, en: 3, nl: 3 } },
+  { id: 'blocks', category: 'toys', illustrationId: 'blocks', fluentIcon: 'brick', emoji: '🧱', words: { pl: 'KLOCKI', en: 'BLOCKS', nl: 'BLOKKEN' }, levels: { pl: 3, en: 3, nl: 3 } },
   { id: 'kayak', category: 'toys', illustrationId: 'kayak', fluentIcon: 'canoe', emoji: '🛶', words: { pl: 'KAJAK', en: 'KAYAK', nl: 'KAJAK' }, levels: { pl: 2, en: 2, nl: 2 } },
 
-  { id: 'toe', category: 'body', illustrationId: 'toe', fluentIcon: 'foot', emoji: '🦶', words: { pl: 'PALEC', en: 'TOE', nl: 'TEEN' }, levels: { pl: 2, en: 1, nl: 2 } },
   { id: 'chin', category: 'body', illustrationId: 'chin', fluentIcon: 'face-with-hand-over-mouth', emoji: '🤭', words: { pl: 'BRODA', en: 'CHIN', nl: 'KIN' }, levels: { pl: 2, en: 2, nl: 1 } },
-  { id: 'neck', category: 'body', illustrationId: 'neck', fluentIcon: 'scarf', emoji: '🧣', words: { pl: 'SZYJA', en: 'NECK', nl: 'NEK' }, levels: { pl: 2, en: 2, nl: 1 } },
-  { id: 'knee', category: 'body', illustrationId: 'knee', fluentIcon: 'leg', emoji: '🦵', words: { pl: 'KOLANO', en: 'KNEE', nl: 'KNIE' }, levels: { pl: 3, en: 2, nl: 2 } },
 
   { id: 'scissors', category: 'school', illustrationId: 'scissors', fluentIcon: 'scissors', emoji: '✂️', words: { pl: 'NOŻYCZKI', en: 'SCISSORS', nl: 'SCHAAR' }, levels: { pl: 3, en: 3, nl: 3 } },
   { id: 'compass', category: 'school', illustrationId: 'compass', fluentIcon: 'compass', emoji: '🧭', words: { pl: 'KOMPAS', en: 'COMPASS', nl: 'KOMPAS' }, levels: { pl: 3, en: 3, nl: 3 } },
-  { id: 'glue', category: 'school', illustrationId: 'glue', fluentIcon: 'paperclip', emoji: '📎', words: { pl: 'KLEJ', en: 'GLUE', nl: 'LIJM' }, levels: { pl: 1, en: 2, nl: 2 } },
 
   { id: 'crystal', category: 'magic', illustrationId: 'crystal', fluentIcon: 'crystal-ball', emoji: '🔮', words: { pl: 'KRYSZTAŁ', en: 'CRYSTAL', nl: 'KRISTAL' }, levels: { pl: 3, en: 3, nl: 3 } },
   { id: 'lantern', category: 'magic', illustrationId: 'lantern', fluentIcon: 'red-paper-lantern', emoji: '🏮', words: { pl: 'LATARNIA', en: 'LANTERN', nl: 'LANTAARN' }, levels: { pl: 3, en: 3, nl: 3 } },
   { id: 'potion', category: 'magic', illustrationId: 'potion', fluentIcon: 'sparkles', emoji: '✨', words: { pl: 'ELIKSIR', en: 'POTION', nl: 'DRANKJE' }, levels: { pl: 3, en: 3, nl: 3 } },
-  { id: 'harp', category: 'music', illustrationId: 'harp', fluentIcon: 'musical-keyboard', emoji: '🎹', words: { pl: 'HARFA', en: 'HARP', nl: 'HARP' }, levels: { pl: 2, en: 2, nl: 2 } },
 
 ];
 

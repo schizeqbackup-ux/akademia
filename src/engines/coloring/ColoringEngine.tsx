@@ -1,13 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
   Check,
   Eraser,
+  Minus,
+  Palette,
+  Plus,
   Printer,
   RotateCcw,
   Sparkles,
   Undo2,
+  X,
+  ZoomIn,
 } from 'lucide-react';
 import { Locale } from '../../core/types';
 import { GameButton } from '../../shared/components/GameButton';
@@ -45,10 +50,6 @@ const CANVAS_W = 800;
 const CANVAS_H = 976;
 const DEFAULT_FILL = '#FFFFFF';
 const QUICK_SWATCHES = [
-  '#111827',
-  '#FFFFFF',
-  '#9CA3AF',
-  '#8B5A2B',
   '#EF4444',
   '#FB923C',
   '#FACC15',
@@ -57,6 +58,10 @@ const QUICK_SWATCHES = [
   '#8B5CF6',
   '#FF5CA8',
   '#FDE6C4',
+  '#8B5A2B',
+  '#9CA3AF',
+  '#111827',
+  '#FFFFFF',
 ];
 
 function hslToHex(h: number, s: number, l: number): string {
@@ -137,7 +142,7 @@ const ColorWheel: React.FC<{
 
   return (
     <div
-      className="relative w-32 h-32 sm:w-40 sm:h-40 md:w-52 md:h-52 mx-auto select-none touch-none cursor-crosshair"
+      className="relative w-40 h-40 md:w-52 md:h-52 mx-auto select-none touch-none cursor-crosshair"
       onPointerDown={(e) => {
         draggingRef.current = true;
         (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
@@ -179,14 +184,22 @@ export const ColoringEngine: React.FC<Props> = ({
   const [sat, setSat] = useState(95);
   const [lightness, setLightness] = useState(62);
   const [eraserOn, setEraserOn] = useState(false);
-  const [exactHex, setExactHex] = useState<string | null>(null);
+  const [exactHex, setExactHex] = useState<string | null>('#FF5CA8');
   const [paintCount, setPaintCount] = useState(0);
   const [historyLen, setHistoryLen] = useState(0);
   const [justSaved, setJustSaved] = useState(false);
   const [loadingImg, setLoadingImg] = useState(false);
+  const [mobileWheelOpen, setMobileWheelOpen] = useState(false);
+
+  // Free zoom & pan state for the coloring sheet
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const dragOriginRef = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null);
+  const pinchOriginRef = useRef<{ dist: number; zoom: number } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  // Original grayscale brightness array for crisp line-art compositing + wall mask
   const lineGrayRef = useRef<Uint8Array | null>(null);
   const wallMaskRef = useRef<Uint8Array | null>(null);
   const fillRgbRef = useRef<Uint8Array | null>(null);
@@ -194,17 +207,36 @@ export const ColoringEngine: React.FC<Props> = ({
 
   const selectedColor = eraserOn ? DEFAULT_FILL : (exactHex ?? hslToHex(hue, sat, lightness));
 
+  const clampZoom = (z: number) => Math.min(3.5, Math.max(1, Math.round(z * 100) / 100));
+  const clampPan = (nx: number, ny: number, z: number) => {
+    const box = viewportRef.current;
+    if (!box || z <= 1.01) return { x: 0, y: 0 };
+    const maxX = ((z - 1) * box.clientWidth) / 2;
+    const maxY = ((z - 1) * box.clientHeight) / 2;
+    return {
+      x: Math.max(-maxX, Math.min(maxX, nx)),
+      y: Math.max(-maxY, Math.min(maxY, ny)),
+    };
+  };
+
+  const applyZoom = (nextZ: number) => {
+    const clamped = clampZoom(nextZ);
+    setZoom(clamped);
+    setPan((prev) => clampPan(prev.x, prev.y, clamped));
+  };
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (activePage) setActivePage(null);
+        if (mobileWheelOpen) setMobileWheelOpen(false);
+        else if (activePage) setActivePage(null);
         else onExit();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activePage, onExit]);
+  }, [activePage, mobileWheelOpen, onExit]);
 
   const compositeToCanvas = useCallback(() => {
     const canvas = canvasRef.current;
@@ -222,7 +254,6 @@ export const ColoringEngine: React.FC<Props> = ({
       const g = lineGray[i] / 255;
       const p3 = i * 3;
       const p4 = i * 4;
-      // Multiply blend: crisp dark outlines stay razor-sharp on top of fill colors!
       out[p4] = Math.round(fillRgb[p3] * g);
       out[p4 + 1] = Math.round(fillRgb[p3 + 1] * g);
       out[p4 + 2] = Math.round(fillRgb[p3 + 2] * g);
@@ -231,7 +262,6 @@ export const ColoringEngine: React.FC<Props> = ({
     ctx.putImageData(imgData, 0, 0);
   }, []);
 
-  // Load line art into canvas & build wall mask whenever activePage changes
   useEffect(() => {
     if (!activePage) return;
     let cancelled = false;
@@ -239,6 +269,9 @@ export const ColoringEngine: React.FC<Props> = ({
     setPaintCount(0);
     setHistoryLen(0);
     setJustSaved(false);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setMobileWheelOpen(false);
     undoStackRef.current = [];
 
     const img = new Image();
@@ -265,7 +298,6 @@ export const ColoringEngine: React.FC<Props> = ({
         const p = i * 4;
         const lum = Math.round(0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2]);
         lineGray[i] = lum > 235 ? 255 : lum;
-        // Pixels darker than 150 act as impenetrable walls for flood-fill
         wallMask[i] = lum < 150 ? 1 : 0;
       }
 
@@ -282,7 +314,7 @@ export const ColoringEngine: React.FC<Props> = ({
     };
   }, [activePage, compositeToCanvas]);
 
-  const handleCanvasTap = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const floodFillAtClientPoint = (clientX: number, clientY: number) => {
     if (loadingImg) return;
     const canvas = canvasRef.current;
     const wallMask = wallMaskRef.current;
@@ -290,8 +322,8 @@ export const ColoringEngine: React.FC<Props> = ({
     if (!canvas || !wallMask || !fillRgb) return;
 
     const rect = canvas.getBoundingClientRect();
-    const x = Math.floor(((e.clientX - rect.left) / rect.width) * CANVAS_W);
-    const y = Math.floor(((e.clientY - rect.top) / rect.height) * CANVAS_H);
+    const x = Math.floor(((clientX - rect.left) / rect.width) * CANVAS_W);
+    const y = Math.floor(((clientY - rect.top) / rect.height) * CANVAS_H);
     if (x < 0 || x >= CANVAS_W || y < 0 || y >= CANVAS_H) return;
 
     const startIdx = y * CANVAS_W + x;
@@ -304,12 +336,10 @@ export const ColoringEngine: React.FC<Props> = ({
 
     if (sr === nr && sg === ng && sb === nb) return;
 
-    // Save undo snapshot (keep last 20 states)
     const snap = new Uint8Array(fillRgb);
     undoStackRef.current = [...undoStackRef.current.slice(-19), snap];
     setHistoryLen(undoStackRef.current.length);
 
-    // Fast iterative scanline flood-fill
     const visited = new Uint8Array(CANVAS_W * CANVAS_H);
     const stack: number[] = [x, y];
 
@@ -412,7 +442,6 @@ export const ColoringEngine: React.FC<Props> = ({
     const canvas = canvasRef.current;
     let dataUrl: string | undefined;
     if (canvas) {
-      // Export compact crisp thumbnail for localStorage gallery (560x683 JPEG)
       const exp = document.createElement('canvas');
       exp.width = 560;
       exp.height = 683;
@@ -429,10 +458,10 @@ export const ColoringEngine: React.FC<Props> = ({
     onFinishPage(activePage.id, {}, dataUrl);
   };
 
-  // GALLERY PICKER VIEW (12 Detailed Coloring Pages with Real Thumbnails)
+  // GALLERY PICKER VIEW (12 Detailed Coloring Pages)
   if (!activePage) {
     return (
-      <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-4 md:px-6 lg:px-8 pb-4 pt-1 overflow-hidden">
+      <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-3 md:px-6 lg:px-8 pb-4 pt-1 overflow-hidden">
         <div className="flex items-center justify-between mb-3 shrink-0">
           <GameButton variant="dark" onClick={onExit} className="px-3 py-2">
             <ArrowLeft className="w-5 h-5" />
@@ -441,7 +470,7 @@ export const ColoringEngine: React.FC<Props> = ({
           <div className="w-11" />
         </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 md:gap-4 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 md:gap-4 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
           {PAGES.map((p) => {
             const done = completedIds.includes(p.id);
             return (
@@ -454,7 +483,7 @@ export const ColoringEngine: React.FC<Props> = ({
                   setActivePage(p);
                 }}
                 aria-label={p.label[locale]}
-                className={`relative aspect-[800/976] rounded-[1.5rem] bg-white p-2 border-3 flex items-center justify-center shadow-xl transition-all hover:scale-[1.03] overflow-hidden ${
+                className={`relative aspect-[800/976] rounded-[1.4rem] bg-white p-1.5 border-3 flex items-center justify-center shadow-xl transition-all hover:scale-[1.03] overflow-hidden ${
                   done ? 'border-candy-mint ring-2 ring-candy-mint/40' : 'border-candy-pink/55'
                 }`}
               >
@@ -466,7 +495,7 @@ export const ColoringEngine: React.FC<Props> = ({
                   className="w-full h-full object-contain select-none"
                 />
                 {done && (
-                  <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center shadow">
+                  <div className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center shadow">
                     <Check className="w-3.5 h-3.5 stroke-[3]" />
                   </div>
                 )}
@@ -479,9 +508,9 @@ export const ColoringEngine: React.FC<Props> = ({
   }
 
   return (
-    <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-3 md:px-6 lg:px-8 pb-3 pt-1 overflow-hidden">
-      {/* Top Action Icons */}
-      <div className="no-print flex items-center justify-between gap-2 mb-2 shrink-0">
+    <div className="flex flex-col h-full w-full max-w-full md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-2 md:px-6 lg:px-8 pb-2 md:pb-3 pt-0.5 overflow-hidden">
+      {/* Compact Top Action Bar (with Save ✓ right up top to maximize mobile canvas!) */}
+      <div className="no-print flex items-center justify-between gap-2 mb-1.5 md:mb-2 shrink-0">
         <GameButton
           variant="dark"
           onClick={() => {
@@ -499,7 +528,7 @@ export const ColoringEngine: React.FC<Props> = ({
             variant="dark"
             disabled={historyLen === 0}
             onClick={handleUndo}
-            className="px-3 py-2"
+            className="px-2.5 md:px-3 py-2"
             aria-label={locale === 'pl' ? 'Cofnij' : locale === 'nl' ? 'Ongedaan maken' : 'Undo'}
           >
             <Undo2 className="w-4 h-4 text-purple-200" />
@@ -507,7 +536,7 @@ export const ColoringEngine: React.FC<Props> = ({
           <GameButton
             variant="dark"
             onClick={handleClear}
-            className="px-3 py-2"
+            className="px-2.5 md:px-3 py-2"
             aria-label={locale === 'pl' ? 'Wyczyść kolorowanie' : locale === 'nl' ? 'Kleurplaat wissen' : 'Clear coloring'}
           >
             <RotateCcw className="w-4 h-4 text-purple-200" />
@@ -518,36 +547,295 @@ export const ColoringEngine: React.FC<Props> = ({
               sfx.pop();
               window.print();
             }}
-            className="px-3 py-2"
+            className="hidden sm:inline-flex px-3 py-2"
             aria-label={locale === 'pl' ? 'Drukuj' : locale === 'nl' ? 'Afdrukken' : 'Print'}
           >
             <Printer className="w-4 h-4 text-purple-200" />
           </GameButton>
+          <GameButton
+            variant={justSaved ? 'gold' : 'mint'}
+            disabled={paintCount < 2 || justSaved}
+            onClick={handleDone}
+            className="px-3.5 md:px-4 py-2"
+            aria-label={locale === 'pl' ? 'Zapisz kolorowankę' : locale === 'nl' ? 'Kleurplaat opslaan' : 'Save coloring'}
+          >
+            {justSaved ? <Sparkles className="w-5 h-5" /> : <Check className="w-5 h-5 stroke-[3]" />}
+          </GameButton>
         </div>
       </div>
 
-      {/* Main 2-Column PC Layout: Big Coloring Canvas Left + Color Wheel Right */}
-      <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-center min-h-0">
-        {/* Big Flood-Fill Coloring Canvas */}
-        <div className="md:col-span-7 flex-1 flex items-center justify-center min-h-0 my-1">
-          <div className="relative bg-white rounded-[2rem] p-2.5 md:p-3.5 shadow-2xl border-4 border-candy-purple/50 h-full max-h-[42vh] md:max-h-[76vh] aspect-[800/976] max-w-full flex items-center justify-center overflow-hidden">
-            <canvas
-              ref={canvasRef}
-              width={CANVAS_W}
-              height={CANVAS_H}
-              onPointerDown={handleCanvasTap}
-              className="w-full h-full object-contain cursor-crosshair select-none touch-none rounded-xl"
-            />
+      {/* Main Content: Edge-to-Edge Zoomable Canvas on Mobile, 2-Column on Desktop */}
+      <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-center min-h-0 relative">
+        {/* Big Zoomable Coloring Sheet */}
+        <div className="md:col-span-8 flex-1 flex items-center justify-center min-h-0 w-full h-full">
+          <div
+            ref={viewportRef}
+            onWheel={(e) => {
+              e.preventDefault();
+              const delta = e.deltaY < 0 ? 0.25 : -0.25;
+              applyZoom(zoom + delta);
+            }}
+            onPointerDown={(e) => {
+              (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+              pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+              if (pointersRef.current.size === 2) {
+                const pts = Array.from(pointersRef.current.values());
+                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                pinchOriginRef.current = { dist: Math.max(1, dist), zoom };
+                dragOriginRef.current = null;
+              } else if (pointersRef.current.size === 1) {
+                dragOriginRef.current = {
+                  x: e.clientX,
+                  y: e.clientY,
+                  panX: pan.x,
+                  panY: pan.y,
+                  moved: false,
+                };
+              }
+            }}
+            onPointerMove={(e) => {
+              if (!pointersRef.current.has(e.pointerId)) return;
+              pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+              if (pointersRef.current.size === 2 && pinchOriginRef.current) {
+                const pts = Array.from(pointersRef.current.values());
+                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                const nextZ = clampZoom(pinchOriginRef.current.zoom * (dist / pinchOriginRef.current.dist));
+                setZoom(nextZ);
+                setPan((prev) => clampPan(prev.x, prev.y, nextZ));
+              } else if (pointersRef.current.size === 1 && dragOriginRef.current) {
+                const dx = e.clientX - dragOriginRef.current.x;
+                const dy = e.clientY - dragOriginRef.current.y;
+                if (Math.hypot(dx, dy) > 8) {
+                  dragOriginRef.current.moved = true;
+                }
+                if (zoom > 1.01 && dragOriginRef.current.moved) {
+                  setPan(clampPan(dragOriginRef.current.panX + dx, dragOriginRef.current.panY + dy, zoom));
+                }
+              }
+            }}
+            onPointerUp={(e) => {
+              const wasTap =
+                pointersRef.current.size === 1 &&
+                dragOriginRef.current &&
+                !dragOriginRef.current.moved;
+              pointersRef.current.delete(e.pointerId);
+              if (pointersRef.current.size < 2) pinchOriginRef.current = null;
+              if (pointersRef.current.size === 0) dragOriginRef.current = null;
+              if (wasTap) {
+                floodFillAtClientPoint(e.clientX, e.clientY);
+              }
+            }}
+            onPointerCancel={(e) => {
+              pointersRef.current.delete(e.pointerId);
+              if (pointersRef.current.size < 2) pinchOriginRef.current = null;
+              if (pointersRef.current.size === 0) dragOriginRef.current = null;
+            }}
+            className="relative bg-white rounded-[1.5rem] md:rounded-[2rem] shadow-2xl border-3 md:border-4 border-candy-purple/50 w-full h-full md:w-auto md:max-h-[82vh] md:aspect-[800/976] flex items-center justify-center overflow-hidden select-none touch-none"
+          >
+            <div
+              style={{
+                transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                transition: dragOriginRef.current?.moved || pinchOriginRef.current ? 'none' : 'transform 140ms ease-out',
+              }}
+              className="w-full h-full flex items-center justify-center p-1.5 md:p-2.5 origin-center"
+            >
+              <canvas
+                ref={canvasRef}
+                width={CANVAS_W}
+                height={CANVAS_H}
+                className="max-w-full max-h-full w-auto h-auto object-contain cursor-crosshair select-none rounded-lg"
+              />
+            </div>
+
             {loadingImg && (
               <div className="absolute inset-0 bg-white/85 flex items-center justify-center text-3xl animate-pulse">
                 🎨
               </div>
             )}
+
+            {/* Floating Zoom Controls (− / % / +) */}
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+              className="no-print absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1 p-1 rounded-2xl bg-plum-950/85 border-2 border-white/35 shadow-lg backdrop-blur-sm"
+            >
+              <button
+                type="button"
+                disabled={zoom <= 1.01}
+                onClick={() => {
+                  sfx.pop();
+                  applyZoom(zoom - 0.5);
+                }}
+                aria-label={locale === 'pl' ? 'Oddal' : locale === 'nl' ? 'Uitzoomen' : 'Zoom out'}
+                className="w-7 h-7 rounded-xl bg-plum-800 hover:bg-plum-700 disabled:opacity-35 text-white flex items-center justify-center active:scale-90 transition-transform"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+
+              {zoom > 1.01 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.pop();
+                    setZoom(1);
+                    setPan({ x: 0, y: 0 });
+                  }}
+                  aria-label="Reset zoom"
+                  className="px-2 h-7 rounded-xl bg-candy-pink text-white text-[11px] font-extrabold active:scale-90 transition-transform"
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+              ) : (
+                <span className="px-1.5 text-candy-gold flex items-center justify-center">
+                  <ZoomIn className="w-4 h-4" />
+                </span>
+              )}
+
+              <button
+                type="button"
+                disabled={zoom >= 3.49}
+                onClick={() => {
+                  sfx.pop();
+                  applyZoom(zoom + 0.5);
+                }}
+                aria-label={locale === 'pl' ? 'Przybliż' : locale === 'nl' ? 'Inzoomen' : 'Zoom in'}
+                className="w-7 h-7 rounded-xl bg-plum-800 hover:bg-plum-700 disabled:opacity-35 text-white flex items-center justify-center active:scale-90 transition-transform"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Color Wheel + Brightness + 12 Quick Swatches */}
-        <div className="no-print md:col-span-5 bg-plum-900/90 border border-white/10 rounded-3xl p-4 shadow-xl flex flex-col gap-3.5 shrink-0">
+        {/* MOBILE: Compact Bottom Swatch Dock + Slide-up Color Wheel Drawer */}
+        <div className="no-print md:hidden mt-1.5 shrink-0 relative">
+          <AnimatePresence>
+            {mobileWheelOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 18, scale: 0.96 }}
+                className="absolute bottom-full left-0 right-0 mb-2 z-30 bg-plum-900/95 border-2 border-candy-pink/50 rounded-3xl p-3.5 shadow-2xl flex flex-col gap-3 backdrop-blur-md"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="w-7 h-7 rounded-full border-2 border-white shadow"
+                      style={{ backgroundColor: selectedColor }}
+                    />
+                    <span className="text-xs font-extrabold text-white">
+                      {locale === 'pl' ? 'Wybierz kolor' : locale === 'nl' ? 'Kies kleur' : 'Pick color'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileWheelOpen(false)}
+                    className="w-7 h-7 rounded-full bg-plum-800 text-purple-200 flex items-center justify-center"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <ColorWheel
+                  hue={hue}
+                  sat={sat}
+                  lightness={lightness}
+                  displayColor={selectedColor}
+                  onChange={(h, s) => {
+                    setEraserOn(false);
+                    setHue(h);
+                    setSat(s);
+                    setExactHex(null);
+                  }}
+                />
+
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={lightness}
+                  onChange={(e) => {
+                    setEraserOn(false);
+                    setLightness(Number(e.target.value));
+                    setExactHex(null);
+                  }}
+                  className="w-full accent-candy-pink cursor-pointer"
+                  aria-label="Brightness"
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div className="bg-plum-900/95 border-2 border-white/15 rounded-2xl p-2 shadow-xl flex items-center gap-2">
+            {/* Rainbow Palette Button (opens Color Wheel) */}
+            <button
+              type="button"
+              onClick={() => {
+                sfx.pop();
+                setMobileWheelOpen((v) => !v);
+              }}
+              aria-label="Color wheel"
+              style={{
+                background: mobileWheelOpen
+                  ? selectedColor
+                  : 'conic-gradient(#EF4444, #FACC15, #22C55E, #3B82F6, #A855F7, #FF5CA8, #EF4444)',
+              }}
+              className={`w-10 h-10 rounded-full border-2 shrink-0 flex items-center justify-center shadow-md active:scale-90 transition-transform ${
+                mobileWheelOpen ? 'border-candy-gold scale-105' : 'border-white'
+              }`}
+            >
+              <Palette className="w-5 h-5 text-white drop-shadow" />
+            </button>
+
+            {/* Eraser */}
+            <button
+              type="button"
+              onClick={() => {
+                sfx.pop();
+                setEraserOn((v) => !v);
+                setMobileWheelOpen(false);
+              }}
+              aria-label={locale === 'pl' ? 'Gumka' : locale === 'nl' ? 'Gum' : 'Eraser'}
+              className={`w-10 h-10 rounded-full border-2 shrink-0 flex items-center justify-center shadow active:scale-90 transition-transform ${
+                eraserOn
+                  ? 'bg-candy-purple text-white border-candy-gold scale-105'
+                  : 'bg-plum-800 text-purple-200 border-white/25'
+              }`}
+            >
+              <Eraser className="w-5 h-5" />
+            </button>
+
+            {/* Scrollable Swatches Row */}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 px-0.5 flex-1">
+              {QUICK_SWATCHES.map((hex) => {
+                const active = !eraserOn && selectedColor.toUpperCase() === hex.toUpperCase();
+                return (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => {
+                      sfx.pop();
+                      setEraserOn(false);
+                      setExactHex(hex);
+                      setMobileWheelOpen(false);
+                      if (hex === '#111827') setLightness(8);
+                      else if (hex === '#FFFFFF') setLightness(100);
+                      else setLightness(55);
+                    }}
+                    style={{ backgroundColor: hex }}
+                    className={`w-9 h-9 rounded-full border-2 shrink-0 shadow active:scale-90 transition-transform ${
+                      active ? 'border-candy-gold scale-110 ring-2 ring-white' : 'border-white/50'
+                    }`}
+                    aria-label={hex}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* DESKTOP: Always-Visible Color Wheel + Brightness + 12 Swatches */}
+        <div className="no-print hidden md:flex md:col-span-4 bg-plum-900/90 border border-white/10 rounded-3xl p-5 shadow-xl flex-col gap-4 shrink-0">
           <ColorWheel
             hue={hue}
             sat={sat}
@@ -561,7 +849,6 @@ export const ColoringEngine: React.FC<Props> = ({
             }}
           />
 
-          {/* Brightness slider */}
           <div className="flex items-center gap-3 px-1">
             <div
               className="w-10 h-10 rounded-2xl border-2 border-white shadow shrink-0"
@@ -582,8 +869,7 @@ export const ColoringEngine: React.FC<Props> = ({
             />
           </div>
 
-          {/* 12 Quick Swatches */}
-          <div className="grid grid-cols-6 gap-1.5">
+          <div className="grid grid-cols-6 gap-2">
             {QUICK_SWATCHES.map((hex) => {
               const active = !eraserOn && selectedColor.toUpperCase() === hex.toUpperCase();
               return (
@@ -599,7 +885,7 @@ export const ColoringEngine: React.FC<Props> = ({
                     else setLightness(55);
                   }}
                   style={{ backgroundColor: hex }}
-                  className={`h-8 sm:h-9 rounded-xl border-2 shadow active:scale-90 transition-transform ${
+                  className={`h-10 rounded-xl border-2 shadow active:scale-90 transition-transform ${
                     active ? 'border-candy-gold scale-105 ring-2 ring-white/70' : 'border-white/40'
                   }`}
                   aria-label={hex}
@@ -608,7 +894,6 @@ export const ColoringEngine: React.FC<Props> = ({
             })}
           </div>
 
-          {/* Eraser + Done */}
           <div className="flex items-center gap-2">
             <GameButton
               variant={eraserOn ? 'purple' : 'dark'}

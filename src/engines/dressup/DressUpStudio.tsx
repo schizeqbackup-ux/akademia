@@ -1,25 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
+  Ban,
   Camera,
   Check,
   Dices,
   Gift,
   Lock,
+  Minus,
+  Plus,
   RotateCcw,
-  ShoppingBag,
   Sparkles,
   Star,
   UserCheck,
   X,
-  Minus,
-  Plus,
   ZoomIn,
 } from 'lucide-react';
 import {
   CardTier,
   DressItemDef,
+  DressSlot,
   EquippedOutfit,
   FashionBoosterRollResult,
   ItemFinish,
@@ -28,6 +29,7 @@ import {
 import { CAT_CARD_BY_ID, CAT_CARDS } from '../../content/catAlbum';
 import {
   DEFAULT_EQUIPPED_OUTFIT,
+  DRESS_ITEM_BY_ID,
   DRESS_ITEMS,
   FASHION_BOOSTER_COST,
   SINGLE_ITEM_COST,
@@ -53,16 +55,84 @@ interface Props {
   onExit: () => void;
 }
 
-type StudioTab = 'cats' | 'face' | 'head' | 'clothes' | 'extras' | 'scenes';
+type StudioTab =
+  | 'cats'
+  | 'face'
+  | 'head'
+  | 'dress'
+  | 'top'
+  | 'bottom'
+  | 'shoes'
+  | 'extras'
+  | 'scenes';
 
-const TABS: { id: StudioTab; emoji: string }[] = [
+const TABS: { id: StudioTab; emoji: string; slots?: DressSlot[]; removable?: boolean }[] = [
   { id: 'cats', emoji: '🐱' },
-  { id: 'face', emoji: '😊' },
-  { id: 'head', emoji: '👑' },
-  { id: 'clothes', emoji: '👗' },
-  { id: 'extras', emoji: '🪄' },
-  { id: 'scenes', emoji: '🏰' },
+  { id: 'face', emoji: '😊', slots: ['eyes', 'mouth'] },
+  { id: 'head', emoji: '👑', slots: ['head'], removable: true },
+  { id: 'dress', emoji: '👗', slots: ['dress'], removable: true },
+  { id: 'top', emoji: '👕', slots: ['top'], removable: true },
+  { id: 'bottom', emoji: '👖', slots: ['bottom'], removable: true },
+  { id: 'shoes', emoji: '👟', slots: ['shoes'], removable: true },
+  { id: 'extras', emoji: '✨', slots: ['glasses', 'wings', 'handheld', 'neck', 'aura'], removable: true },
+  { id: 'scenes', emoji: '🏞️', slots: ['scene'], removable: true },
 ];
+
+const SLOT_VIEWBOX: Record<DressSlot, string> = {
+  head: '46 8 148 140',
+  eyes: '64 56 112 92',
+  mouth: '64 56 112 92',
+  glasses: '64 56 112 92',
+  dress: '56 126 128 114',
+  top: '60 124 120 84',
+  bottom: '68 164 104 68',
+  shoes: '70 198 100 50',
+  wings: '12 104 216 126',
+  neck: '72 118 96 58',
+  handheld: '134 126 92 100',
+  aura: '16 20 208 228',
+  scene: '0 0 240 260',
+};
+
+const BASE_PREVIEW_OUTFIT: EquippedOutfit = {
+  catId: 'cat-classic-1',
+  eyes: 'eyes-happy',
+  mouth: 'mouth-smile',
+};
+
+const ItemThumbnail = React.memo<{
+  item: DressItemDef;
+  finish?: ItemFinish;
+}>(({ item, finish }) => {
+  const previewOutfit = useMemo<EquippedOutfit>(() => {
+    if (item.slot === 'eyes') return { ...BASE_PREVIEW_OUTFIT, eyes: item.id };
+    if (item.slot === 'mouth') return { ...BASE_PREVIEW_OUTFIT, mouth: item.id };
+    if (item.slot === 'scene') return { ...BASE_PREVIEW_OUTFIT, scene: item.id };
+    return {
+      ...BASE_PREVIEW_OUTFIT,
+      [item.slot]: item.id,
+    };
+  }, [item.id, item.slot]);
+
+  const finishes = useMemo<Record<string, ItemFinish> | undefined>(
+    () => (finish && finish !== 'none' ? { [item.id]: finish } : undefined),
+    [item.id, finish]
+  );
+
+  return (
+    <AnimatedKitty
+      outfit={previewOutfit}
+      catTier={1}
+      itemFinishes={finishes}
+      showScene={item.slot === 'scene'}
+      sceneOnly={item.slot === 'scene'}
+      animate={false}
+      disableScale
+      viewBoxOverride={SLOT_VIEWBOX[item.slot]}
+      className="w-full h-full"
+    />
+  );
+});
 
 export const DressUpStudio: React.FC<Props> = ({
   profile,
@@ -86,14 +156,15 @@ export const DressUpStudio: React.FC<Props> = ({
     : currentCatMaxTier;
   const displayName = (profile.childName && profile.childName.trim()) || currentCat.name[locale];
 
-  const [mode, setMode] = useState<'wardrobe' | 'shop'>(initialMode);
-  const [tab, setTab] = useState<StudioTab>('clothes');
+  const [tab, setTab] = useState<StudioTab>('dress');
   const [bounceKey, setBounceKey] = useState(0);
   const [showHearts, setShowHearts] = useState(false);
   const [justSnapped, setJustSnapped] = useState(false);
-  const [buyPreviewItem, setBuyPreviewItem] = useState<DressItemDef | null>(null);
+  const [boosterModalOpen, setBoosterModalOpen] = useState(initialMode === 'shop');
   const [wonBooster, setWonBooster] = useState<FashionBoosterRollResult | null>(null);
   const [lastSelectedItemId, setLastSelectedItemId] = useState<string>('');
+  const [tryOn, setTryOn] = useState<Partial<EquippedOutfit>>({});
+
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const stageBoxRef = useRef<HTMLDivElement | null>(null);
@@ -120,324 +191,308 @@ export const DressUpStudio: React.FC<Props> = ({
   };
 
   useEffect(() => {
-    setMode(initialMode);
-  }, [initialMode]);
-
-  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (buyPreviewItem) setBuyPreviewItem(null);
-        else if (wonBooster) setWonBooster(null);
+        if (wonBooster) setWonBooster(null);
+        else if (boosterModalOpen) setBoosterModalOpen(false);
+        else if (Object.keys(tryOn).length > 0) setTryOn({});
         else onExit();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [buyPreviewItem, wonBooster, onExit]);
+  }, [wonBooster, boosterModalOpen, tryOn, onExit]);
 
   const pulseKitty = () => setBounceKey((k) => k + 1);
 
   const handleTapKitty = () => {
-    sfx.success();
-    pulseKitty();
-    setShowHearts(true);
-    window.setTimeout(() => setShowHearts(false), 800);
-  };
-
-  const handleSnapToGallery = () => {
-    sfx.fanfare();
-    pulseKitty();
-    onSaveOutfitToGallery(outfit, displayName);
-    setJustSnapped(true);
-    window.setTimeout(() => setJustSnapped(false), 1800);
-  };
-
-  const applyItemToOutfit = (item: DressItemDef, forceEquip = false) => {
-    const next: EquippedOutfit = { ...outfit };
-    if (item.slot === 'eyes') {
-      next.eyes = !forceEquip && next.eyes === item.id ? 'eyes-sparkle' : item.id;
-    } else if (item.slot === 'mouth') {
-      next.mouth = !forceEquip && next.mouth === item.id ? 'mouth-cat' : item.id;
-    } else if (item.slot === 'scene') {
-      next.scene = item.id;
-    } else if (item.slot === 'dress') {
-      if (!forceEquip && next.dress === item.id) {
-        next.dress = '';
-      } else {
-        next.dress = item.id;
-        next.top = '';
-        next.bottom = '';
-      }
-    } else if (item.slot === 'top' || item.slot === 'bottom') {
-      if (!forceEquip && next[item.slot] === item.id) {
-        next[item.slot] = '';
-      } else {
-        next[item.slot] = item.id;
-        next.dress = '';
-      }
-    } else {
-      next[item.slot] = !forceEquip && next[item.slot] === item.id ? '' : item.id;
-    }
-    onChangeOutfit(next);
-    setLastSelectedItemId(item.id);
-  };
-
-  const handleToggleItem = (item: DressItemDef) => {
-    if (!isDressItemOwned(item.id, unlockedFashion)) {
-      sfx.pop();
-      setBuyPreviewItem(item);
-      return;
-    }
     sfx.pop();
     pulseKitty();
-    applyItemToOutfit(item);
+    setShowHearts(true);
+    window.setTimeout(() => setShowHearts(false), 750);
   };
 
-  const handleBuyPreview = (equipNow: boolean) => {
-    if (!buyPreviewItem) return;
-    if (profile.stars < SINGLE_ITEM_COST) {
+  const stageOutfit: EquippedOutfit = useMemo(() => {
+    const merged: EquippedOutfit = { ...outfit, ...tryOn };
+    if (tryOn.dress) {
+      merged.top = undefined;
+      merged.bottom = undefined;
+    } else if (tryOn.top || tryOn.bottom) {
+      merged.dress = undefined;
+    }
+    return merged;
+  }, [outfit, tryOn]);
+
+  const pendingTryOnIds = useMemo(() => {
+    const ids = new Set<string>();
+    const slots: DressSlot[] = [
+      'eyes', 'mouth', 'head', 'dress', 'top', 'bottom', 'shoes',
+      'glasses', 'wings', 'handheld', 'neck', 'aura', 'scene',
+    ];
+    for (const s of slots) {
+      const val = tryOn[s];
+      if (val && !isDressItemOwned(val, unlockedFashion)) {
+        ids.add(val);
+      }
+    }
+    return Array.from(ids);
+  }, [tryOn, unlockedFashion]);
+
+  const totalTryOnCost = pendingTryOnIds.length * SINGLE_ITEM_COST;
+
+  const isItemActiveOnStage = (item: DressItemDef): boolean => {
+    return stageOutfit[item.slot] === item.id;
+  };
+
+  const applyItemToOutfit = (base: EquippedOutfit, item: DressItemDef): EquippedOutfit => {
+    const next: EquippedOutfit = { ...base };
+    if (item.slot === 'eyes') next.eyes = item.id;
+    else if (item.slot === 'mouth') next.mouth = item.id;
+    else if (item.slot === 'dress') {
+      next.dress = next.dress === item.id ? undefined : item.id;
+      if (next.dress) {
+        next.top = undefined;
+        next.bottom = undefined;
+      }
+    } else if (item.slot === 'top' || item.slot === 'bottom') {
+      next[item.slot] = next[item.slot] === item.id ? undefined : item.id;
+      if (next[item.slot]) next.dress = undefined;
+    } else {
+      next[item.slot] = next[item.slot] === item.id ? undefined : item.id;
+    }
+    return next;
+  };
+
+  const handleClickItem = (item: DressItemDef) => {
+    const owned = isDressItemOwned(item.id, unlockedFashion);
+    sfx.pop();
+    pulseKitty();
+    setLastSelectedItemId(item.id);
+
+    if (owned) {
+      setTryOn((prev) => {
+        const copy = { ...prev };
+        delete copy[item.slot];
+        if (item.slot === 'dress') {
+          delete copy.top;
+          delete copy.bottom;
+        } else if (item.slot === 'top' || item.slot === 'bottom') {
+          delete copy.dress;
+        }
+        return copy;
+      });
+      onChangeOutfit(applyItemToOutfit(outfit, item));
+    } else {
+      setTryOn((prev) => {
+        const copy = { ...prev };
+        if (copy[item.slot] === item.id) {
+          delete copy[item.slot];
+        } else {
+          copy[item.slot] = item.id;
+          if (item.slot === 'dress') {
+            delete copy.top;
+            delete copy.bottom;
+          } else if (item.slot === 'top' || item.slot === 'bottom') {
+            delete copy.dress;
+          }
+        }
+        return copy;
+      });
+    }
+  };
+
+  const handleRemoveCurrentCategory = () => {
+    const tabMeta = TABS.find((t) => t.id === tab);
+    if (!tabMeta?.slots) return;
+    sfx.back();
+    pulseKitty();
+    const nextOutfit: EquippedOutfit = { ...outfit };
+    const nextTryOn: Partial<EquippedOutfit> = { ...tryOn };
+    for (const s of tabMeta.slots) {
+      if (s === 'eyes' || s === 'mouth') continue;
+      nextOutfit[s] = undefined;
+      delete nextTryOn[s];
+    }
+    setTryOn(nextTryOn);
+    onChangeOutfit(nextOutfit);
+  };
+
+  const handleBuyAllTryOn = () => {
+    if (pendingTryOnIds.length === 0 || profile.stars < totalTryOnCost) {
       sfx.error();
       return;
     }
     sfx.fanfare();
-    onUnlockSingleItem(buyPreviewItem.id, SINGLE_ITEM_COST);
-    if (equipNow) {
-      pulseKitty();
-      applyItemToOutfit(buyPreviewItem, true);
+    for (const id of pendingTryOnIds) {
+      onUnlockSingleItem(id, SINGLE_ITEM_COST);
     }
-    setBuyPreviewItem(null);
-  };
-
-  const handleOpenUnifiedBooster = () => {
-    if (profile.stars < FASHION_BOOSTER_COST) {
-      sfx.error();
-      return;
-    }
-    const won = onBuyAnyFashionBooster();
-    if (!won) {
-      sfx.error();
-      return;
-    }
-    sfx.fanfare();
-    setWonBooster(won);
+    onChangeOutfit(stageOutfit);
+    setTryOn({});
+    pulseKitty();
   };
 
   const handleRandomize = () => {
-    sfx.success();
+    sfx.pop();
     pulseKitty();
-    const pickOwned = (slot: DressItemDef['slot']) => {
-      const owned = DRESS_ITEMS.filter(
-        (i) => i.slot === slot && isDressItemOwned(i.id, unlockedFashion)
-      );
-      if (owned.length === 0) return '';
-      return owned[Math.floor(Math.random() * owned.length)].id;
+    setTryOn({});
+    const pickOwned = (slot: DressSlot) => {
+      const items = DRESS_ITEMS.filter((i) => i.slot === slot && isDressItemOwned(i.id, unlockedFashion));
+      if (items.length === 0) return undefined;
+      return items[Math.floor(Math.random() * items.length)].id;
     };
-
     const useDress = Math.random() > 0.35;
-    const randomCat =
-      unlockedCats[Math.floor(Math.random() * unlockedCats.length)]?.id ?? outfit.catId;
-
-    onChangeOutfit({
-      catId: randomCat,
-      eyes: pickOwned('eyes') || 'eyes-sparkle',
-      mouth: pickOwned('mouth') || 'mouth-cat',
-      head: pickOwned('head'),
-      glasses: Math.random() > 0.5 ? pickOwned('glasses') : '',
-      neck: Math.random() > 0.5 ? pickOwned('neck') : '',
-      dress: useDress ? pickOwned('dress') : '',
-      top: useDress ? '' : pickOwned('top'),
-      bottom: useDress ? '' : pickOwned('bottom'),
+    const randCat = unlockedCats[Math.floor(Math.random() * unlockedCats.length)] ?? currentCat;
+    const next: EquippedOutfit = {
+      catId: randCat.id,
+      eyes: pickOwned('eyes') ?? 'eyes-happy',
+      mouth: pickOwned('mouth') ?? 'mouth-cat',
+      head: Math.random() > 0.2 ? pickOwned('head') : undefined,
+      dress: useDress ? pickOwned('dress') : undefined,
+      top: !useDress ? pickOwned('top') : undefined,
+      bottom: !useDress ? pickOwned('bottom') : undefined,
       shoes: pickOwned('shoes'),
-      wings: Math.random() > 0.4 ? pickOwned('wings') : '',
-      handheld: Math.random() > 0.35 ? pickOwned('handheld') : '',
-      aura: Math.random() > 0.45 ? pickOwned('aura') : '',
-      scene: pickOwned('scene') || 'scene-palace',
-    });
+      glasses: Math.random() > 0.5 ? pickOwned('glasses') : undefined,
+      wings: Math.random() > 0.4 ? pickOwned('wings') : undefined,
+      handheld: Math.random() > 0.4 ? pickOwned('handheld') : undefined,
+      neck: Math.random() > 0.45 ? pickOwned('neck') : undefined,
+      aura: Math.random() > 0.45 ? pickOwned('aura') : undefined,
+      scene: pickOwned('scene'),
+    };
+    onChangeOutfit(next);
   };
 
-  const handleClear = () => {
+  const handleReset = () => {
     sfx.back();
     pulseKitty();
-    onChangeOutfit({
-      ...DEFAULT_EQUIPPED_OUTFIT,
-      catId: outfit.catId,
+    setTryOn({});
+    onChangeOutfit({ ...DEFAULT_EQUIPPED_OUTFIT, catId: outfit.catId });
+  };
+
+  const handleSnapPhoto = () => {
+    sfx.fanfare();
+    setJustSnapped(true);
+    const title = `${displayName} · ${new Date().toLocaleDateString(locale)}`;
+    onSaveOutfitToGallery(outfit, title);
+    window.setTimeout(() => setJustSnapped(false), 650);
+  };
+
+  const handleOpenBooster = () => {
+    const res = onBuyAnyFashionBooster();
+    if (!res) {
+      sfx.error();
+      return;
+    }
+    sfx.fanfare();
+    setWonBooster(res);
+  };
+
+  const handleEquipWonBooster = () => {
+    if (!wonBooster) return;
+    sfx.pop();
+    pulseKitty();
+    const item = wonBooster.item;
+    setTryOn((prev) => {
+      const copy = { ...prev };
+      delete copy[item.slot];
+      return copy;
     });
+    onChangeOutfit(applyItemToOutfit(outfit, item));
+    setWonBooster(null);
+    setBoosterModalOpen(false);
   };
 
-  const sortOrFilter = (items: DressItemDef[]) =>
-    mode === 'shop'
-      ? items.filter((i) => !isDressItemOwned(i.id, unlockedFashion))
-      : [...items].sort((a, b) => {
-          const ao = isDressItemOwned(a.id, unlockedFashion) ? 0 : 1;
-          const bo = isDressItemOwned(b.id, unlockedFashion) ? 0 : 1;
-          return ao - bo;
-        });
+  const activeTabMeta = TABS.find((t) => t.id === tab)!;
+  const tabItems = useMemo(() => {
+    if (!activeTabMeta.slots) return [];
+    const list = getItemsBySlots(activeTabMeta.slots);
+    const owned = list.filter((i) => isDressItemOwned(i.id, unlockedFashion));
+    const locked = list.filter((i) => !isDressItemOwned(i.id, unlockedFashion));
+    return [...owned, ...locked];
+  }, [activeTabMeta, unlockedFashion]);
 
-  const eyeItems = sortOrFilter(getItemsBySlots(['eyes']));
-  const mouthItems = sortOrFilter(getItemsBySlots(['mouth']));
-
-  const rawTabItems: DressItemDef[] =
-    tab === 'head'
-      ? getItemsBySlots(['head'])
-      : tab === 'clothes'
-      ? getItemsBySlots(['dress', 'top', 'bottom', 'shoes'])
-      : tab === 'extras'
-      ? getItemsBySlots(['glasses', 'wings', 'handheld', 'neck', 'aura'])
-      : tab === 'scenes'
-      ? getItemsBySlots(['scene'])
-      : [];
-
-  const displayItems = sortOrFilter(rawTabItems);
-
-  const totalUnowned = DRESS_ITEMS.filter((i) => !isDressItemOwned(i.id, unlockedFashion)).length;
-  const totalOwned = DRESS_ITEMS.length - totalUnowned;
-  const isCustomAvatar = profile.activeAvatarId === 'custom-kitty';
-
-  const stageOutfit: EquippedOutfit = buyPreviewItem
-    ? {
-        ...outfit,
-        [buyPreviewItem.slot]: buyPreviewItem.id,
-        ...(buyPreviewItem.slot === 'dress' ? { top: '', bottom: '' } : {}),
-        ...(buyPreviewItem.slot === 'top' || buyPreviewItem.slot === 'bottom' ? { dress: '' } : {}),
-      }
-    : outfit;
-
-  // Determine if the currently selected/equipped item in this tab has unlocked booster finishes
-  const tabEquippedIds: string[] =
-    tab === 'head'
-      ? [outfit.head]
-      : tab === 'clothes'
-      ? [outfit.dress, outfit.top, outfit.bottom, outfit.shoes]
-      : tab === 'extras'
-      ? [outfit.glasses, outfit.wings, outfit.handheld, outfit.neck, outfit.aura]
-      : tab === 'scenes'
-      ? [outfit.scene]
-      : [];
-
-  const activeVariantItemId =
-    (lastSelectedItemId && tabEquippedIds.includes(lastSelectedItemId) && (profile.unlockedItemFinishes?.[lastSelectedItemId]?.length ?? 0) > 0
-      ? lastSelectedItemId
-      : tabEquippedIds.find((id) => id && (profile.unlockedItemFinishes?.[id]?.length ?? 0) > 0)) ?? '';
-
-  const activeItemUnlockedFinishes: ItemFinish[] = activeVariantItemId
-    ? ['none', ...(profile.unlockedItemFinishes?.[activeVariantItemId] ?? [])]
+  const activeSelectedDef = lastSelectedItemId ? DRESS_ITEM_BY_ID[lastSelectedItemId] : undefined;
+  const selectedFinishes = lastSelectedItemId
+    ? profile.unlockedItemFinishes?.[lastSelectedItemId] ?? []
     : [];
+  const activeSelectedFinish: ItemFinish = lastSelectedItemId
+    ? profile.itemFinishes?.[lastSelectedItemId] ?? 'none'
+    : 'none';
 
-  const renderItemTile = (item: DressItemDef) => {
-    const owned = isDressItemOwned(item.id, unlockedFashion);
-    const equipped = outfit[item.slot] === item.id;
-    const unlockedFinishes = profile.unlockedItemFinishes?.[item.id] ?? [];
-    const curFinish = (profile.itemFinishes?.[item.id] ?? 'none') as ItemFinish;
-    const finishMeta = curFinish !== 'none' ? ITEM_FINISH_BY_ID[curFinish] : null;
-
-    return (
-      <motion.button
-        key={item.id}
-        type="button"
-        whileTap={{ scale: 0.93 }}
-        onClick={() => handleToggleItem(item)}
-        className={`relative rounded-2xl p-2 flex flex-col items-center justify-center gap-1 border-2 transition-all ${
-          equipped
-            ? 'bg-candy-purple/45 border-candy-mint shadow-md'
-            : owned
-            ? 'bg-plum-950/80 border-white/15 hover:border-candy-pink/50'
-            : 'bg-plum-950/65 border-candy-gold/25 hover:border-candy-gold/70'
-        }`}
-      >
-        {equipped && (
-          <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center">
-            <Check className="w-3 h-3 stroke-[3]" />
-          </div>
-        )}
-        {owned && unlockedFinishes.length > 0 && (
-          <div
-            className={`absolute top-1 left-1 px-1 py-0.5 rounded-full text-[9px] font-extrabold border ${
-              finishMeta ? finishMeta.badgeBg : 'bg-plum-800 text-candy-gold border-candy-gold/40'
-            }`}
-          >
-            {finishMeta ? finishMeta.emoji : '✨'}
-          </div>
-        )}
-        {!owned && (
-          <div className="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-plum-900/95 border border-candy-gold/50 text-candy-gold text-[9px] font-extrabold flex items-center gap-0.5">
-            <Lock className="w-2.5 h-2.5" />
-            <span>{SINGLE_ITEM_COST}⭐</span>
-          </div>
-        )}
-
-        <span
-          className={`w-11 h-11 lg:w-12 lg:h-12 rounded-xl flex items-center justify-center text-2xl lg:text-3xl shadow-inner border border-white/10 ${finishMeta?.glowCss ?? ''}`}
-          style={{ backgroundColor: item.color ? `${item.color}33` : 'rgba(255,255,255,0.06)' }}
-        >
-          {item.emoji}
-        </span>
-        <span className="text-[11px] lg:text-xs font-bold text-white truncate w-full text-center">
-          {item.label[locale]}
-        </span>
-      </motion.button>
-    );
-  };
+  const ownedCount = DRESS_ITEMS.filter((i) => isDressItemOwned(i.id, unlockedFashion)).length;
 
   return (
-    <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-3 md:px-6 lg:px-8 pb-4 pt-1 overflow-hidden">
-      {/* Compact Top Bar */}
-      <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0">
+    <div className="flex flex-col h-full w-full max-w-full md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-2.5 md:px-6 lg:px-8 pb-2.5 md:pb-4 pt-1 overflow-hidden">
+      <div className="flex items-center justify-between gap-2 mb-1.5 md:mb-2 shrink-0">
         <GameButton variant="dark" onClick={onExit} className="px-3 py-2">
           <ArrowLeft className="w-5 h-5" />
         </GameButton>
 
         <div className="flex items-center gap-1.5">
           <GameButton
-            variant={justSnapped ? 'mint' : 'pink'}
-            onClick={handleSnapToGallery}
-            className="px-3 py-2"
-            aria-label="Save to Gallery"
+            variant="gold"
+            onClick={() => {
+              sfx.pop();
+              setBoosterModalOpen(true);
+            }}
+            className="px-3 py-2 text-xs md:text-sm font-extrabold"
           >
-            {justSnapped ? <Check className="w-5 h-5 stroke-[3]" /> : <Camera className="w-5 h-5" />}
+            <Gift className="w-4 h-4" />
+            <span className="hidden sm:inline">
+              {locale === 'pl' ? 'Boostery' : locale === 'nl' ? 'Boosters' : 'Boosters'}
+            </span>
           </GameButton>
+
+          <GameButton
+            variant="pink"
+            onClick={handleSnapPhoto}
+            className="px-2.5 md:px-3 py-2"
+            aria-label={locale === 'pl' ? 'Zapisz zdjęcie do Galerii' : locale === 'nl' ? 'Foto opslaan' : 'Save photo'}
+          >
+            <Camera className="w-4 h-4" />
+          </GameButton>
+
           <GameButton
             variant="purple"
             onClick={handleRandomize}
-            className="px-3 py-2"
-            aria-label="Randomize"
+            className="px-2.5 md:px-3 py-2"
+            aria-label={locale === 'pl' ? 'Losuj stylówkę' : locale === 'nl' ? 'Willekeurig' : 'Randomize'}
           >
-            <Dices className="w-5 h-5" />
+            <Dices className="w-4 h-4" />
           </GameButton>
+
           <GameButton
             variant="dark"
-            onClick={handleClear}
-            className="px-3 py-2"
-            aria-label="Clear"
+            onClick={handleReset}
+            className="px-2.5 md:px-3 py-2"
+            aria-label={locale === 'pl' ? 'Wyczyść' : locale === 'nl' ? 'Reset' : 'Reset'}
           >
-            <RotateCcw className="w-5 h-5" />
+            <RotateCcw className="w-4 h-4 text-purple-200" />
           </GameButton>
+
           <GameButton
-            variant={isCustomAvatar ? 'mint' : 'dark'}
+            variant={profile.activeAvatarId === 'custom-kitty' ? 'mint' : 'dark'}
             onClick={() => {
               sfx.success();
               onSetCustomAvatar();
             }}
-            className="px-3 py-2"
-            aria-label="Set as avatar"
+            className="px-2.5 md:px-3 py-2"
+            aria-label={locale === 'pl' ? 'Ustaw jako awatar' : locale === 'nl' ? 'Als avatar' : 'Set as avatar'}
           >
-            <UserCheck className="w-5 h-5" />
+            <UserCheck className="w-4 h-4" />
           </GameButton>
         </div>
       </div>
 
-      {/* Main 2-Column Layout */}
-      <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-center min-h-0">
-        {/* Left: Animated Kitty Stage */}
-        <div className="md:col-span-5 flex flex-col items-center justify-center my-1 gap-2.5">
-          {/* Cute Cat-Eared Nameplate with Rounded Plush Ears & Crisp Paw Prints */}
-          <div className="relative pt-3 select-none">
+      <div className="flex-1 flex flex-col md:grid md:grid-cols-12 md:gap-6 md:items-center min-h-0 gap-2">
+        {/* Left / Top: Animated Kitty Live Stage */}
+        <div className="md:col-span-5 flex flex-col items-center justify-center shrink-0 gap-1.5 md:gap-2.5">
+          <div className="relative pt-2.5 select-none hidden sm:block">
             <svg
               viewBox="0 0 180 28"
               className="w-36 md:w-44 h-6 absolute -top-0.5 left-1/2 -translate-x-1/2 pointer-events-none drop-shadow"
               aria-hidden="true"
             >
-              {/* Soft rounded left ear */}
               <path
                 d="M28 28 C25 10 33 2 44 5 C53 8 61 17 65 28 Z"
                 fill="#2B1B45"
@@ -445,11 +500,7 @@ export const DressUpStudio: React.FC<Props> = ({
                 strokeWidth="3"
                 strokeLinejoin="round"
               />
-              <path
-                d="M36 25 C35 15 39 10 45 12 C50 14 54 19 56 25 Z"
-                fill="#F9A8D4"
-              />
-              {/* Soft rounded right ear */}
+              <path d="M36 25 C35 15 39 10 45 12 C50 14 54 19 56 25 Z" fill="#F9A8D4" />
               <path
                 d="M152 28 C155 10 147 2 136 5 C127 8 119 17 115 28 Z"
                 fill="#2B1B45"
@@ -457,13 +508,10 @@ export const DressUpStudio: React.FC<Props> = ({
                 strokeWidth="3"
                 strokeLinejoin="round"
               />
-              <path
-                d="M144 25 C145 15 141 10 135 12 C130 14 126 19 124 25 Z"
-                fill="#F9A8D4"
-              />
+              <path d="M144 25 C145 15 141 10 135 12 C130 14 126 19 124 25 Z" fill="#F9A8D4" />
             </svg>
             <div className="p-[2.5px] rounded-full bg-gradient-to-r from-candy-pink via-pink-300 to-candy-gold shadow-lg">
-              <div className="bg-plum-900 rounded-full px-5 py-1.5 flex items-center gap-2.5">
+              <div className="bg-plum-900 rounded-full px-5 py-1 md:py-1.5 flex items-center gap-2.5">
                 <svg viewBox="0 0 24 24" className="w-4 h-4 text-pink-300 shrink-0" fill="currentColor" aria-hidden="true">
                   <circle cx="6.5" cy="9" r="2.2" />
                   <circle cx="10.2" cy="6" r="2.2" />
@@ -485,7 +533,6 @@ export const DressUpStudio: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Interactive Free-Zoom & Pan Kitty Stage */}
           <div
             ref={stageBoxRef}
             onWheel={(e) => {
@@ -546,7 +593,7 @@ export const DressUpStudio: React.FC<Props> = ({
               if (pointersRef.current.size < 2) pinchOriginRef.current = null;
               if (pointersRef.current.size === 0) dragOriginRef.current = null;
             }}
-            className={`relative w-full max-w-[255px] md:max-w-[500px] lg:max-w-[560px] max-h-[74vh] aspect-[12/13] rounded-[2.2rem] border-4 border-white/75 shadow-2xl overflow-hidden bg-plum-900 select-none touch-none ${
+            className={`relative w-full max-w-[240px] sm:max-w-[300px] md:max-w-[500px] lg:max-w-[560px] max-h-[36vh] md:max-h-[72vh] aspect-[12/13] rounded-[2rem] md:rounded-[2.2rem] border-4 border-white/75 shadow-2xl overflow-hidden bg-plum-900 select-none touch-none ${
               zoom > 1.01 ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
             }`}
           >
@@ -575,11 +622,10 @@ export const DressUpStudio: React.FC<Props> = ({
               </div>
             </motion.div>
 
-            {/* Compact Free-Zoom Controls (− / + / 1:1) */}
             <div
               onPointerDown={(e) => e.stopPropagation()}
               onPointerUp={(e) => e.stopPropagation()}
-              className="absolute bottom-3 right-3 z-20 flex items-center gap-1 p-1 rounded-2xl bg-plum-950/85 border-2 border-white/35 shadow-lg backdrop-blur-sm"
+              className="absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1 p-1 rounded-2xl bg-plum-950/85 border-2 border-white/35 shadow-lg backdrop-blur-sm"
             >
               <button
                 type="button"
@@ -588,7 +634,7 @@ export const DressUpStudio: React.FC<Props> = ({
                   sfx.pop();
                   applyZoom(zoom - 0.35);
                 }}
-                aria-label={locale === 'pl' ? 'Oddal' : locale === 'nl' ? 'Uitzoomen' : 'Zoom out'}
+                aria-label="Zoom out"
                 className="w-7 h-7 rounded-xl bg-plum-800 hover:bg-plum-700 disabled:opacity-35 text-white flex items-center justify-center active:scale-90 transition-transform"
               >
                 <Minus className="w-4 h-4" />
@@ -620,7 +666,7 @@ export const DressUpStudio: React.FC<Props> = ({
                   sfx.pop();
                   applyZoom(zoom + 0.35);
                 }}
-                aria-label={locale === 'pl' ? 'Przybliż' : locale === 'nl' ? 'Inzoomen' : 'Zoom in'}
+                aria-label="Zoom in"
                 className="w-7 h-7 rounded-xl bg-plum-800 hover:bg-plum-700 disabled:opacity-35 text-white flex items-center justify-center active:scale-90 transition-transform"
               >
                 <Plus className="w-4 h-4" />
@@ -652,401 +698,400 @@ export const DressUpStudio: React.FC<Props> = ({
               )}
             </AnimatePresence>
           </div>
+
+          <AnimatePresence>
+            {pendingTryOnIds.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                className="w-full max-w-[300px] md:max-w-[500px] bg-plum-900/95 border-2 border-candy-gold/75 rounded-2xl p-2 shadow-2xl flex items-center gap-2"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.back();
+                    setTryOn({});
+                  }}
+                  aria-label="Clear try-on"
+                  className="w-10 h-10 rounded-xl bg-plum-800 hover:bg-plum-700 text-purple-200 flex items-center justify-center shrink-0 active:scale-90 transition-transform"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+
+                <GameButton
+                  variant="gold"
+                  disabled={profile.stars < totalTryOnCost}
+                  onClick={handleBuyAllTryOn}
+                  className="flex-1 py-2 text-sm md:text-base font-extrabold text-plum-950"
+                >
+                  <span>
+                    {profile.stars >= totalTryOnCost
+                      ? locale === 'pl'
+                        ? `Kup i załóż`
+                        : locale === 'nl'
+                        ? `Koop & draag`
+                        : `Buy & Wear`
+                      : locale === 'pl'
+                      ? `Za mało gwiazdek`
+                      : locale === 'nl'
+                      ? `Te weinig sterren`
+                      : `Not enough stars`}
+                  </span>
+                  <span className="inline-flex items-center gap-1 bg-plum-950/20 px-2 py-0.5 rounded-lg">
+                    <Star className="w-4 h-4 fill-plum-950 text-plum-950" />
+                    {totalTryOnCost}
+                  </span>
+                </GameButton>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        {/* Right: Wardrobe & Shop Panel */}
-        <div className="md:col-span-7 bg-plum-900/95 border-2 border-white/20 rounded-3xl p-3 md:p-5 lg:p-6 shadow-2xl flex flex-col gap-3 min-h-0 flex-1 md:h-full md:max-h-[82vh]">
-          <div className="grid grid-cols-2 gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                sfx.pop();
-                setMode('wardrobe');
-              }}
-              className={`py-2 rounded-2xl text-xs md:text-sm font-extrabold border-2 flex items-center justify-center gap-1.5 transition-all ${
-                mode === 'wardrobe'
-                  ? 'bg-candy-pink text-white border-pink-200 shadow-md'
-                  : 'bg-plum-950/80 text-purple-200 border-white/10 hover:border-white/25'
-              }`}
-            >
-              <span>👗</span>
-              <span>{locale === 'pl' ? 'Szafa' : locale === 'nl' ? 'Kast' : 'Wardrobe'}</span>
-              <span className="text-[10px] opacity-85">({totalOwned})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                sfx.pop();
-                setMode('shop');
-                if (tab === 'cats') setTab('clothes');
-              }}
-              className={`py-2 rounded-2xl text-xs md:text-sm font-extrabold border-2 flex items-center justify-center gap-1.5 transition-all ${
-                mode === 'shop'
-                  ? 'bg-candy-gold text-plum-950 border-yellow-100 shadow-md'
-                  : 'bg-plum-950/80 text-purple-200 border-white/10 hover:border-white/25'
-              }`}
-            >
-              <ShoppingBag className="w-4 h-4" />
-              <span>{locale === 'pl' ? 'Sklep' : locale === 'nl' ? 'Winkel' : 'Shop'}</span>
-              <span className="text-[10px] opacity-85">({totalUnowned})</span>
-            </button>
-          </div>
-
-          {/* 15-star Upgraded Fashion Booster CTA */}
-          {mode === 'shop' && (
-            <button
-              type="button"
-              onClick={handleOpenUnifiedBooster}
-              disabled={profile.stars < FASHION_BOOSTER_COST}
-              className="shrink-0 w-full rounded-2xl p-2.5 bg-gradient-to-r from-candy-pink via-candy-purple to-indigo-500 border-2 border-white/40 shadow-lg flex items-center justify-between gap-2 active:scale-[0.98] transition-transform disabled:opacity-50"
-            >
-              <div className="flex items-center gap-2 text-left">
-                <span className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-xl">
-                  🎁
-                </span>
-                <div>
-                  <div className="text-xs md:text-sm font-extrabold text-white leading-tight">
-                    {locale === 'pl'
-                      ? 'Booster Ulepszonych Ciuszków ✨'
-                      : locale === 'nl'
-                      ? 'Speciale Mode Booster ✨'
-                      : 'Upgraded Fashion Booster ✨'}
-                  </div>
-                  <div className="text-[10px] text-pink-100">
-                    {locale === 'pl'
-                      ? 'Losuje wersję Foil, Brokat, Złoto, Tęcza lub Neon!'
-                      : locale === 'nl'
-                      ? 'Geeft een Foil, Glitter, Goud of Regenboog versie!'
-                      : 'Rolls Foil, Glitter, Gold, Rainbow or Neon edition!'}
-                  </div>
-                </div>
-              </div>
-              <span className="shrink-0 inline-flex items-center gap-1 bg-plum-950/80 text-candy-gold font-extrabold text-xs px-2.5 py-1.5 rounded-xl border border-candy-gold/40">
-                <Star className="w-3.5 h-3.5 fill-candy-gold" />
-                {FASHION_BOOSTER_COST}
-              </span>
-            </button>
-          )}
-
-          <div className="grid grid-cols-6 gap-1.5 shrink-0">
-            {TABS.map((tb) => {
-              if (mode === 'shop' && tb.id === 'cats') {
-                return (
-                  <div
-                    key={tb.id}
-                    className="py-2 rounded-2xl text-xl flex items-center justify-center bg-plum-950/30 border-2 border-white/5 opacity-30"
-                  >
-                    {tb.emoji}
-                  </div>
-                );
-              }
-              const active = tab === tb.id;
+        {/* Right / Bottom: Mobile-Game Unified Wardrobe Drawer */}
+        <div className="md:col-span-7 bg-plum-900/95 border-2 border-white/20 rounded-3xl p-2.5 md:p-4 lg:p-5 shadow-2xl flex flex-col gap-2.5 min-h-0 flex-1 md:h-full md:max-h-[82vh]">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0">
+            {TABS.map((t) => {
+              const active = tab === t.id;
               return (
                 <button
-                  key={tb.id}
+                  key={t.id}
                   type="button"
                   onClick={() => {
                     sfx.pop();
-                    setTab(tb.id);
+                    setTab(t.id);
                   }}
-                  className={`py-2 rounded-2xl text-xl md:text-2xl flex items-center justify-center border-2 transition-all ${
+                  className={`flex-1 min-w-[44px] py-2 px-2 rounded-2xl text-xl md:text-2xl flex items-center justify-center transition-all active:scale-95 ${
                     active
-                      ? 'bg-candy-pink border-pink-200 shadow scale-105'
-                      : 'bg-plum-950/75 border-white/10 opacity-75 hover:opacity-100'
+                      ? 'bg-candy-pink text-white shadow-lg ring-2 ring-white/60 scale-[1.03]'
+                      : 'bg-plum-950/80 text-purple-200 hover:bg-plum-800 border border-white/10'
                   }`}
                 >
-                  {tb.emoji}
+                  <span>{t.emoji}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* Cat Card Rank Fur Effect Switcher (only shown if selected cat has Tier >= 2) */}
-          {mode === 'wardrobe' && tab === 'cats' && currentCatMaxTier >= 2 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 px-2 rounded-2xl bg-plum-950/85 border border-candy-gold/30 shrink-0">
-              <span className="text-[10px] font-extrabold text-candy-gold shrink-0">
-                ✨ {locale === 'pl' ? 'Futerko:' : locale === 'nl' ? 'Vacht:' : 'Fur:'}
-              </span>
-              {([1, 2, 3, 4] as CardTier[])
-                .filter((tier) => tier <= currentCatMaxTier)
-                .map((tier) => (
-                  <button
-                    key={tier}
-                    type="button"
-                    onClick={() => {
-                      sfx.pop();
-                      pulseKitty();
-                      onChangeOutfit({ ...outfit, catTierOverride: tier });
-                    }}
-                    className={`shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-extrabold border transition-all ${
-                      activeCatTier === tier
-                        ? `${getTierBadgeClasses(tier)} border-white scale-105`
-                        : 'bg-plum-900 text-purple-200 border-white/10 opacity-75 hover:opacity-100'
-                    }`}
-                  >
-                    {getTierLabel(tier, locale)}
-                  </button>
-                ))}
-            </div>
-          )}
-
           <div className="flex-1 overflow-y-auto no-scrollbar pr-0.5">
-            {mode === 'wardrobe' && tab === 'cats' ? (
+            {tab === 'cats' ? (
               <div className="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 gap-2.5">
                 {unlockedCats.map((cat) => {
                   const selected = outfit.catId === cat.id;
-                  const tier = (profile.catCardTiers?.[cat.id] ?? 1) as CardTier;
+                  const maxTier = (profile.catCardTiers?.[cat.id] ?? 1) as CardTier;
                   return (
-                    <motion.button
+                    <button
                       key={cat.id}
                       type="button"
-                      whileTap={{ scale: 0.93 }}
                       onClick={() => {
                         sfx.pop();
                         pulseKitty();
                         onChangeOutfit({ ...outfit, catId: cat.id, catTierOverride: undefined });
                       }}
-                      className={`relative rounded-2xl p-2 flex flex-col items-center border-2 transition-all ${
+                      className={`relative aspect-square rounded-2xl p-1.5 border-2 flex flex-col items-center justify-center transition-all active:scale-95 ${
                         selected
-                          ? 'bg-candy-purple/40 border-candy-mint shadow-md'
-                          : 'bg-plum-950/80 border-white/10 hover:border-candy-pink/50'
+                          ? 'bg-candy-purple/40 border-candy-mint ring-2 ring-candy-mint/50 shadow-lg'
+                          : 'bg-plum-950/75 border-white/10 hover:border-candy-pink/60'
                       }`}
                     >
-                      {tier >= 2 && (
-                        <span className={`absolute top-1 left-1 text-[8px] uppercase px-1.5 py-0.5 rounded-full ${getTierBadgeClasses(tier)}`}>
-                          {getTierLabel(tier, locale)}
+                      <NeocatArt cat={cat} className="w-full h-full rounded-xl" />
+                      {maxTier > 1 && (
+                        <span
+                          className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${getTierBadgeClasses(maxTier)}`}
+                        >
+                          {getTierLabel(maxTier, locale)}
                         </span>
                       )}
                       {selected && (
-                        <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center">
-                          <Check className="w-3 h-3 stroke-[3]" />
-                        </div>
+                        <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center shadow">
+                          <Check className="w-3.5 h-3.5 stroke-[3]" />
+                        </span>
                       )}
-                      <NeocatArt visual={cat.visual} isGoldRing={tier >= 3} className="w-14 h-14" />
-                      <span className="text-[11px] lg:text-xs font-bold text-white truncate w-full text-center mt-1">
-                        {cat.name[locale]}
-                      </span>
-                    </motion.button>
+                    </button>
                   );
                 })}
               </div>
-            ) : tab === 'face' ? (
-              eyeItems.length === 0 && mouthItems.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center py-8 text-purple-200/80 gap-2">
-                  <Sparkles className="w-8 h-8 text-candy-gold" />
-                  <p className="text-sm font-bold">
-                    {locale === 'pl' ? 'Masz już wszystkie minki!' : 'You own all expressions!'}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {eyeItems.length > 0 && (
-                    <div>
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-pink-200 mb-1.5 px-1">
-                        👀 {locale === 'pl' ? 'Oczy' : locale === 'nl' ? 'Ogen' : 'Eyes'}
-                      </div>
-                      <div className="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 gap-2.5">
-                        {eyeItems.map(renderItemTile)}
-                      </div>
-                    </div>
-                  )}
-                  {mouthItems.length > 0 && (
-                    <div>
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-pink-200 mb-1.5 px-1">
-                        👄 {locale === 'pl' ? 'Buzia' : locale === 'nl' ? 'Mondje' : 'Mouth'}
-                      </div>
-                      <div className="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 gap-2.5">
-                        {mouthItems.map(renderItemTile)}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )
-            ) : displayItems.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center py-8 text-purple-200/80 gap-2">
-                <Sparkles className="w-8 h-8 text-candy-gold" />
-                <p className="text-sm font-bold">
-                  {locale === 'pl'
-                    ? 'Masz już wszystko z tej kategorii!'
-                    : locale === 'nl'
-                    ? 'Je hebt alles uit deze categorie!'
-                    : 'You own everything in this category!'}
-                </p>
-              </div>
             ) : (
-              <div className="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 gap-2.5">
-                {displayItems.map(renderItemTile)}
+              <div className="grid grid-cols-4 sm:grid-cols-5 xl:grid-cols-6 gap-2 md:gap-2.5">
+                {activeTabMeta.removable && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveCurrentCategory}
+                    aria-label={locale === 'pl' ? 'Zdejmij' : locale === 'nl' ? 'Uitdoen' : 'Remove'}
+                    className="aspect-square rounded-2xl border-2 border-dashed border-white/25 bg-plum-950/60 hover:bg-plum-800/80 hover:border-rose-400/70 flex items-center justify-center text-purple-300 hover:text-rose-300 transition-all active:scale-95"
+                  >
+                    <Ban className="w-7 h-7 md:w-8 md:h-8" />
+                  </button>
+                )}
+
+                {tabItems.map((item) => {
+                  const owned = isDressItemOwned(item.id, unlockedFashion);
+                  const active = isItemActiveOnStage(item);
+                  const isTrying = !owned && active;
+                  const finish = profile.itemFinishes?.[item.id];
+                  const finishMeta = finish && finish !== 'none' ? ITEM_FINISH_BY_ID[finish] : null;
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleClickItem(item)}
+                      title={item.label[locale]}
+                      className={`relative aspect-square rounded-2xl p-1.5 border-2 flex items-center justify-center overflow-hidden transition-all active:scale-95 ${
+                        isTrying
+                          ? 'bg-amber-500/20 border-candy-gold ring-2 ring-candy-gold/60 shadow-lg'
+                          : active
+                          ? 'bg-candy-purple/40 border-candy-mint ring-2 ring-candy-mint/50 shadow-lg'
+                          : owned
+                          ? 'bg-plum-950/80 border-white/15 hover:border-candy-pink/70'
+                          : 'bg-plum-950/55 border-white/10 hover:border-candy-gold/70'
+                      }`}
+                    >
+                      <div className={`w-full h-full ${!owned && !isTrying ? 'opacity-85' : ''}`}>
+                        <ItemThumbnail item={item} finish={finish} />
+                      </div>
+
+                      {owned && finishMeta && (
+                        <span
+                          className="absolute top-1 left-1 w-4 h-4 rounded-full border border-white shadow"
+                          style={{ background: finishMeta.badgeGradient }}
+                        />
+                      )}
+
+                      {owned && active && (
+                        <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-candy-mint text-plum-950 flex items-center justify-center shadow">
+                          <Check className="w-3.5 h-3.5 stroke-[3]" />
+                        </span>
+                      )}
+
+                      {!owned && (
+                        <span
+                          className={`absolute bottom-1 right-1 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-0.5 shadow ${
+                            isTrying
+                              ? 'bg-candy-gold text-plum-950'
+                              : 'bg-plum-950/90 text-candy-gold border border-candy-gold/40'
+                          }`}
+                        >
+                          <Lock className="w-2.5 h-2.5" />
+                          {SINGLE_ITEM_COST}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
 
-          {/* Unlocked Booster Finish Switcher (ONLY shown when an equipped item has won booster variants) */}
-          {mode === 'wardrobe' && activeVariantItemId && activeItemUnlockedFinishes.length > 1 && (
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1 px-2 rounded-2xl bg-plum-950/90 border border-candy-pink/35 shrink-0">
-              <span className="text-[10px] font-extrabold text-pink-200 shrink-0 mr-1">
-                ✨ {DRESS_ITEMS.find((i) => i.id === activeVariantItemId)?.label[locale]}:
-              </span>
-              {activeItemUnlockedFinishes.map((fid) => {
-                const f = ITEM_FINISH_BY_ID[fid];
-                const cur = (profile.itemFinishes?.[activeVariantItemId] ?? 'none') as ItemFinish;
-                return (
-                  <button
-                    key={fid}
-                    type="button"
-                    onClick={() => {
-                      sfx.pop();
-                      pulseKitty();
-                      onChangeItemFinish(activeVariantItemId, fid);
-                    }}
-                    className={`shrink-0 px-2 py-1 rounded-xl text-[10px] font-extrabold border transition-all ${
-                      cur === fid
-                        ? `${f.badgeBg} scale-105`
-                        : 'bg-plum-900/80 text-purple-200 border-white/10 opacity-75 hover:opacity-100'
-                    }`}
-                  >
-                    {f.emoji} {fid === 'none' ? (locale === 'pl' ? 'Zwykła' : locale === 'nl' ? 'Basis' : 'Base') : f.label[locale]}
-                  </button>
-                );
-              })}
+          <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2 shrink-0 min-h-[34px]">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1">
+              {tab === 'cats' && currentCatMaxTier > 1 ? (
+                <>
+                  <span className="text-xs font-extrabold text-white shrink-0 mr-1">
+                    {currentCat.name[locale]}:
+                  </span>
+                  {([1, 2, 3, 4] as CardTier[])
+                    .filter((tier) => tier <= currentCatMaxTier)
+                    .map((tier) => (
+                      <button
+                        key={tier}
+                        type="button"
+                        onClick={() => {
+                          sfx.pop();
+                          onChangeOutfit({ ...outfit, catTierOverride: tier });
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 transition-transform active:scale-95 ${
+                          activeCatTier === tier
+                            ? `${getTierBadgeClasses(tier)} ring-2 ring-white`
+                            : 'bg-plum-950 text-purple-200 border border-white/15'
+                        }`}
+                      >
+                        {getTierLabel(tier, locale)}
+                      </button>
+                    ))}
+                </>
+              ) : activeSelectedDef ? (
+                <>
+                  <span className="text-xs font-extrabold text-white truncate max-w-[140px] sm:max-w-[200px] shrink-0">
+                    {activeSelectedDef.label[locale]}
+                  </span>
+                  {selectedFinishes.length > 0 && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sfx.pop();
+                          onChangeItemFinish(activeSelectedDef.id, 'none');
+                        }}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                          activeSelectedFinish === 'none'
+                            ? 'bg-white text-plum-950 border-white'
+                            : 'bg-plum-950 text-purple-200 border-white/20'
+                        }`}
+                      >
+                        {locale === 'pl' ? 'Zwykły' : locale === 'nl' ? 'Normaal' : 'Normal'}
+                      </button>
+                      {selectedFinishes.map((fin) => {
+                        const meta = ITEM_FINISH_BY_ID[fin];
+                        if (!meta) return null;
+                        return (
+                          <button
+                            key={fin}
+                            type="button"
+                            onClick={() => {
+                              sfx.pop();
+                              onChangeItemFinish(activeSelectedDef.id, fin);
+                            }}
+                            style={{ background: meta.badgeGradient }}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold text-plum-950 border ${
+                              activeSelectedFinish === fin
+                                ? 'border-white ring-2 ring-white/80'
+                                : 'border-black/20 opacity-85'
+                            }`}
+                          >
+                            {meta.label[locale]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <span className="text-xs text-purple-300 font-bold">
+                  ✨ {ownedCount}/{DRESS_ITEMS.length}
+                </span>
+              )}
             </div>
-          )}
 
-          <div className="flex items-center justify-between text-[11px] font-bold text-purple-200/80 shrink-0 px-1">
-            <span className="inline-flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-candy-gold" />
-              {totalOwned} / {DRESS_ITEMS.length} 👗
-            </span>
-            <span>{unlockedCats.length} / {CAT_CARDS.length} 🐱</span>
+            <div className="text-[11px] font-extrabold text-purple-200 shrink-0 flex items-center gap-2">
+              <span>👗 {ownedCount}/{DRESS_ITEMS.length}</span>
+              <span>🐱 {unlockedCats.length}/{CAT_CARDS.length}</span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Inline Base Purchase Modal (10 ⭐) */}
+      {/* Dedicated Booster Pack Modal */}
       <AnimatePresence>
-        {buyPreviewItem && (
+        {boosterModalOpen && !wonBooster && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setBuyPreviewItem(null)}
+            onClick={() => setBoosterModalOpen(false)}
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
-              initial={{ scale: 0.9, y: 12 }}
+              initial={{ scale: 0.9, y: 16 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0 }}
+              exit={{ scale: 0.9, y: 16 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xs md:max-w-lg bg-plum-900 border-2 border-candy-gold/50 rounded-3xl p-5 md:p-6 shadow-2xl text-center relative"
+              className="relative w-full max-w-sm bg-gradient-to-b from-plum-800 to-plum-950 border-2 border-candy-gold/75 rounded-[2rem] p-6 text-center shadow-2xl"
             >
               <button
                 type="button"
-                onClick={() => setBuyPreviewItem(null)}
-                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-plum-800 text-purple-200 flex items-center justify-center"
+                onClick={() => setBoosterModalOpen(false)}
+                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-plum-900 text-purple-200 flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
-              <div
-                className="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-4xl border-2 border-white/20 mb-3"
-                style={{ backgroundColor: buyPreviewItem.color ? `${buyPreviewItem.color}44` : '#2B1B45' }}
-              >
-                {buyPreviewItem.emoji}
+
+              <div className="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-candy-pink via-candy-purple to-candy-gold flex items-center justify-center text-5xl shadow-xl mb-3">
+                🎁
               </div>
-              <h3 className="text-lg font-extrabold text-white mb-1">
-                {buyPreviewItem.label[locale]}
+
+              <h3 className="text-xl font-extrabold text-white mb-1">
+                {locale === 'pl' ? 'Paczka Niespodzianka' : locale === 'nl' ? 'Verrassingspakket' : 'Surprise Booster'}
               </h3>
-              <p className="text-xs text-purple-200 mb-4">
+              <p className="text-xs text-purple-200 mb-5">
                 {locale === 'pl'
-                  ? `Wersja podstawowa · Masz ⭐ ${profile.stars}`
+                  ? 'Wylosuj nowy ciuszek lub magiczny efekt (Brokat, Złoto, Tęcza, Galaktyka)!'
                   : locale === 'nl'
-                  ? `Basisversie · Je hebt ⭐ ${profile.stars}`
-                  : `Base edition · You have ⭐ ${profile.stars}`}
+                  ? 'Win een nieuw kledingstuk of magisch effect (Glitter, Goud, Regenboog)!'
+                  : 'Win a new outfit item or a magic finish (Glitter, Gold, Rainbow, Galaxy)!'}
               </p>
+
               <GameButton
                 variant="gold"
-                onClick={() => handleBuyPreview(true)}
-                disabled={profile.stars < SINGLE_ITEM_COST}
-                className="w-full py-3 text-sm font-extrabold"
+                disabled={profile.stars < FASHION_BOOSTER_COST}
+                onClick={handleOpenBooster}
+                className="w-full py-3.5 text-base font-extrabold text-plum-950"
               >
-                {profile.stars >= SINGLE_ITEM_COST
-                  ? locale === 'pl'
-                    ? `Kup i załóż (⭐ ${SINGLE_ITEM_COST})`
-                    : locale === 'nl'
-                    ? `Koop & draag (⭐ ${SINGLE_ITEM_COST})`
-                    : `Buy & Wear (⭐ ${SINGLE_ITEM_COST})`
-                  : locale === 'pl'
-                  ? `Potrzebujesz ⭐ ${SINGLE_ITEM_COST}`
-                  : `Need ⭐ ${SINGLE_ITEM_COST}`}
+                <Sparkles className="w-5 h-5" />
+                <span>
+                  {locale === 'pl' ? 'Otwórz paczkę' : locale === 'nl' ? 'Open pakket' : 'Open Pack'}
+                </span>
+                <span className="inline-flex items-center gap-1 bg-plum-950/20 px-2 py-0.5 rounded-lg">
+                  <Star className="w-4 h-4 fill-plum-950 text-plum-950" />
+                  {FASHION_BOOSTER_COST}
+                </span>
               </GameButton>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Inline Upgraded Booster Reveal Modal (15 ⭐) */}
+      {/* Booster Unboxing Reveal Modal */}
       <AnimatePresence>
-        {wonBooster && (() => {
-          const finishMeta = ITEM_FINISH_BY_ID[wonBooster.finish];
-          return (
+        {wonBooster && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setWonBooster(null)}
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          >
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
-              onClick={() => setWonBooster(null)}
+              initial={{ scale: 0.7, rotate: -6 }}
+              animate={{ scale: 1, rotate: 0 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm bg-gradient-to-b from-plum-800 to-plum-950 border-3 border-candy-gold rounded-[2rem] p-6 text-center shadow-2xl"
             >
-              <motion.div
-                initial={{ scale: 0.8, rotate: -4 }}
-                animate={{ scale: 1, rotate: 0 }}
-                exit={{ scale: 0.85, opacity: 0 }}
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-xs bg-plum-900 border-2 border-candy-pink rounded-3xl p-5 shadow-2xl text-center"
-              >
-                <div className="inline-flex items-center gap-1 bg-candy-gold text-plum-950 text-xs font-extrabold px-3 py-1 rounded-full mb-2">
-                  <Gift className="w-3.5 h-3.5" />
-                  {wonBooster.isNewItem
-                    ? locale === 'pl' ? 'NOWA WERSJA SPECJALNA!' : locale === 'nl' ? 'NIEUWE SPECIALE EDITIE!' : 'NEW SPECIAL EDITION!'
-                    : locale === 'pl' ? 'ULEPSZENIE CIUSZKA!' : locale === 'nl' ? 'ITEM UPGRADE!' : 'ITEM UPGRADE!'}
-                </div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-candy-gold text-plum-950 text-xs font-extrabold mb-3">
+                <Sparkles className="w-3.5 h-3.5" />
+                {wonBooster.isNewItem
+                  ? locale === 'pl' ? 'NOWY CIUSZEK!' : locale === 'nl' ? 'NIEUW ITEM!' : 'NEW ITEM!'
+                  : locale === 'pl' ? 'MAGICZNY EFEKT!' : locale === 'nl' ? 'MAGISCH EFFECT!' : 'MAGIC FINISH!'}
+              </div>
 
-                <div className="mb-3">
-                  <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold border ${finishMeta.badgeBg}`}>
-                    {finishMeta.emoji} {finishMeta.label[locale]}
-                  </span>
-                </div>
+              <div className="w-32 h-32 mx-auto rounded-3xl bg-plum-950 border-2 border-white/25 p-2 mb-3 shadow-inner">
+                <ItemThumbnail item={wonBooster.item} finish={wonBooster.finishWon} />
+              </div>
 
+              <h3 className="text-xl font-extrabold text-white mb-1">
+                {wonBooster.item.label[locale]}
+              </h3>
+
+              {wonBooster.finishWon !== 'none' && ITEM_FINISH_BY_ID[wonBooster.finishWon] && (
                 <div
-                  className={`w-20 h-20 mx-auto rounded-2xl flex items-center justify-center text-5xl border-2 border-white/40 mb-3 ${finishMeta.glowCss}`}
-                  style={{ backgroundColor: wonBooster.item.color ? `${wonBooster.item.color}44` : '#2B1B45' }}
+                  style={{ background: ITEM_FINISH_BY_ID[wonBooster.finishWon].badgeGradient }}
+                  className="inline-block px-3 py-0.5 rounded-full text-xs font-extrabold text-plum-950 mb-4"
                 >
-                  {wonBooster.item.emoji}
+                  ✨ {ITEM_FINISH_BY_ID[wonBooster.finishWon].label[locale]}
                 </div>
-                <h3 className="text-lg font-extrabold text-white mb-4">
-                  {wonBooster.item.label[locale]}
-                </h3>
-                <div className="flex gap-2">
-                  <GameButton
-                    variant="mint"
-                    onClick={() => {
-                      pulseKitty();
-                      applyItemToOutfit(wonBooster.item, true);
-                      setWonBooster(null);
-                    }}
-                    className="flex-1 py-2.5 text-sm font-extrabold"
-                  >
-                    {locale === 'pl' ? 'Załóż teraz!' : locale === 'nl' ? 'Draag nu!' : 'Wear now!'}
-                  </GameButton>
-                  <GameButton
-                    variant="dark"
-                    onClick={() => setWonBooster(null)}
-                    className="px-4 py-2.5 text-sm"
-                  >
-                    OK
-                  </GameButton>
-                </div>
-              </motion.div>
+              )}
+
+              <div className="flex gap-2 mt-2">
+                <GameButton
+                  variant="dark"
+                  onClick={() => setWonBooster(null)}
+                  className="px-4 py-3"
+                >
+                  <X className="w-5 h-5" />
+                </GameButton>
+                <GameButton
+                  variant="mint"
+                  onClick={handleEquipWonBooster}
+                  className="flex-1 py-3 font-extrabold"
+                >
+                  <Check className="w-5 h-5 stroke-[3]" />
+                  <span>{locale === 'pl' ? 'Załóż teraz!' : locale === 'nl' ? 'Nu dragen!' : 'Wear now!'}</span>
+                </GameButton>
+              </div>
             </motion.div>
-          );
-        })()}
+          </motion.div>
+        )}
       </AnimatePresence>
     </div>
   );

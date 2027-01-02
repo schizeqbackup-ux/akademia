@@ -953,7 +953,7 @@ export const CrosswordEngine: React.FC<Props> = ({
                       type="button"
                       disabled={isWordSolved}
                       onClick={() => handleKeyPress(ch)}
-                      className="h-9 rounded-lg text-sm font-bold flex items-center justify-center bg-plum-800 hover:bg-candy-pink text-white border border-white/10 active:scale-90 disabled:opacity-40"
+                      className="h-9 md:h-11 lg:h-12 rounded-lg md:rounded-xl text-sm md:text-base lg:text-lg font-bold flex items-center justify-center bg-plum-800 hover:bg-candy-pink text-white border border-white/10 active:scale-90 disabled:opacity-40"
                     >
                       {ch}
                     </button>

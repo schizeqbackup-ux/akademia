@@ -318,7 +318,7 @@ export const MathEngine: React.FC<Props> = ({
   // Mode Selection Screen
   if (!mode || !currentItem || !problem) {
     return (
-      <div className="flex flex-col h-full w-full max-w-md md:max-w-3xl mx-auto px-4 md:px-6 pb-5 pt-2">
+      <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-4 md:px-6 lg:px-8 pb-5 pt-2">
         <div className="flex items-center justify-between mb-4">
           <GameButton variant="dark" onClick={onExit} className="px-3 py-2">
             <ArrowLeft className="w-5 h-5" />
@@ -620,7 +620,7 @@ export const MathEngine: React.FC<Props> = ({
   };
 
   return (
-    <div className="flex flex-col h-full w-full max-w-md md:max-w-6xl lg:max-w-7xl mx-auto px-4 md:px-6 pb-4 pt-1 justify-between">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-4 md:px-6 lg:px-8 pb-4 pt-1 justify-between">
       {/* Top Nav */}
       <div className="flex items-center justify-between gap-2 shrink-0">
         <GameButton variant="dark" onClick={() => { clearPendingTimers(); setMode(null); }} className="px-3 py-2 text-sm">
@@ -661,13 +661,13 @@ export const MathEngine: React.FC<Props> = ({
 
         {problem.operation === 'add' ? (
           <div className="flex items-center justify-center gap-2 w-full">
-            <div className="flex-1 bg-plum-950/70 border border-candy-pink/30 rounded-2xl p-2 flex flex-wrap items-center justify-center gap-1 min-h-[76px]">
+            <div className="flex-1 bg-plum-950/75 border border-candy-pink/30 rounded-2xl p-2.5 md:p-4 flex flex-wrap items-center justify-center gap-1.5 md:gap-2 min-h-[76px] md:min-h-[140px]">
               {Array.from({ length: problem.a }, (_, i) =>
                 renderVisualItem(`a-${i}`, false, itemSizeClass)
               )}
             </div>
             <div className="text-2xl font-bold text-candy-pink px-0.5">+</div>
-            <div className="flex-1 bg-plum-950/70 border border-candy-purple/30 rounded-2xl p-2 flex flex-wrap items-center justify-center gap-1 min-h-[76px]">
+            <div className="flex-1 bg-plum-950/75 border border-candy-purple/30 rounded-2xl p-2.5 md:p-4 flex flex-wrap items-center justify-center gap-1.5 md:gap-2 min-h-[76px] md:min-h-[140px]">
               {Array.from({ length: problem.b }, (_, i) =>
                 renderVisualItem(`b-${i}`, false, itemSizeClass)
               )}
@@ -675,7 +675,7 @@ export const MathEngine: React.FC<Props> = ({
           </div>
         ) : (
           /* Subtraction: single group with last `b` items crossed out */
-          <div className="w-full bg-plum-950/70 border border-candy-purple/30 rounded-2xl p-2.5 flex flex-wrap items-center justify-center gap-1.5 min-h-[82px]">
+          <div className="w-full bg-plum-950/75 border border-candy-purple/30 rounded-2xl p-3 md:p-5 flex flex-wrap items-center justify-center gap-1.5 md:gap-2.5 min-h-[82px] md:min-h-[148px]">
             {Array.from({ length: problem.a }, (_, i) => {
               const remaining = problem.a - problem.b;
               const isCrossed = i >= remaining;
@@ -725,18 +725,18 @@ export const MathEngine: React.FC<Props> = ({
         </AnimatePresence>
       </div>
 
-      {/* Equation Display */}
+      {/* Equation Display in High-Contrast Dark Capsule */}
       <motion.div
         animate={status === 'wrong' ? { x: [-8, 8, -6, 6, 0] } : { x: 0 }}
         transition={{ duration: 0.35 }}
-        className="flex items-center justify-center gap-3 my-1"
+        className="flex items-center justify-center gap-3 md:gap-5 my-1 bg-plum-900/95 border-2 border-candy-pink/40 rounded-3xl px-6 py-3 md:px-10 md:py-5 shadow-2xl mx-auto"
       >
-        <span className="text-4xl font-bold text-white">{problem.a}</span>
-        <span className="text-4xl font-bold text-candy-pink">{opSymbol}</span>
-        <span className="text-4xl font-bold text-white">{problem.b}</span>
-        <span className="text-4xl font-bold text-purple-300">=</span>
+        <span className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white">{problem.a}</span>
+        <span className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-candy-pink">{opSymbol}</span>
+        <span className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white">{problem.b}</span>
+        <span className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-purple-300">=</span>
         <div
-          className={`min-w-[64px] h-14 px-3 rounded-2xl text-3xl font-bold flex items-center justify-center border-2 transition-all ${
+          className={`min-w-[64px] md:min-w-[84px] h-14 md:h-16 lg:h-20 px-4 rounded-2xl text-3xl md:text-5xl font-extrabold flex items-center justify-center border-2 transition-all ${
             status === 'learning'
               ? 'bg-plum-800 text-candy-gold border-candy-gold shadow-lg'
               : status === 'correct'
@@ -772,15 +772,15 @@ export const MathEngine: React.FC<Props> = ({
           </GameButton>
         </div>
       ) : (
-        <div className="bg-plum-900/85 border border-white/10 rounded-3xl p-3 shadow-xl shrink-0">
-          <div className="grid grid-cols-5 gap-1.5 mb-2.5">
+        <div className="bg-plum-900/90 border-2 border-white/15 rounded-3xl p-3.5 md:p-5 shadow-2xl shrink-0">
+          <div className="grid grid-cols-5 gap-2 md:gap-3 mb-3 md:mb-4">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((n) => (
               <motion.button
                 key={n}
                 type="button"
                 whileTap={{ scale: 0.88 }}
                 onClick={() => handleDigitSelect(n)}
-                className="h-11 rounded-xl text-xl font-bold flex items-center justify-center bg-gradient-to-b from-pink-400 to-candy-pink text-white border-b-4 border-candy-pinkDark"
+                className="h-12 md:h-16 lg:h-20 rounded-xl md:rounded-2xl text-xl md:text-3xl font-extrabold flex items-center justify-center bg-gradient-to-b from-pink-400 to-candy-pink text-white border-b-4 border-candy-pinkDark shadow-md"
               >
                 {n}
               </motion.button>

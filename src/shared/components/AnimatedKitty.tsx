@@ -11,6 +11,9 @@ interface Props {
   headOnly?: boolean;
   animate?: boolean;
   itemFinishes?: Record<string, ItemFinish>;
+  viewBoxOverride?: string;
+  disableScale?: boolean;
+  sceneOnly?: boolean;
 }
 
 const FINISH_COLORS: Record<Exclude<ItemFinish, 'none'>, [string, string, string]> = {
@@ -600,6 +603,9 @@ export const AnimatedKitty: React.FC<Props> = ({
   headOnly = false,
   animate = true,
   itemFinishes = {},
+  viewBoxOverride,
+  disableScale = false,
+  sceneOnly = false,
 }) => {
   const uid = useId().replace(/:/g, '');
   const cat = CAT_CARD_BY_ID[outfit.catId] ?? CAT_CARD_BY_ID['cat-royal-1'];
@@ -636,7 +642,7 @@ export const AnimatedKitty: React.FC<Props> = ({
   };
 
   const sceneFinish = getFinish(outfit.scene);
-  const viewBox = headOnly ? '44 20 152 140' : '0 0 240 260';
+  const viewBox = viewBoxOverride ?? (headOnly ? '44 20 152 140' : '0 0 240 260');
 
   return (
     <svg data-contrast-backdrop="true" viewBox={viewBox} className={`${className} select-none`} fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -699,7 +705,8 @@ export const AnimatedKitty: React.FC<Props> = ({
       {headOnly && <circle cx="120" cy="96" r="70" fill={cat.visual.bg} />}
 
       {/* CHARACTER SCALE WRAPPER (~76% anchored at feet so scene & tall hoods shine) */}
-      <g transform={!headOnly ? 'translate(120 242) scale(0.76) translate(-120 -242)' : undefined}>
+      {!sceneOnly && (
+      <g transform={!headOnly && !disableScale ? 'translate(120 242) scale(0.76) translate(-120 -242)' : undefined}>
       {/* 2. WINGS BEHIND BODY */}
       {!headOnly && outfit.wings === 'wings-butterfly' && (
         <g>
@@ -1839,6 +1846,7 @@ export const AnimatedKitty: React.FC<Props> = ({
         </g>
       )}
       </g>
+      )}
     </svg>
   );
 };

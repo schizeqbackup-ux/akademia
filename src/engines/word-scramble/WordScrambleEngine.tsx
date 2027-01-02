@@ -490,7 +490,7 @@ export const WordScrambleEngine: React.FC<Props> = ({
             </div>
           )}
 
-          <Illustration id={entry.illustrationId} className="w-36 h-36 sm:w-44 sm:h-44 md:w-64 md:h-64" />
+          <Illustration id={entry.illustrationId} className="w-36 h-36 sm:w-44 sm:h-44 md:w-64 md:h-64 lg:w-72 lg:h-72" />
 
           <div className="mt-2.5 flex items-center gap-2">
             <button
@@ -557,7 +557,7 @@ export const WordScrambleEngine: React.FC<Props> = ({
                   initial={{ scale: 0.7, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ delay: i * 0.06 }}
-                  className="w-12 h-14 sm:w-14 sm:h-16 rounded-2xl text-2xl sm:text-3xl font-bold flex items-center justify-center bg-plum-800 text-candy-gold border-2 border-candy-gold shadow-lg shadow-candy-gold/20"
+                  className="w-12 h-14 sm:w-14 sm:h-16 lg:w-20 lg:h-24 rounded-2xl text-2xl sm:text-3xl lg:text-4xl font-bold flex items-center justify-center bg-plum-800 text-candy-gold border-2 border-candy-gold shadow-lg shadow-candy-gold/20"
                 >
                   {ch}
                 </motion.div>
@@ -569,7 +569,7 @@ export const WordScrambleEngine: React.FC<Props> = ({
                     key={i}
                     type="button"
                     onClick={() => handleSlotTap(i)}
-                    className={`w-12 h-14 sm:w-14 sm:h-16 rounded-2xl text-2xl sm:text-3xl font-bold flex items-center justify-center transition-all border-2 ${
+                    className={`w-12 h-14 sm:w-14 sm:h-16 lg:w-20 lg:h-24 rounded-2xl text-2xl sm:text-3xl lg:text-4xl font-bold flex items-center justify-center transition-all border-2 ${
                       status === 'correct'
                         ? 'bg-candy-mint text-plum-950 border-white scale-105'
                         : isBad
@@ -612,7 +612,7 @@ export const WordScrambleEngine: React.FC<Props> = ({
                   whileTap={isUsed ? undefined : { scale: 0.88 }}
                   onClick={() => handleTileTap(tile)}
                   disabled={isUsed}
-                  className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl text-2xl font-bold flex items-center justify-center transition-colors ${
+                  className={`w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-2xl text-2xl lg:text-3xl font-bold flex items-center justify-center transition-colors ${
                     isUsed
                       ? 'bg-plum-950/60 text-white/10 border border-white/5 scale-90'
                       : 'bg-gradient-to-b from-pink-400 to-candy-pink text-white border-b-4 border-candy-pinkDark shadow-md active:border-b-0'

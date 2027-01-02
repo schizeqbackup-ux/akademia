@@ -310,6 +310,19 @@ export default function App() {
   const handleCrosswordComplete = (result: EngineResult) => handleGameComplete('crossword', result);
   const handleMathComplete = (result: EngineResult) => handleGameComplete('math', result);
 
+  const handlePawCrownComplete = (result: 'win' | 'loss' | 'draw') => {
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const next: PlayerProfile = {
+        ...prev,
+        stars: prev.stars + (result === 'win' ? 10 : 5),
+        catBoosters: (prev.catBoosters ?? 0) + (result === 'win' ? 1 : 0),
+      };
+      saveProfile(next);
+      return next;
+    });
+  };
+
   const handleOpenCatBooster = (): CatBoosterRollResult | null => {
     if ((profile.catBoosters ?? 0) <= 0) return null;
     const roll = rollCatBooster(profile.catCardTiers ?? {}, profile.catSkinFinishes ?? []);
@@ -1063,6 +1076,7 @@ export default function App() {
           <PawCrownEngine
             key={runKey}
             locale={locale}
+            onRoundComplete={handlePawCrownComplete}
             onExit={() => {
               sfx.back();
               navigateTo('home');

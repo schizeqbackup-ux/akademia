@@ -805,7 +805,7 @@ export const DressUpStudio: React.FC<Props> = ({
                           : 'bg-plum-950/75 border-white/10 hover:border-candy-pink/60'
                       }`}
                     >
-                      <NeocatArt visual={cat.visual} imageUrl={cat.imageUrl} className="w-full h-full rounded-xl" />
+                      <NeocatArt visual={cat.visual} className="w-full h-full rounded-xl" />
                       {maxTier > 1 && (
                         <span
                           className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${getTierBadgeClasses(maxTier)}`}

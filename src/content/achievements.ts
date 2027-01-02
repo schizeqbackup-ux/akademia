@@ -102,7 +102,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     emoji: '😻',
     title: { pl: 'Kocia Kolekcjonerka', en: 'Cat Collector', nl: 'Kattenverzamelaar' },
     description: { pl: 'Zbieraj karty kotków.', en: 'Collect kitty cards.', nl: 'Verzamel kattenkaartjes.' },
-    thresholds: [3, 10, 20, 32],
+    thresholds: [3, 12, 25, 40],
     getValue: (p) => Object.keys(p.catCardTiers ?? {}).length,
   },
   {

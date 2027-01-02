@@ -94,3 +94,67 @@ export function buildLevelWordPack(
     })),
   };
 }
+
+
+/**
+ * Builds a 5-word mixed round drawn from ALL 3 difficulty levels.
+ * Solved words are still recorded under their own wordId in masteredWords,
+ * so they automatically advance their respective level (1, 2, or 3) progress bar.
+ */
+export function buildMixedWordPack(
+  locale: Locale,
+  masteredIds: string[],
+  wordStats: Record<string, WordStat>,
+  roundSize = 5
+): WordPack {
+  const masteredSet = new Set(masteredIds);
+  const unmastered = shuffle(DICTIONARY_WORDS.filter((w) => !masteredSet.has(w.id)));
+  const mastered = DICTIONARY_WORDS.filter((w) => masteredSet.has(w.id));
+
+  const scoredReview = mastered
+    .map((w) => {
+      const st = wordStats[`${locale}:${w.id}`];
+      const difficultyScore = (st?.mistakes ?? 0) * 2 + (st?.skips ?? 0) * 3;
+      return { word: w, score: difficultyScore + Math.random() * 1.5 };
+    })
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.word);
+
+  let chosen: DictionaryWord[] = [];
+  if (unmastered.length === 0) {
+    chosen = shuffle(DICTIONARY_WORDS).slice(0, roundSize);
+  } else if (scoredReview.length === 0) {
+    chosen = unmastered.slice(0, roundSize);
+  } else {
+    const desiredReview = Math.min(scoredReview.length, unmastered.length >= 4 ? 1 : roundSize - unmastered.length);
+    const desiredNew = Math.min(unmastered.length, roundSize - desiredReview);
+    const pickedNew = unmastered.slice(0, desiredNew);
+    const pickedIds = new Set(pickedNew.map((w) => w.id));
+    const pickedReview = scoredReview
+      .filter((w) => !pickedIds.has(w.id))
+      .slice(0, roundSize - pickedNew.length);
+    chosen = shuffle([...pickedNew, ...pickedReview]);
+  }
+
+  return {
+    id: `level-${locale}-all`,
+    engine: 'word-scramble',
+    iconId: 'star',
+    accent: 'purple',
+    title: {
+      pl: 'Wszystko (Mix)',
+      en: 'All (Mix)',
+      nl: 'Alles (Mix)',
+    },
+    subtitle: {
+      pl: 'Wszystkie poziomy',
+      en: 'All levels',
+      nl: 'Alle niveaus',
+    },
+    entries: chosen.map((w) => ({
+      id: w.id,
+      illustrationId: w.illustrationId,
+      words: w.words,
+    })),
+  };
+}

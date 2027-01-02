@@ -603,7 +603,7 @@ export const AnimatedKitty: React.FC<Props> = ({
 }) => {
   const uid = useId().replace(/:/g, '');
   const cat = CAT_CARD_BY_ID[outfit.catId] ?? CAT_CARD_BY_ID['cat-royal-1'];
-  const { fur: baseFur, furShade, earInner, blush, pattern } = cat.visual;
+  const { fur: baseFur, furShade, earInner, blush, pattern, ears, cheeks, tail, mane, earTufts } = cat.visual;
   const effectiveTier: CardTier = outfit.catTierOverride ?? catTier;
 
   const fur =
@@ -617,7 +617,10 @@ export const AnimatedKitty: React.FC<Props> = ({
 
   const isDarkFur =
     effectiveTier === 1 &&
-    (baseFur === '#312E81' || baseFur === '#1E1B4B' || baseFur === '#0891B2' || baseFur === '#E11D48');
+    (baseFur === '#111827' || baseFur === '#312E81' || baseFur === '#1E1B4B' || baseFur === '#0891B2' || baseFur === '#E11D48');
+  const isPinkFur =
+    effectiveTier === 1 &&
+    (baseFur === '#FB7185' || baseFur === '#F472B6' || baseFur === '#F9A8D4' || baseFur === '#E879F9');
   const ink = isDarkFur ? '#FDF2F8' : '#1E1033';
   const stroke = '#2E1065';
 
@@ -679,6 +682,10 @@ export const AnimatedKitty: React.FC<Props> = ({
           <path d="M6 2 L7.5 6.5 L12 8 L7.5 9.5 L6 14 L4.5 9.5 L0 8 L4.5 6.5 Z" fill="#FFFFFF" />
           <circle cx="19" cy="19" r="1.8" fill="#FEF08A" />
         </pattern>
+        <mask id={`${uid}-hood-mask`}>
+          <rect x="0" y="0" width="240" height="260" fill="#FFFFFF" />
+          <ellipse cx="120" cy="105" rx="46" ry="37" fill="#000000" />
+        </mask>
       </defs>
 
       {/* 1. SCENE BACKGROUND */}
@@ -691,6 +698,8 @@ export const AnimatedKitty: React.FC<Props> = ({
       )}
       {headOnly && <circle cx="120" cy="96" r="70" fill={cat.visual.bg} />}
 
+      {/* CHARACTER SCALE WRAPPER (~76% anchored at feet so scene & tall hoods shine) */}
+      <g transform={!headOnly ? 'translate(120 242) scale(0.76) translate(-120 -242)' : undefined}>
       {/* 2. WINGS BEHIND BODY */}
       {!headOnly && outfit.wings === 'wings-butterfly' && (
         <g>
@@ -750,8 +759,20 @@ export const AnimatedKitty: React.FC<Props> = ({
       {/* 3. ANIMATED WAG TAIL */}
       {!headOnly && (
         <g className={animate ? 'kitty-tail' : ''}>
-          <path d="M148 194 Q188 184 186 154 Q185 142 176 142" stroke={stroke} strokeWidth="21" strokeLinecap="round" fill="none" />
-          <path d="M148 194 Q188 184 186 154 Q185 142 176 142" stroke={fur} strokeWidth="14" strokeLinecap="round" fill="none" />
+          {tail === 'fluffy' ? (
+            <g>
+              <path d="M148 196 Q198 186 196 146 Q194 128 176 134 Q166 144 172 162 Q162 178 148 184 Z" fill={fur} stroke={stroke} strokeWidth="4.2" strokeLinejoin="round" />
+              <path d="M180 144 Q188 140 188 152" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" opacity="0.65" />
+            </g>
+          ) : (
+            <g>
+              <path d="M148 194 Q188 184 186 154 Q185 142 176 142" stroke={stroke} strokeWidth="21" strokeLinecap="round" fill="none" />
+              <path d="M148 194 Q188 184 186 154 Q185 142 176 142" stroke={fur} strokeWidth="14" strokeLinecap="round" fill="none" />
+              {tail === 'star' && (
+                <path d="M178 128 L182 138 L193 139 L184 146 L187 156 L178 150 L169 156 L172 146 L163 139 L174 138 Z" fill="#FDE047" stroke={stroke} strokeWidth="2" />
+              )}
+            </g>
+          )}
         </g>
       )}
 
@@ -1121,11 +1142,52 @@ export const AnimatedKitty: React.FC<Props> = ({
           </g>
         )}
 
-        {/* EARS */}
-        <path d="M72 92 L60 44 L106 68 Z" fill={fur} stroke={stroke} strokeWidth="4.4" strokeLinejoin="round" />
-        <path d="M76 84 L69 56 L96 70 Z" fill={earInner} />
-        <path d="M168 92 L180 44 L134 68 Z" fill={fur} stroke={stroke} strokeWidth="4.4" strokeLinejoin="round" />
-        <path d="M164 84 L171 56 L144 70 Z" fill={earInner} />
+        {/* LION MANE (Leon) */}
+        {mane && (
+          <g fill={furShade} stroke={stroke} strokeWidth="4" strokeLinejoin="round">
+            <circle cx="120" cy="58" r="22" />
+            <circle cx="84" cy="68" r="22" />
+            <circle cx="156" cy="68" r="22" />
+            <circle cx="64" cy="96" r="22" />
+            <circle cx="176" cy="96" r="22" />
+            <circle cx="72" cy="126" r="21" />
+            <circle cx="168" cy="126" r="21" />
+            <circle cx="98" cy="142" r="20" />
+            <circle cx="142" cy="142" r="20" />
+            <circle cx="120" cy="145" r="19" />
+          </g>
+        )}
+
+        {/* EARS (normal or Scottish Fold) */}
+        {ears === 'folded' ? (
+          <g>
+            <path d="M70 92 Q52 72 68 60 Q86 54 102 68 Q84 78 78 96 Z" fill={fur} stroke={stroke} strokeWidth="4.4" strokeLinejoin="round" />
+            <path d="M170 92 Q188 72 172 60 Q154 54 138 68 Q156 78 162 96 Z" fill={fur} stroke={stroke} strokeWidth="4.4" strokeLinejoin="round" />
+          </g>
+        ) : (
+          <g>
+            <path d="M72 92 L60 44 L106 68 Z" fill={fur} stroke={stroke} strokeWidth="4.4" strokeLinejoin="round" />
+            <path d="M76 84 L69 56 L96 70 Z" fill={earInner} />
+            <path d="M168 92 L180 44 L134 68 Z" fill={fur} stroke={stroke} strokeWidth="4.4" strokeLinejoin="round" />
+            <path d="M164 84 L171 56 L144 70 Z" fill={earInner} />
+          </g>
+        )}
+
+        {/* LYNX EAR TUFTS */}
+        {earTufts && (
+          <g fill={furShade} stroke={stroke} strokeWidth="3" strokeLinejoin="round">
+            <path d="M58 48 L50 26 L70 42 Z" />
+            <path d="M182 48 L190 26 L170 42 Z" />
+          </g>
+        )}
+
+        {/* FLUFFY CHEEKS */}
+        {cheeks === 'fluffy' && (
+          <g fill={fur} stroke={stroke} strokeWidth="3.8" strokeLinejoin="round">
+            <path d="M68 102 L52 108 L64 116 L54 126 L74 126 Z" />
+            <path d="M172 102 L188 108 L176 116 L186 126 L166 126 Z" />
+          </g>
+        )}
 
         {/* HEAD */}
         <ellipse cx="120" cy="102" rx="54" ry="44" fill={fur} stroke={stroke} strokeWidth="4.4" />
@@ -1167,6 +1229,36 @@ export const AnimatedKitty: React.FC<Props> = ({
             <ellipse cx="156" cy="86" rx="12" ry="10" fill="#1E1033" />
           </g>
         )}
+        {pattern === 'tuxedo' && (
+          <path d="M90 142 Q120 112 150 142 Q120 148 90 142 Z" fill="#FFFFFF" opacity="0.92" />
+        )}
+        {pattern === 'siamese' && (
+          <ellipse cx="120" cy="108" rx="32" ry="22" fill={furShade} opacity="0.45" />
+        )}
+        {pattern === 'tiger' && (
+          <g>
+            <g stroke={furShade} strokeWidth="4.8" strokeLinecap="round">
+              <path d="M108 61 V75 M120 59 V78 M132 61 V75" />
+              <path d="M68 94 L86 98 M68 106 L84 109 M72 118 L86 118" />
+              <path d="M172 94 L154 98 M172 106 L156 109 M168 118 L154 118" />
+            </g>
+            <ellipse cx="120" cy="126" rx="22" ry="13" fill="#FFFFFF" opacity="0.9" />
+          </g>
+        )}
+        {pattern === 'cheetah' && (
+          <g fill={furShade}>
+            <circle cx="88" cy="78" r="4.2" />
+            <circle cx="104" cy="70" r="3.6" />
+            <circle cx="136" cy="70" r="3.6" />
+            <circle cx="152" cy="78" r="4.2" />
+            <circle cx="78" cy="96" r="3.6" />
+            <circle cx="162" cy="96" r="3.6" />
+            <circle cx="84" cy="126" r="4" />
+            <circle cx="156" cy="126" r="4" />
+            <path d="M101 108 Q99 116 104 123" stroke={furShade} strokeWidth="3" strokeLinecap="round" fill="none" />
+            <path d="M139 108 Q141 116 136 123" stroke={furShade} strokeWidth="3" strokeLinecap="round" fill="none" />
+          </g>
+        )}
 
         {/* TIER FUR SPARKLES (Tier 3 Gold & Tier 4 Rainbow) */}
         {effectiveTier >= 3 && (
@@ -1202,13 +1294,13 @@ export const AnimatedKitty: React.FC<Props> = ({
             </g>
           )}
           {outfit.eyes === 'eyes-heart' && (
-            <g fill="#FF5CA8">
+            <g fill="#E11D48" stroke={stroke} strokeWidth="2" strokeLinejoin="round">
               <path d="M98 108 C98 108 88 100 88 95 C88 91 92 89 95 92 L98 95 L101 92 C104 89 108 91 108 95 C108 100 98 108 98 108 Z" />
               <path d="M142 108 C142 108 132 100 132 95 C132 91 136 89 139 92 L142 95 L145 92 C148 89 152 91 152 95 C152 100 142 108 142 108 Z" />
             </g>
           )}
           {outfit.eyes === 'eyes-star' && (
-            <g fill="#FACC15" stroke="#CA8A04" strokeWidth="1.2">
+            <g fill="#FACC15" stroke={stroke} strokeWidth="2.2" strokeLinejoin="round">
               <path d="M98 90 L101 97 L108 98 L102 103 L104 110 L98 106 L92 110 L94 103 L88 98 L95 97 Z" />
               <path d="M142 90 L145 97 L152 98 L146 103 L148 110 L142 106 L136 110 L138 103 L132 98 L139 97 Z" />
             </g>
@@ -1376,7 +1468,7 @@ export const AnimatedKitty: React.FC<Props> = ({
         )}
 
         {/* NOSE & MOUTH (18 variants!) */}
-        <path d="M114 110 L126 110 L120 117 Z" fill="#FF5CA8" />
+        <path d="M113.5 109.5 L126.5 109.5 L120 117.5 Z" fill={isPinkFur ? "#9F1239" : "#FF5CA8"} stroke={stroke} strokeWidth="1.6" strokeLinejoin="round" />
         {outfit.mouth === 'mouth-smile' && (
           <path d="M108 122 Q120 132 132 122" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none" />
         )}
@@ -1465,32 +1557,130 @@ export const AnimatedKitty: React.FC<Props> = ({
           <path d="M108 122 Q114 128 120 122 Q126 128 132 122" stroke={ink} strokeWidth="3" strokeLinecap="round" fill="none" />
         )}
 
-        {/* HEADGEAR */}
-        {outfit.head && outfit.head.startsWith('head-labubu-') && (
+        {/* HEADGEAR: Labubu Plush Hoods (crisp face cutout!) */}
+        {outfit.head && outfit.head.startsWith('head-labubu-') && (() => {
+          const hoodFill =
+            outfit.head === 'head-labubu-rainbow' && getFinish(outfit.head) === 'none'
+              ? `url(#${uid}-rbFull)`
+              : getFill(outfit.head, '#F472B6');
+          return (
+            <g pointerEvents="none">
+              <ellipse cx="90" cy="36" rx="14" ry="30" transform="rotate(-14 90 36)" fill={hoodFill} stroke="#1E1033" strokeWidth="3.5" />
+              <ellipse cx="90" cy="38" rx="6" ry="18" transform="rotate(-14 90 38)" fill="#FFE4F0" />
+              <ellipse cx="150" cy="36" rx="14" ry="30" transform="rotate(14 150 36)" fill={hoodFill} stroke="#1E1033" strokeWidth="3.5" />
+              <ellipse cx="150" cy="38" rx="6" ry="18" transform="rotate(14 150 38)" fill="#FFE4F0" />
+              <ellipse cx="120" cy="102" rx="64" ry="54" fill={hoodFill} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
+              <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3.2" />
+              <path d="M98 140 L103 148 L108 140 M115 142 L120 150 L125 142 M132 140 L137 148 L142 140" fill="#FFFFFF" stroke="#1E1033" strokeWidth="2" strokeLinejoin="round" />
+            </g>
+          );
+        })()}
+
+        {/* HEADGEAR: 8 Labubu-style Animal Hoods */}
+        {outfit.head === 'hood-sheep' && (
           <g pointerEvents="none">
-            <path
-              d="M70 86 L46 28 L98 64 Z"
-              fill={outfit.head === 'head-labubu-rainbow' && getFinish(outfit.head) === 'none' ? `url(#${uid}-rbFull)` : getFill(outfit.head, '#F472B6')}
-              stroke="#1E1033"
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M170 86 L194 28 L142 64 Z"
-              fill={outfit.head === 'head-labubu-rainbow' && getFinish(outfit.head) === 'none' ? `url(#${uid}-rbFull)` : getFill(outfit.head, '#F472B6')}
-              stroke="#1E1033"
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M54 102 C54 58 186 58 186 102 C186 138 164 156 120 156 C76 156 54 138 54 102 Z"
-              fill={outfit.head === 'head-labubu-rainbow' && getFinish(outfit.head) === 'none' ? `url(#${uid}-rbFull)` : getFill(outfit.head, '#F472B6')}
-              fillOpacity="0.4"
-              stroke="#1E1033"
-              strokeWidth="3.5"
-            />
-            <path d="M98 134 L103 142 L108 134" fill="#FFFFFF" stroke="#1E1033" strokeWidth="2" strokeLinejoin="round" />
-            <path d="M132 134 L137 142 L142 134" fill="#FFFFFF" stroke="#1E1033" strokeWidth="2" strokeLinejoin="round" />
+            {/* Droopy sheep ears */}
+            <ellipse cx="52" cy="104" rx="14" ry="22" transform="rotate(24 52 104)" fill="#FDE68A" stroke="#1E1033" strokeWidth="3.2" />
+            <ellipse cx="188" cy="104" rx="14" ry="22" transform="rotate(-24 188 104)" fill="#FDE68A" stroke="#1E1033" strokeWidth="3.2" />
+            {/* Fluffy wool cloud ring around face */}
+            <g fill={getFill(outfit.head, '#FFFBEB')} stroke="#1E1033" strokeWidth="3.2" mask={`url(#${uid}-hood-mask)`}>
+              <circle cx="120" cy="54" r="22" />
+              <circle cx="88" cy="62" r="21" />
+              <circle cx="152" cy="62" r="21" />
+              <circle cx="64" cy="88" r="21" />
+              <circle cx="176" cy="88" r="21" />
+              <circle cx="66" cy="120" r="20" />
+              <circle cx="174" cy="120" r="20" />
+              <circle cx="92" cy="142" r="19" />
+              <circle cx="148" cy="142" r="19" />
+              <circle cx="120" cy="146" r="18" />
+            </g>
+            <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3" />
+          </g>
+        )}
+
+        {outfit.head === 'hood-frog' && (
+          <g pointerEvents="none">
+            {/* Frog hood frame */}
+            <ellipse cx="120" cy="102" rx="64" ry="54" fill={getFill(outfit.head, '#4ADE80')} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
+            <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3" />
+            {/* Big frog eyes on top */}
+            <circle cx="88" cy="52" r="18" fill={getFill(outfit.head, '#4ADE80')} stroke="#1E1033" strokeWidth="3.4" />
+            <circle cx="88" cy="52" r="11" fill="#FFFFFF" />
+            <circle cx="88" cy="52" r="5.5" fill="#1E1033" />
+            <circle cx="85" cy="49" r="2.2" fill="#FFFFFF" />
+            <circle cx="152" cy="52" r="18" fill={getFill(outfit.head, '#4ADE80')} stroke="#1E1033" strokeWidth="3.4" />
+            <circle cx="152" cy="52" r="11" fill="#FFFFFF" />
+            <circle cx="152" cy="52" r="5.5" fill="#1E1033" />
+            <circle cx="149" cy="49" r="2.2" fill="#FFFFFF" />
+          </g>
+        )}
+
+        {outfit.head === 'hood-bear' && (
+          <g pointerEvents="none">
+            <circle cx="74" cy="56" r="18" fill={getFill(outfit.head, '#B45309')} stroke="#1E1033" strokeWidth="3.5" />
+            <circle cx="74" cy="56" r="9" fill="#FDE68A" />
+            <circle cx="166" cy="56" r="18" fill={getFill(outfit.head, '#B45309')} stroke="#1E1033" strokeWidth="3.5" />
+            <circle cx="166" cy="56" r="9" fill="#FDE68A" />
+            <ellipse cx="120" cy="102" rx="64" ry="54" fill={getFill(outfit.head, '#B45309')} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
+            <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3" />
+          </g>
+        )}
+
+        {outfit.head === 'hood-panda' && (
+          <g pointerEvents="none">
+            <circle cx="74" cy="56" r="18" fill="#1E293B" stroke="#1E1033" strokeWidth="3.5" />
+            <circle cx="166" cy="56" r="18" fill="#1E293B" stroke="#1E1033" strokeWidth="3.5" />
+            <ellipse cx="120" cy="102" rx="64" ry="54" fill={getFill(outfit.head, '#F8FAFC')} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
+            <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3" />
+          </g>
+        )}
+
+        {outfit.head === 'hood-dino' && (
+          <g pointerEvents="none">
+            {/* Dino spikes */}
+            <polygon points="88,54 96,26 110,48" fill="#FACC15" stroke="#1E1033" strokeWidth="3" strokeLinejoin="round" />
+            <polygon points="108,48 120,18 132,48" fill="#FB923C" stroke="#1E1033" strokeWidth="3" strokeLinejoin="round" />
+            <polygon points="130,48 144,26 152,54" fill="#FACC15" stroke="#1E1033" strokeWidth="3" strokeLinejoin="round" />
+            <ellipse cx="120" cy="102" rx="64" ry="54" fill={getFill(outfit.head, '#34D399')} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
+            <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3" />
+          </g>
+        )}
+
+        {outfit.head === 'hood-bee' && (
+          <g pointerEvents="none">
+            <path d="M98 50 Q86 24 76 26" stroke="#1E1033" strokeWidth="4.5" strokeLinecap="round" fill="none" />
+            <circle cx="74" cy="26" r="7" fill="#FACC15" stroke="#1E1033" strokeWidth="2.8" />
+            <path d="M142 50 Q154 24 164 26" stroke="#1E1033" strokeWidth="4.5" strokeLinecap="round" fill="none" />
+            <circle cx="166" cy="26" r="7" fill="#FACC15" stroke="#1E1033" strokeWidth="2.8" />
+            <ellipse cx="120" cy="102" rx="64" ry="54" fill={getFill(outfit.head, '#FACC15')} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
+            <path d="M62 84 H178 M62 120 H178" stroke="#1E1033" strokeWidth="7" mask={`url(#${uid}-hood-mask)`} />
+            <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3" />
+          </g>
+        )}
+
+        {outfit.head === 'hood-fox' && (
+          <g pointerEvents="none">
+            <polygon points="64,78 52,24 102,54" fill={getFill(outfit.head, '#FB923C')} stroke="#1E1033" strokeWidth="3.5" strokeLinejoin="round" />
+            <polygon points="56,42 52,24 68,36" fill="#FFFFFF" />
+            <polygon points="176,78 188,24 138,54" fill={getFill(outfit.head, '#FB923C')} stroke="#1E1033" strokeWidth="3.5" strokeLinejoin="round" />
+            <polygon points="184,42 188,24 172,36" fill="#FFFFFF" />
+            <ellipse cx="120" cy="102" rx="64" ry="54" fill={getFill(outfit.head, '#FB923C')} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
+            <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3" />
+          </g>
+        )}
+
+        {outfit.head === 'hood-unicorn' && (
+          <g pointerEvents="none">
+            <polygon points="70,74 62,32 100,56" fill={getFill(outfit.head, '#F9A8D4')} stroke="#1E1033" strokeWidth="3.2" strokeLinejoin="round" />
+            <polygon points="170,74 178,32 140,56" fill={getFill(outfit.head, '#F9A8D4')} stroke="#1E1033" strokeWidth="3.2" strokeLinejoin="round" />
+            <ellipse cx="120" cy="102" rx="64" ry="54" fill={getFill(outfit.head, '#F9A8D4')} stroke="#1E1033" strokeWidth="3.8" mask={`url(#${uid}-hood-mask)`} />
+            <ellipse cx="120" cy="105" rx="46" ry="37" fill="none" stroke="#1E1033" strokeWidth="3" />
+            {/* Unicorn Horn & pastel tuft */}
+            <polygon points="110,54 120,10 130,54" fill="#FACC15" stroke="#1E1033" strokeWidth="2.8" strokeLinejoin="round" />
+            <path d="M113 42 H127 M115 31 H125" stroke="#FF5CA8" strokeWidth="2.4" />
+            <circle cx="106" cy="54" r="9" fill="#38BDF8" stroke="#1E1033" strokeWidth="2" />
+            <circle cx="134" cy="54" r="9" fill="#C084FC" stroke="#1E1033" strokeWidth="2" />
           </g>
         )}
 
@@ -1648,6 +1838,7 @@ export const AnimatedKitty: React.FC<Props> = ({
           <text x="192" y="78" fontSize="22">✨</text>
         </g>
       )}
+      </g>
     </svg>
   );
 };

@@ -620,7 +620,7 @@ export const MathEngine: React.FC<Props> = ({
   };
 
   return (
-    <div className="flex flex-col h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 pt-1 justify-between">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-6xl lg:max-w-7xl mx-auto px-4 md:px-6 pb-4 pt-1 justify-between">
       {/* Top Nav */}
       <div className="flex items-center justify-between gap-2 shrink-0">
         <GameButton variant="dark" onClick={() => { clearPendingTimers(); setMode(null); }} className="px-3 py-2 text-sm">

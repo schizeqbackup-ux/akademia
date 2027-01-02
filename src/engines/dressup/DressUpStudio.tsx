@@ -13,6 +13,7 @@ import {
   Star,
   UserCheck,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import {
   CardTier,
@@ -91,6 +92,7 @@ export const DressUpStudio: React.FC<Props> = ({
   const [buyPreviewItem, setBuyPreviewItem] = useState<DressItemDef | null>(null);
   const [wonBooster, setWonBooster] = useState<FashionBoosterRollResult | null>(null);
   const [lastSelectedItemId, setLastSelectedItemId] = useState<string>('');
+  const [zoomMode, setZoomMode] = useState<'scene' | 'kitty' | 'face'>('scene');
 
   useEffect(() => {
     setMode(initialMode);
@@ -340,12 +342,12 @@ export const DressUpStudio: React.FC<Props> = ({
         )}
 
         <span
-          className={`w-10 h-10 rounded-xl flex items-center justify-center text-2xl shadow-inner border border-white/10 ${finishMeta?.glowCss ?? ''}`}
+          className={`w-11 h-11 lg:w-12 lg:h-12 rounded-xl flex items-center justify-center text-2xl lg:text-3xl shadow-inner border border-white/10 ${finishMeta?.glowCss ?? ''}`}
           style={{ backgroundColor: item.color ? `${item.color}33` : 'rgba(255,255,255,0.06)' }}
         >
           {item.emoji}
         </span>
-        <span className="text-[11px] font-bold text-white truncate w-full text-center">
+        <span className="text-[11px] lg:text-xs font-bold text-white truncate w-full text-center">
           {item.label[locale]}
         </span>
       </motion.button>
@@ -353,7 +355,7 @@ export const DressUpStudio: React.FC<Props> = ({
   };
 
   return (
-    <div className="flex flex-col h-full w-full max-w-md md:max-w-5xl mx-auto px-3 md:px-6 pb-3 pt-1 overflow-hidden">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-3 md:px-6 lg:px-8 pb-4 pt-1 overflow-hidden">
       {/* Compact Top Bar */}
       <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0">
         <GameButton variant="dark" onClick={onExit} className="px-3 py-2">
@@ -425,23 +427,57 @@ export const DressUpStudio: React.FC<Props> = ({
             </div>
           </div>
 
-          <motion.button
-            type="button"
-            key={bounceKey}
-            initial={{ scale: 0.96 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 18 }}
-            onClick={handleTapKitty}
-            className="relative w-full max-w-[245px] md:max-w-[480px] aspect-[12/13] rounded-[2.2rem] border-4 border-white/75 shadow-2xl overflow-hidden cursor-pointer focus:outline-none bg-plum-900"
-          >
-            <AnimatedKitty
-              outfit={stageOutfit}
-              catTier={activeCatTier}
-              itemFinishes={profile.itemFinishes}
-              showScene
-              animate
-              className="w-full h-full"
-            />
+          <div className="relative w-full max-w-[255px] md:max-w-[500px] lg:max-w-[560px] max-h-[74vh] aspect-[12/13] rounded-[2.2rem] border-4 border-white/75 shadow-2xl overflow-hidden bg-plum-900">
+            <motion.button
+              type="button"
+              key={bounceKey}
+              initial={{ scale: 0.96 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 18 }}
+              onClick={handleTapKitty}
+              className="w-full h-full cursor-pointer focus:outline-none block"
+            >
+              <motion.div
+                animate={
+                  zoomMode === 'face'
+                    ? { scale: 2.05, y: '18%' }
+                    : zoomMode === 'kitty'
+                    ? { scale: 1.32, y: '-9%' }
+                    : { scale: 1, y: '0%' }
+                }
+                transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                className="w-full h-full origin-center"
+              >
+                <AnimatedKitty
+                  outfit={stageOutfit}
+                  catTier={activeCatTier}
+                  itemFinishes={profile.itemFinishes}
+                  showScene
+                  animate
+                  className="w-full h-full"
+                />
+              </motion.div>
+            </motion.button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                sfx.pop();
+                setZoomMode((z) => (z === 'scene' ? 'kitty' : z === 'kitty' ? 'face' : 'scene'));
+              }}
+              aria-label={locale === 'pl' ? 'Przybliż' : locale === 'nl' ? 'Inzoomen' : 'Zoom'}
+              className="absolute bottom-3 right-3 z-20 px-3 py-1.5 rounded-2xl bg-plum-950/85 hover:bg-plum-900 border-2 border-white/40 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg active:scale-90 transition-transform"
+            >
+              <ZoomIn className="w-4 h-4 text-candy-gold" />
+              <span>
+                {zoomMode === 'scene'
+                  ? locale === 'pl' ? 'Scena' : locale === 'nl' ? 'Scène' : 'Scene'
+                  : zoomMode === 'kitty'
+                  ? locale === 'pl' ? 'Kotek' : locale === 'nl' ? 'Katje' : 'Kitty'
+                  : locale === 'pl' ? 'Buźka' : locale === 'nl' ? 'Gezicht' : 'Face'}
+              </span>
+            </button>
 
             <AnimatePresence>
               {justSnapped && (
@@ -467,11 +503,11 @@ export const DressUpStudio: React.FC<Props> = ({
                 </motion.div>
               )}
             </AnimatePresence>
-          </motion.button>
+          </div>
         </div>
 
         {/* Right: Wardrobe & Shop Panel */}
-        <div className="md:col-span-7 bg-plum-900/95 border-2 border-white/20 rounded-3xl p-3 md:p-5 shadow-2xl flex flex-col gap-2.5 min-h-0 flex-1 md:max-h-[620px]">
+        <div className="md:col-span-7 bg-plum-900/95 border-2 border-white/20 rounded-3xl p-3 md:p-5 lg:p-6 shadow-2xl flex flex-col gap-3 min-h-0 flex-1 md:h-full md:max-h-[82vh]">
           <div className="grid grid-cols-2 gap-2 shrink-0">
             <button
               type="button"
@@ -608,7 +644,7 @@ export const DressUpStudio: React.FC<Props> = ({
 
           <div className="flex-1 overflow-y-auto no-scrollbar pr-0.5">
             {mode === 'wardrobe' && tab === 'cats' ? (
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 gap-2.5">
                 {unlockedCats.map((cat) => {
                   const selected = outfit.catId === cat.id;
                   const tier = (profile.catCardTiers?.[cat.id] ?? 1) as CardTier;
@@ -639,7 +675,7 @@ export const DressUpStudio: React.FC<Props> = ({
                         </div>
                       )}
                       <NeocatArt visual={cat.visual} isGoldRing={tier >= 3} className="w-14 h-14" />
-                      <span className="text-[11px] font-bold text-white truncate w-full text-center mt-1">
+                      <span className="text-[11px] lg:text-xs font-bold text-white truncate w-full text-center mt-1">
                         {cat.name[locale]}
                       </span>
                     </motion.button>
@@ -661,7 +697,7 @@ export const DressUpStudio: React.FC<Props> = ({
                       <div className="text-[11px] font-extrabold uppercase tracking-wider text-pink-200 mb-1.5 px-1">
                         👀 {locale === 'pl' ? 'Oczy' : locale === 'nl' ? 'Ogen' : 'Eyes'}
                       </div>
-                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                      <div className="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 gap-2.5">
                         {eyeItems.map(renderItemTile)}
                       </div>
                     </div>
@@ -671,7 +707,7 @@ export const DressUpStudio: React.FC<Props> = ({
                       <div className="text-[11px] font-extrabold uppercase tracking-wider text-pink-200 mb-1.5 px-1">
                         👄 {locale === 'pl' ? 'Buzia' : locale === 'nl' ? 'Mondje' : 'Mouth'}
                       </div>
-                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                      <div className="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 gap-2.5">
                         {mouthItems.map(renderItemTile)}
                       </div>
                     </div>
@@ -690,7 +726,7 @@ export const DressUpStudio: React.FC<Props> = ({
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 gap-2.5">
                 {displayItems.map(renderItemTile)}
               </div>
             )}

@@ -35,7 +35,8 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
   }
 
   const v = visual ?? DEFAULT_VISUAL;
-  const darkFur = v.fur === '#241B35' || v.fur === '#1E1B4B' || v.fur === '#312E81' || v.fur === '#1F2937' || v.fur === '#0891B2' || v.fur === '#E11D48';
+  const darkFur = v.fur === '#111827' || v.fur === '#241B35' || v.fur === '#1E1B4B' || v.fur === '#312E81' || v.fur === '#1F2937' || v.fur === '#0891B2' || v.fur === '#E11D48';
+  const pinkFur = v.fur === '#FB7185' || v.fur === '#F472B6' || v.fur === '#F9A8D4' || v.fur === '#E879F9';
   const ink = darkFur ? '#FDF2F8' : '#1D132E';
   const outline = darkFur ? '#8B5CF6' : '#2E1065';
 
@@ -56,6 +57,21 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
         </g>
       )}
 
+      {/* Optional Lion Mane */}
+      {v.mane && (
+        <g fill={v.furShade} stroke={outline} strokeWidth="2.8" strokeLinejoin="round">
+          <circle cx="60" cy="36" r="16" />
+          <circle cx="38" cy="44" r="16" />
+          <circle cx="82" cy="44" r="16" />
+          <circle cx="26" cy="64" r="16" />
+          <circle cx="94" cy="64" r="16" />
+          <circle cx="32" cy="84" r="15" />
+          <circle cx="88" cy="84" r="15" />
+          <circle cx="48" cy="96" r="15" />
+          <circle cx="72" cy="96" r="15" />
+          <circle cx="60" cy="98" r="14" />
+        </g>
+      )}
       {v.tail === 'fluffy' && (
         <path d="M88 86 Q112 76 106 54 Q100 46 92 58 Q96 72 82 78 Z" fill={v.fur} stroke={outline} strokeWidth="2.8" strokeLinejoin="round" />
       )}
@@ -76,6 +92,12 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
           <path d="M30 50 Q26 32 31 29 Q37 28 45 38 Z" fill={v.earInner} />
           <path d="M93 57 Q100 26 92 22 Q83 20 70 36 Z" fill={v.fur} stroke={outline} strokeWidth="3.2" strokeLinejoin="round" />
           <path d="M90 50 Q94 32 89 29 Q83 28 75 38 Z" fill={v.earInner} />
+        </g>
+      )}
+      {v.earTufts && (
+        <g fill={v.furShade} stroke={outline} strokeWidth="2.2" strokeLinejoin="round">
+          <path d="M25 26 L20 12 L33 21 Z" />
+          <path d="M95 26 L100 12 L87 21 Z" />
         </g>
       )}
       {v.cheeks === 'fluffy' && (
@@ -138,6 +160,28 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
           <ellipse cx="75" cy="64" rx="11" ry="9" transform="rotate(14 75 64)" />
         </g>
       )}
+      {v.pattern === 'tiger' && (
+        <g stroke={v.furShade} strokeWidth="3.8" strokeLinecap="round">
+          <path d="M51 36 V48 M60 35 V51 M69 36 V48" />
+          <path d="M24 60 L37 63 M24 70 L36 72 M27 80 L37 80" />
+          <path d="M96 60 L83 63 M96 70 L84 72 M93 80 L83 80" />
+          <ellipse cx="60" cy="84" rx="16" ry="10" fill="#FFFFFF" stroke="none" opacity="0.92" />
+        </g>
+      )}
+      {v.pattern === 'cheetah' && (
+        <g fill={v.furShade}>
+          <circle cx="38" cy="48" r="3.2" />
+          <circle cx="48" cy="43" r="2.8" />
+          <circle cx="72" cy="43" r="2.8" />
+          <circle cx="82" cy="48" r="3.2" />
+          <circle cx="32" cy="60" r="2.8" />
+          <circle cx="88" cy="60" r="2.8" />
+          <circle cx="35" cy="83" r="3" />
+          <circle cx="85" cy="83" r="3" />
+          <path d="M47 71 Q46 77 49 82" stroke={v.furShade} strokeWidth="2.4" strokeLinecap="round" fill="none" />
+          <path d="M73 71 Q74 77 71 82" stroke={v.furShade} strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        </g>
+      )}
       {v.pattern === 'spots' && (
         <g fill={v.furShade} opacity="0.75">
           <circle cx="37" cy="52" r="5" />
@@ -189,13 +233,13 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
         </g>
       )}
       {v.eyes === 'heart' && (
-        <g fill="#FF5CA8">
+        <g fill="#E11D48" stroke={outline} strokeWidth="1.8" strokeLinejoin="round">
           <path d="M46 70 C46 70 39 65 39 61 C39 58.5 41 57 43 57 C44.5 57 45.5 58 46 59 C46.5 58 47.5 57 49 57 C51 57 53 58.5 53 61 C53 65 46 70 46 70 Z" />
           <path d="M74 70 C74 70 67 65 67 61 C67 58.5 69 57 71 57 C72.5 57 73.5 58 74 59 C74.5 58 75.5 57 77 57 C79 57 81 58.5 81 61 C81 65 74 70 74 70 Z" />
         </g>
       )}
       {v.eyes === 'star' && (
-        <g fill="#FACC15" stroke="#CA8A04" strokeWidth="1.2">
+        <g fill="#FACC15" stroke={outline} strokeWidth="2" strokeLinejoin="round">
           <path d="M46 56 L48 61.5 L54 62 L49.5 65.5 L51 71 L46 67.8 L41 71 L42.5 65.5 L38 62 L44 61.5 Z" />
           <path d="M74 56 L76 61.5 L82 62 L77.5 65.5 L79 71 L74 67.8 L69 71 L70.5 65.5 L66 62 L72 61.5 Z" />
         </g>
@@ -230,7 +274,7 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
       )}
 
       {/* Nose */}
-      <path d="M57 71 L63 71 L60 75 Z" fill="#FF5CA8" />
+      <path d="M56.5 70.5 L63.5 70.5 L60 75.5 Z" fill={pinkFur ? "#9F1239" : "#FF5CA8"} stroke={outline} strokeWidth="1.4" strokeLinejoin="round" />
 
       {/* Mouth */}
       {v.mouth === 'cat' && (
@@ -346,6 +390,30 @@ export const NeocatArt: React.FC<Props> = ({ visual, imageUrl, isGoldRing = fals
           <path d="M36 34 Q46 22 58 26" />
           <path d="M84 34 Q74 22 62 26" />
           <circle cx="60" cy="24" r="4" fill="#FACC15" />
+        </g>
+      )}
+
+      {v.accessory === 'pirate' && (
+        <g>
+          <path d="M26 52 Q60 28 94 52 L90 36 Q60 20 30 36 Z" fill="#DC2626" stroke={outline} strokeWidth="2.2" strokeLinejoin="round" />
+          <circle cx="60" cy="36" r="4" fill="#FFFFFF" />
+          <line x1="25" y1="56" x2="95" y2="66" stroke="#111827" strokeWidth="3" />
+          <ellipse cx="46" cy="63" rx="9" ry="7.5" fill="#111827" stroke="#FFFFFF" strokeWidth="1.5" />
+        </g>
+      )}
+      {v.accessory === 'astro' && (
+        <g>
+          <line x1="60" y1="34" x2="60" y2="16" stroke="#94A3B8" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="60" cy="14" r="5" fill="#38BDF8" stroke={outline} strokeWidth="2" />
+          <rect x="36" y="42" width="48" height="14" rx="7" fill="#38BDF8" fillOpacity="0.85" stroke={outline} strokeWidth="2.4" />
+          <line x1="44" y1="47" x2="56" y2="47" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
+        </g>
+      )}
+      {v.accessory === 'dino' && (
+        <g fill="#FACC15" stroke={outline} strokeWidth="2.2" strokeLinejoin="round">
+          <polygon points="44,37 49,21 56,35" />
+          <polygon points="55,34 60,15 65,34" fill="#FB923C" />
+          <polygon points="64,35 71,21 76,37" />
         </g>
       )}
 

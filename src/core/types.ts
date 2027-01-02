@@ -115,7 +115,9 @@ export type CatPattern =
   | 'heart'
   | 'siamese'
   | 'spots'
-  | 'panda';
+  | 'panda'
+  | 'tiger'
+  | 'cheetah';
 
 export type CatEyes =
   | 'happy'
@@ -145,7 +147,10 @@ export type CatAccessory =
   | 'unicorn'
   | 'berry'
   | 'chef-hat'
-  | 'laurel';
+  | 'laurel'
+  | 'pirate'
+  | 'astro'
+  | 'dino';
 
 export type CatProp =
   | 'none'
@@ -181,6 +186,8 @@ export interface CatVisualSpec {
   cheeks?: 'normal' | 'fluffy';
   neck?: 'none' | 'bowtie' | 'scarf' | 'bandana';
   tail?: 'none' | 'fluffy' | 'star';
+  mane?: boolean;
+  earTufts?: boolean;
 }
 
 export type CatSeriesId = 'royal' | 'sweet' | 'magic' | 'cozy';

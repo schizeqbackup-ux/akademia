@@ -56,7 +56,7 @@ export const DictionaryScreen: React.FC<Props> = ({ locale, onBack }) => {
   };
 
   return (
-    <div className="flex flex-col h-full w-full max-w-md md:max-w-4xl lg:max-w-5xl mx-auto px-4 md:px-6 pb-3 pt-1 overflow-hidden">
+    <div className="flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-4 md:px-6 pb-3 pt-1 overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between mb-2.5 shrink-0">
         <GameButton variant="dark" onClick={onBack} className="px-3 py-2">

@@ -685,12 +685,12 @@ export const CrosswordEngine: React.FC<Props> = ({
   const maxDim = Math.max(crossword.rows, crossword.cols);
   const cellSizeClass =
     maxDim <= 6
-      ? 'w-11 h-11 md:w-16 md:h-16 text-xl md:text-2xl'
+      ? 'w-11 h-11 md:w-16 md:h-16 lg:w-[74px] lg:h-[74px] text-xl md:text-2xl lg:text-3xl'
       : maxDim <= 7
-      ? 'w-10 h-10 md:w-14 md:h-14 text-lg md:text-2xl'
+      ? 'w-10 h-10 md:w-14 md:h-14 lg:w-[66px] lg:h-[66px] text-lg md:text-2xl lg:text-3xl'
       : maxDim <= 8
-      ? 'w-9 h-9 md:w-[52px] md:h-[52px] text-base md:text-xl'
-      : 'w-8 h-8 md:w-11 md:h-11 text-sm md:text-lg';
+      ? 'w-9 h-9 md:w-[52px] md:h-[52px] lg:w-[60px] lg:h-[60px] text-base md:text-xl lg:text-2xl'
+      : 'w-8 h-8 md:w-12 md:h-12 lg:w-[54px] lg:h-[54px] text-sm md:text-lg lg:text-xl';
 
   const acrossWords = crossword.words.filter((w) => w.direction === 'across');
   const downWords = crossword.words.filter((w) => w.direction === 'down');
@@ -718,7 +718,7 @@ export const CrosswordEngine: React.FC<Props> = ({
   return (
     <>
       {/* INTERACTIVE RESPONSIVE GAME VIEW */}
-      <div className="no-print flex flex-col h-full w-full max-w-md md:max-w-5xl mx-auto px-3 md:px-6 pb-3 pt-1 justify-between">
+      <div className="no-print flex flex-col h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-3 md:px-6 lg:px-8 pb-3 pt-1 justify-between">
         {/* 1. Top Nav */}
         <div className="flex items-center justify-between gap-2 shrink-0">
           <GameButton variant="dark" onClick={onExit} className="px-3 py-2 text-sm">
@@ -880,7 +880,7 @@ export const CrosswordEngine: React.FC<Props> = ({
                           setCursorIndex(idx);
                         }
                       }}
-                      className={`w-10 h-10 md:w-11 md:h-11 rounded-xl font-extrabold text-lg md:text-xl flex items-center justify-center border-2 transition-all ${
+                      className={`w-10 h-10 md:w-12 md:h-12 lg:w-14 lg:h-14 rounded-xl font-extrabold text-lg md:text-xl lg:text-2xl flex items-center justify-center border-2 transition-all ${
                         isFlashing
                           ? 'bg-candy-gold text-plum-950 border-white scale-110 shadow-lg'
                           : locked
@@ -906,7 +906,7 @@ export const CrosswordEngine: React.FC<Props> = ({
                       whileTap={{ scale: 0.88 }}
                       disabled={isWordSolved}
                       onClick={() => handleKeyPress(ch)}
-                      className="w-11 h-11 rounded-xl text-xl font-bold flex items-center justify-center bg-gradient-to-b from-pink-400 to-candy-pink text-white border-b-4 border-candy-pinkDark shadow active:border-b-0 disabled:opacity-40"
+                      className="w-11 h-11 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl text-xl lg:text-2xl font-bold flex items-center justify-center bg-gradient-to-b from-pink-400 to-candy-pink text-white border-b-4 border-candy-pinkDark shadow active:border-b-0 disabled:opacity-40"
                     >
                       {ch}
                     </motion.button>
@@ -1044,7 +1044,7 @@ export const CrosswordEngine: React.FC<Props> = ({
           </motion.div>
 
           {/* Picture Clues Legend below the crossword (numbered with → / ↓ arrows) */}
-          <div className="w-full max-w-md md:max-w-lg flex items-center justify-start md:justify-center gap-2 overflow-x-auto no-scrollbar py-1 px-1 shrink-0">
+          <div className="w-full max-w-md md:max-w-2xl flex items-center justify-start md:justify-center gap-2.5 lg:gap-3 overflow-x-auto no-scrollbar py-1 px-1 shrink-0">
             {crossword.words.map((w) => {
               const solved = solvedWordIds.has(w.id);
               const isAct = activeWord.id === w.id;
@@ -1053,7 +1053,7 @@ export const CrosswordEngine: React.FC<Props> = ({
                   key={`legend-${w.id}`}
                   type="button"
                   onClick={() => selectWord(w)}
-                  className={`relative shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-2xl p-1.5 flex items-center justify-center border-2 transition-all active:scale-95 ${
+                  className={`relative shrink-0 w-16 h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 rounded-2xl p-1.5 lg:p-2 flex items-center justify-center border-2 transition-all active:scale-95 ${
                     solved
                       ? 'bg-plum-900/90 border-candy-mint shadow-md'
                       : isAct
@@ -1077,7 +1077,7 @@ export const CrosswordEngine: React.FC<Props> = ({
                       ✓
                     </span>
                   )}
-                  <Illustration id={w.wordEntry.illustrationId} className="w-11 h-11 md:w-14 md:h-14" />
+                  <Illustration id={w.wordEntry.illustrationId} className="w-11 h-11 md:w-14 md:h-14 lg:w-16 lg:h-16" />
                 </button>
               );
             })}

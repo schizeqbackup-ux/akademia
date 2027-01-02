@@ -245,6 +245,14 @@ export const DRESS_ITEMS: DressItemDef[] = [
   { id: 'head-labubu-lilac', slot: 'head', series: 'magic', color: '#C084FC', emoji: '🧸', label: { pl: 'Labubu Liliowy', en: 'Labubu Lilac', nl: 'Labubu Lila' } },
   { id: 'head-labubu-caramel', slot: 'head', series: 'royal', color: '#D97706', emoji: '🧸', label: { pl: 'Labubu Karmel', en: 'Labubu Caramel', nl: 'Labubu Karamel' } },
   { id: 'head-labubu-rainbow', slot: 'head', series: 'scenes', color: '#FB7185', emoji: '🌈', label: { pl: 'Labubu Tęcza', en: 'Labubu Rainbow', nl: 'Labubu Regenboog' } },
+  { id: 'hood-sheep', slot: 'head', series: 'casual', color: '#FFFBEB', emoji: '🐑', label: { pl: 'Kaptur Owieczka', en: 'Sheep Hood', nl: 'Schaap Capuchon' } },
+  { id: 'hood-frog', slot: 'head', series: 'casual', color: '#4ADE80', emoji: '🐸', label: { pl: 'Kaptur Żabka', en: 'Frog Hood', nl: 'Kikker Capuchon' } },
+  { id: 'hood-bear', slot: 'head', series: 'casual', color: '#B45309', emoji: '🧸', label: { pl: 'Kaptur Miś', en: 'Bear Hood', nl: 'Beer Capuchon' } },
+  { id: 'hood-panda', slot: 'head', series: 'casual', color: '#F8FAFC', emoji: '🐼', label: { pl: 'Kaptur Panda', en: 'Panda Hood', nl: 'Panda Capuchon' } },
+  { id: 'hood-dino', slot: 'head', series: 'magic', color: '#34D399', emoji: '🦖', label: { pl: 'Kaptur Dino', en: 'Dino Hood', nl: 'Dino Capuchon' } },
+  { id: 'hood-bee', slot: 'head', series: 'casual', color: '#FACC15', emoji: '🐝', label: { pl: 'Kaptur Pszczółka', en: 'Bee Hood', nl: 'Bij Capuchon' } },
+  { id: 'hood-fox', slot: 'head', series: 'scenes', color: '#FB923C', emoji: '🦊', label: { pl: 'Kaptur Lisek', en: 'Fox Hood', nl: 'Vos Capuchon' } },
+  { id: 'hood-unicorn', slot: 'head', series: 'magic', color: '#F9A8D4', emoji: '🦄', label: { pl: 'Kaptur Jednorożec', en: 'Unicorn Hood', nl: 'Eenhoorn Capuchon' } },
 
   // === BASE DRESSES ===
   { id: 'dress-pink-ball', slot: 'dress', series: 'royal', starter: true, emoji: '👗', color: '#FF5CA8', label: { pl: 'Suknia Balowa', en: 'Ball Gown', nl: 'Baljurk' } },

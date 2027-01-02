@@ -161,13 +161,13 @@ export const MemoEngine: React.FC<Props> = ({ locale, onComplete, onExit }) => {
   };
 
   const text = locale === 'pl'
-    ? { title: 'Memo kotków', subtitle: 'Znajdź wszystkie pary!', moves: 'Ruchy' }
+    ? { title: 'Memo', subtitle: 'Znajdź wszystkie pary!', moves: 'Ruchy' }
     : locale === 'nl'
-    ? { title: 'Kattenmemo', subtitle: 'Vind alle paren!', moves: 'Zetten' }
-    : { title: 'Kitty Memo', subtitle: 'Find all the pairs!', moves: 'Moves' };
+    ? { title: 'Memo', subtitle: 'Vind alle paren!', moves: 'Zetten' }
+    : { title: 'Memo', subtitle: 'Find all the pairs!', moves: 'Moves' };
 
   return (
-    <div className="h-full w-full max-w-6xl mx-auto px-3 sm:px-5 pb-4 pt-1 flex flex-col overflow-y-auto">
+    <div className="h-full w-full max-w-7xl 2xl:max-w-[1480px] mx-auto px-3 sm:px-5 pb-4 pt-1 flex flex-col overflow-y-auto">
       <header className="flex items-center justify-between gap-3 mb-3 shrink-0">
         <button type="button" onClick={onExit} aria-label={locale === 'pl' ? 'Wróć' : locale === 'nl' ? 'Terug' : 'Back'} className="p-2 rounded-xl bg-plum-900 text-purple-100">
           <ArrowLeft className="w-5 h-5" />

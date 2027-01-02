@@ -40,12 +40,11 @@ import {
 } from './core/profileStore';
 import { UI_TEXT } from './core/i18n';
 import {
+  DICTIONARY_WORDS,
   getLevelProgress,
-  getUnlockedWordLevel,
-  getUnlockedWordsPool,
 } from './content/dictionary';
-import { buildLevelWordPack } from './content/packs';
-import { CAT_CARDS, rollCatBooster } from './content/catAlbum';
+import { buildLevelWordPack, buildMixedWordPack } from './content/packs';
+import { CAT_CARDS, CAT_CARD_BY_ID, rollCatBooster } from './content/catAlbum';
 import { getClaimableAchievementKeys } from './content/achievements';
 import {
   FASHION_BOOSTER_COST,
@@ -121,7 +120,7 @@ export default function App() {
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [screen, setScreen] = useState<Screen>('home');
   const [activePack, setActivePack] = useState<WordPack | null>(null);
-  const [activeWordLevel, setActiveWordLevel] = useState<WordDifficulty>(1);
+  const [activeWordLevel, setActiveWordLevel] = useState<WordDifficulty | 'all'>(1);
   const [runKey, setRunKey] = useState(0);
   const [justSavedBackup, setJustSavedBackup] = useState(false);
   const [rewardCatUnbox, setRewardCatUnbox] = useState<CatBoosterRollResult | null>(null);
@@ -245,9 +244,7 @@ export default function App() {
       .map((w) => w.wordId);
   }, [wordStatsRef, currentLocale]);
 
-  const crosswordPool = useMemo(() => {
-    return getUnlockedWordsPool(currentLocale, masteredForLocale, unlockAllOverride, 'all');
-  }, [currentLocale, masteredForLocale, unlockAllOverride]);
+  const crosswordPool = DICTIONARY_WORDS;
 
   if (!profile) {
     return (
@@ -261,20 +258,12 @@ export default function App() {
   const t = UI_TEXT[locale];
   const catsOwned = Object.keys(profile.catCardTiers ?? {}).length;
   const catBoosters = profile.catBoosters ?? 0;
-  const unlockedWordLevel = getUnlockedWordLevel(
-    locale,
-    profile.masteredWords?.[locale] ?? [],
-    profile.unlockAllWordLevels
-  );
-
-  const launchScrambleLevel = (lvl: WordDifficulty, sourceProfile: PlayerProfile = profile) => {
-    const pack = buildLevelWordPack(
-      lvl,
-      sourceProfile.locale,
-      sourceProfile.masteredWords?.[sourceProfile.locale] ?? [],
-      sourceProfile.stats.wordStats,
-      5
-    );
+  const launchScrambleLevel = (lvl: WordDifficulty | 'all', sourceProfile: PlayerProfile = profile) => {
+    const mastered = sourceProfile.masteredWords?.[sourceProfile.locale] ?? [];
+    const pack =
+      lvl === 'all'
+        ? buildMixedWordPack(sourceProfile.locale, mastered, sourceProfile.stats.wordStats, 5)
+        : buildLevelWordPack(lvl, sourceProfile.locale, mastered, sourceProfile.stats.wordStats, 5);
     setActiveWordLevel(lvl);
     setActivePack(pack);
     setRunKey((k) => k + 1);
@@ -480,11 +469,40 @@ export default function App() {
   };
 
   const handleDressSpecificCat = (catId: string) => {
+    const cat = CAT_CARD_BY_ID[catId];
+    const eyesMap: Record<string, string> = {
+      happy: 'eyes-happy',
+      sparkle: 'eyes-sparkle',
+      sleepy: 'eyes-sleepy',
+      heart: 'eyes-heart',
+      wink: 'eyes-wink',
+      smug: 'eyes-cool',
+      wide: 'eyes-anime',
+      glasses: 'eyes-sparkle',
+      star: 'eyes-star',
+      cool: 'eyes-cool',
+    };
+    const mouthMap: Record<string, string> = {
+      cat: 'mouth-cat',
+      blep: 'mouth-blep',
+      open: 'mouth-grin',
+      smile: 'mouth-smile',
+      o: 'mouth-o',
+    };
     setProfile((prev) => {
       if (!prev) return prev;
       const next: PlayerProfile = {
         ...prev,
-        equippedOutfit: { ...prev.equippedOutfit, catId },
+        equippedOutfit: {
+          ...prev.equippedOutfit,
+          catId,
+          catTierOverride: undefined,
+          ...(cat ? {
+            eyes: eyesMap[cat.visual.eyes] ?? prev.equippedOutfit.eyes,
+            mouth: mouthMap[cat.visual.mouth] ?? prev.equippedOutfit.mouth,
+            glasses: cat.visual.eyes === 'glasses' ? 'glass-round' : cat.visual.eyes === 'cool' ? 'glass-stars' : prev.equippedOutfit.glasses,
+          } : {}),
+        },
       };
       saveProfile(next);
       return next;
@@ -541,7 +559,7 @@ export default function App() {
       <main className="flex-1 overflow-hidden relative">
         {/* HOME MENU: 4 Learning Tiles + 3 Creative Tiles */}
         {screen === 'home' && (
-          <div className="h-full w-full max-w-md md:max-w-6xl mx-auto px-4 md:px-6 pb-4 pt-1 flex flex-col justify-start gap-3 overflow-y-auto no-scrollbar">
+          <div className="h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-4 md:px-6 lg:px-8 pb-4 pt-1 flex flex-col justify-start gap-3 overflow-y-auto no-scrollbar">
             {/* Slim Collection Bar */}
             <div className="flex items-center justify-between gap-2 bg-plum-900/90 border border-candy-pink/35 rounded-2xl px-3 py-2 shadow-md shrink-0">
               <button
@@ -747,99 +765,175 @@ export default function App() {
           </div>
         )}
 
-        {/* 3 SEQUENTIAL WORD SCRAMBLE LEVELS (Symbol-first) */}
-        {screen === 'scramble-levels' && (
-          <div className="h-full w-full max-w-md md:max-w-4xl mx-auto px-4 md:px-6 pb-4 pt-1 flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between mb-4 shrink-0">
-              <GameButton
-                variant="dark"
-                onClick={() => {
-                  sfx.back();
-                  navigateTo('home');
-                }}
-                className="px-3 py-2"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </GameButton>
-              <div className="text-2xl">🔤</div>
-              <div className="w-20" />
-            </div>
+        {/* WORD SCRAMBLE LEVELS: All 3 Levels Unlocked + Mix (All) */}
+        {screen === 'scramble-levels' && (() => {
+          const masteredList = profile.masteredWords?.[locale] ?? [];
+          const totalMastered = masteredList.length;
+          const totalWordsAll = DICTIONARY_WORDS.length;
+          const totalPct = totalWordsAll === 0 ? 100 : Math.round((totalMastered / totalWordsAll) * 100);
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 md:gap-5 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
-              {([1, 2, 3] as WordDifficulty[]).map((lvl) => {
-                const prog = getLevelProgress(locale, lvl, profile.masteredWords?.[locale] ?? []);
-                const isUnlocked = lvl <= unlockedWordLevel;
-                const accent =
-                  lvl === 1
-                    ? 'border-candy-pink/60'
-                    : lvl === 2
-                    ? 'border-candy-purple/65'
-                    : 'border-candy-gold/65';
-                const emoji = lvl === 1 ? '🐱' : lvl === 2 ? '👑' : '🌟';
+          const levelCards: {
+            lvl: WordDifficulty;
+            stars: string;
+            emoji: string;
+            badge: string;
+            lettersHint: string;
+            cardBg: string;
+            border: string;
+            bar: string;
+            btnBg: string;
+          }[] = [
+            {
+              lvl: 1,
+              stars: '⭐',
+              emoji: '🐱',
+              badge: locale === 'pl' ? 'Łatwy' : locale === 'nl' ? 'Makkelijk' : 'Easy',
+              lettersHint: locale === 'pl' ? '3–4 litery' : locale === 'nl' ? '3–4 letters' : '3–4 letters',
+              cardBg: 'from-pink-950/90 via-plum-900 to-plum-950',
+              border: 'border-candy-pink/75',
+              bar: 'bg-candy-pink',
+              btnBg: 'bg-candy-pink text-white',
+            },
+            {
+              lvl: 2,
+              stars: '⭐⭐',
+              emoji: '👑',
+              badge: locale === 'pl' ? 'Średni' : locale === 'nl' ? 'Gemiddeld' : 'Medium',
+              lettersHint: locale === 'pl' ? '5 liter' : locale === 'nl' ? '5 letters' : '5 letters',
+              cardBg: 'from-purple-950/90 via-plum-900 to-plum-950',
+              border: 'border-candy-purple/80',
+              bar: 'bg-candy-purple',
+              btnBg: 'bg-candy-purple text-white',
+            },
+            {
+              lvl: 3,
+              stars: '⭐⭐⭐',
+              emoji: '🏆',
+              badge: locale === 'pl' ? 'Mistrz' : locale === 'nl' ? 'Meester' : 'Master',
+              lettersHint: locale === 'pl' ? '6+ liter' : locale === 'nl' ? '6+ letters' : '6+ letters',
+              cardBg: 'from-amber-950/85 via-plum-900 to-plum-950',
+              border: 'border-candy-gold/85',
+              bar: 'bg-candy-gold',
+              btnBg: 'bg-candy-gold text-plum-950',
+            },
+          ];
 
-                return (
-                  <motion.button
-                    key={lvl}
-                    type="button"
-                    whileTap={isUnlocked ? { scale: 0.96 } : undefined}
-                    disabled={!isUnlocked}
-                    onClick={() => {
-                      sfx.pop();
-                      launchScrambleLevel(lvl);
-                    }}
-                    className={`relative rounded-[2rem] p-5 flex flex-col items-center justify-between text-center border-2 shadow-xl transition-all ${
-                      isUnlocked
-                        ? `bg-gradient-to-b from-plum-800 to-plum-900 ${accent}`
-                        : 'bg-plum-950/70 border-white/10 opacity-60 cursor-not-allowed'
-                    }`}
-                  >
-                    <div className="w-16 h-16 rounded-2xl bg-plum-950/80 border border-white/10 flex items-center justify-center text-4xl mb-2">
-                      {isUnlocked ? emoji : <Lock className="w-8 h-8 text-purple-400" />}
-                    </div>
+          return (
+            <div className="h-full w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-4 md:px-6 lg:px-8 pb-4 pt-1 flex flex-col overflow-hidden">
+              <div className="flex items-center justify-between mb-4 shrink-0">
+                <GameButton
+                  variant="dark"
+                  onClick={() => {
+                    sfx.back();
+                    navigateTo('word-modes');
+                  }}
+                  className="px-3 py-2"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </GameButton>
+                <div className="text-lg md:text-2xl font-extrabold text-white bg-plum-900/90 border border-white/15 rounded-2xl px-5 py-1.5 shadow">
+                  ✍️ {locale === 'pl' ? 'Wybierz poziom' : locale === 'nl' ? 'Kies niveau' : 'Pick a level'}
+                </div>
+                <div className="w-12" />
+              </div>
 
-                    <div className="text-3xl font-extrabold text-white">{lvl}</div>
-
-                    <div className="text-sm font-bold text-purple-200 mt-1 flex items-center gap-1">
-                      {prog.isComplete && <CheckCircle2 className="w-4 h-4 text-candy-mint" />}
-                      <span>
-                        {prog.mastered} / {prog.total}
-                      </span>
-                    </div>
-
-                    <div className="w-full h-2.5 bg-plum-950 rounded-full overflow-hidden mt-3 mb-4">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          prog.isComplete
-                            ? 'bg-candy-mint'
-                            : lvl === 1
-                            ? 'bg-candy-pink'
-                            : lvl === 2
-                            ? 'bg-candy-purple'
-                            : 'bg-candy-gold'
-                        }`}
-                        style={{ width: `${prog.pct}%` }}
-                      />
-                    </div>
-
-                    <div
-                      className={`w-full py-2.5 rounded-2xl font-bold text-sm flex items-center justify-center ${
-                        isUnlocked
-                          ? 'bg-candy-pink text-white shadow'
-                          : 'bg-plum-900 text-purple-400'
-                      }`}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-5 overflow-y-auto no-scrollbar pb-4 flex-1 content-center">
+                {levelCards.map((card) => {
+                  const prog = getLevelProgress(locale, card.lvl, masteredList);
+                  return (
+                    <motion.button
+                      key={card.lvl}
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => {
+                        sfx.pop();
+                        launchScrambleLevel(card.lvl);
+                      }}
+                      className={`relative rounded-[2rem] p-4 md:p-6 flex flex-col items-center justify-between text-center border-2 shadow-xl transition-all hover:scale-[1.02] bg-gradient-to-b ${card.cardBg} ${card.border}`}
                     >
-                      {isUnlocked ? (
-                        <Play className="w-5 h-5 fill-current" />
-                      ) : (
-                        <Lock className="w-4 h-4" />
-                      )}
-                    </div>
-                  </motion.button>
-                );
-              })}
+                      <span className="text-sm md:text-base tracking-widest mb-1">{card.stars}</span>
+
+                      <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-plum-950/80 border border-white/15 flex items-center justify-center text-4xl md:text-5xl mb-2 shadow-inner">
+                        {card.emoji}
+                      </div>
+
+                      <div className="text-2xl md:text-3xl font-extrabold text-white leading-none">
+                        {card.lvl} · {card.badge}
+                      </div>
+                      <div className="text-xs text-purple-200/85 font-semibold mt-1">
+                        {card.lettersHint}
+                      </div>
+
+                      <div className="text-sm font-bold text-purple-100 mt-2 flex items-center gap-1">
+                        {prog.isComplete && <CheckCircle2 className="w-4 h-4 text-candy-mint" />}
+                        <span>
+                          {prog.mastered} / {prog.total}
+                        </span>
+                      </div>
+
+                      <div className="w-full h-2.5 bg-plum-950 rounded-full overflow-hidden mt-2 mb-4">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            prog.isComplete ? 'bg-candy-mint' : card.bar
+                          }`}
+                          style={{ width: `${prog.pct}%` }}
+                        />
+                      </div>
+
+                      <div className={`w-full py-2.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-1.5 shadow ${card.btnBg}`}>
+                        <Play className="w-4 h-4 fill-current" />
+                        <span>{t.play}</span>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+
+                {/* 4th Tile: All Levels Mix */}
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => {
+                    sfx.pop();
+                    launchScrambleLevel('all');
+                  }}
+                  className="relative rounded-[2rem] p-4 md:p-6 flex flex-col items-center justify-between text-center border-2 border-candy-mint/80 shadow-xl transition-all hover:scale-[1.02] bg-gradient-to-b from-emerald-950/85 via-plum-900 to-plum-950"
+                >
+                  <span className="text-sm md:text-base tracking-widest mb-1">✨🌈✨</span>
+
+                  <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-plum-950/80 border border-white/15 flex items-center justify-center text-4xl md:text-5xl mb-2 shadow-inner">
+                    🎲
+                  </div>
+
+                  <div className="text-2xl md:text-3xl font-extrabold text-white leading-none">
+                    {locale === 'pl' ? 'Wszystko' : locale === 'nl' ? 'Alles' : 'All Mix'}
+                  </div>
+                  <div className="text-xs text-emerald-200/90 font-semibold mt-1">
+                    {locale === 'pl' ? 'Mix poziomów 1–3' : locale === 'nl' ? 'Mix niveau 1–3' : 'Levels 1–3 mix'}
+                  </div>
+
+                  <div className="text-sm font-bold text-purple-100 mt-2 flex items-center gap-1">
+                    {totalMastered >= totalWordsAll && <CheckCircle2 className="w-4 h-4 text-candy-mint" />}
+                    <span>
+                      {totalMastered} / {totalWordsAll}
+                    </span>
+                  </div>
+
+                  <div className="w-full h-2.5 bg-plum-950 rounded-full overflow-hidden mt-2 mb-4">
+                    <div
+                      className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-candy-pink via-candy-gold to-candy-mint"
+                      style={{ width: `${totalPct}%` }}
+                    />
+                  </div>
+
+                  <div className="w-full py-2.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-1.5 shadow bg-candy-mint text-plum-950">
+                    <Play className="w-4 h-4 fill-current" />
+                    <span>{t.play}</span>
+                  </div>
+                </motion.button>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {screen === 'play-scramble' && activePack && (
           <WordScrambleEngine

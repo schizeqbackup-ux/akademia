@@ -45,7 +45,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   return (
-    <header className="no-print w-full max-w-md md:max-w-4xl lg:max-w-5xl mx-auto px-2.5 md:px-6 pt-2.5 pb-1.5 flex items-center justify-between gap-1.5 md:gap-2 shrink-0">
+    <header className="no-print w-full max-w-md md:max-w-7xl 2xl:max-w-[1480px] mx-auto px-2.5 md:px-6 lg:px-8 pt-2.5 pb-1.5 flex items-center justify-between gap-1.5 md:gap-2 shrink-0">
       {/* Clickable Child Profile Pill */}
       <button
         type="button"

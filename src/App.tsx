@@ -663,6 +663,20 @@ export default function App() {
                 onClick={() => {
                   sfx.pop();
                   setRunKey((k) => k + 1);
+                  navigateTo('dictation');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-mint/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="dictation" className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-base md:text-lg font-bold text-white">{t.dictation}</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
+                  setRunKey((k) => k + 1);
                   navigateTo('play-reading');
                 }}
                 className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-candy-mint/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
@@ -836,8 +850,6 @@ export default function App() {
 
           const levelCards: {
             lvl: WordDifficulty;
-            stars: string;
-            emoji: string;
             cardBg: string;
             border: string;
             bar: string;
@@ -845,8 +857,6 @@ export default function App() {
           }[] = [
             {
               lvl: 1,
-              stars: '⭐',
-              emoji: '🐱',
               cardBg: 'from-pink-950/90 via-plum-900 to-plum-950',
               border: 'border-candy-pink/75',
               bar: 'bg-candy-pink',
@@ -854,8 +864,6 @@ export default function App() {
             },
             {
               lvl: 2,
-              stars: '⭐⭐',
-              emoji: '👑',
               cardBg: 'from-purple-950/90 via-plum-900 to-plum-950',
               border: 'border-candy-purple/80',
               bar: 'bg-candy-purple',
@@ -863,8 +871,6 @@ export default function App() {
             },
             {
               lvl: 3,
-              stars: '⭐⭐⭐',
-              emoji: '🏆',
               cardBg: 'from-amber-950/85 via-plum-900 to-plum-950',
               border: 'border-candy-gold/85',
               bar: 'bg-candy-gold',
@@ -885,21 +891,11 @@ export default function App() {
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </GameButton>
-                <div className="text-2xl">🔤</div>
+                <h1 className="text-lg sm:text-xl font-bold text-white">{t.tileWriting}</h1>
                 <div className="w-12" />
               </div>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-5 overflow-y-auto no-scrollbar pb-4 flex-1 content-center">
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => { sfx.pop(); setRunKey((k) => k + 1); navigateTo('dictation'); }}
-                  className="rounded-3xl border-2 border-candy-mint/60 bg-gradient-to-b from-plum-800 to-plum-950 p-4 flex flex-col items-center justify-center gap-3 min-h-[190px] shadow-xl"
-                >
-                  <span className="text-5xl">📝</span>
-                  <span className="text-lg font-extrabold text-white">{t.dictation}</span>
-                  <span className="text-xs text-purple-100 text-center">{t.dictationPrompt}</span>
-                </motion.button>
                 {levelCards.map((card) => {
                   const prog = getLevelProgress(locale, card.lvl, masteredList);
                   return (
@@ -913,13 +909,7 @@ export default function App() {
                       }}
                       className={`relative rounded-[2rem] p-4 md:p-6 flex flex-col items-center justify-between text-center border-2 shadow-xl transition-all hover:scale-[1.02] bg-gradient-to-b ${card.cardBg} ${card.border}`}
                     >
-                      <span className="text-sm md:text-base tracking-widest mb-1.5">{card.stars}</span>
-
-                      <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-plum-950/80 border border-white/15 flex items-center justify-center text-4xl md:text-5xl mb-2.5 shadow-inner">
-                        {card.emoji}
-                      </div>
-
-                      <div className="text-3xl md:text-4xl font-extrabold text-white leading-none">
+                      <div className="text-5xl md:text-6xl font-extrabold text-white leading-none">
                         {card.lvl}
                       </div>
 
@@ -956,14 +946,12 @@ export default function App() {
                   }}
                   className="relative rounded-[2rem] p-4 md:p-6 flex flex-col items-center justify-between text-center border-2 border-candy-mint/80 shadow-xl transition-all hover:scale-[1.02] bg-gradient-to-b from-emerald-950/85 via-plum-900 to-plum-950"
                 >
-                  <span className="text-sm md:text-base tracking-widest mb-1.5">✨🌈✨</span>
-
                   <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-plum-950/80 border border-white/15 flex items-center justify-center text-4xl md:text-5xl mb-2.5 shadow-inner">
                     🎲
                   </div>
 
                   <div className="text-3xl md:text-4xl font-extrabold text-white leading-none">
-                    Mix
+                    {locale === 'pl' ? 'Mieszane' : locale === 'nl' ? 'Gemengd' : 'Mixed'}
                   </div>
 
                   <div className="text-sm font-bold text-purple-100 mt-2.5 flex items-center gap-1">
@@ -999,7 +987,7 @@ export default function App() {
             onExit={() => {
               sfx.back();
               setActivePack(null);
-              navigateTo('scramble-levels');
+              navigateTo('home');
             }}
           />
         )}
@@ -1025,7 +1013,7 @@ export default function App() {
             onComplete={(result) => handleGameComplete('dictation', result)}
             onExit={() => {
               sfx.back();
-              navigateTo('scramble-levels');
+              navigateTo('home');
             }}
           />
         )}
@@ -1355,7 +1343,7 @@ export default function App() {
                     setRewardSummary(null);
                     setActivePack(null);
                     navigateTo(
-                      rewardSummary.mode === 'scramble' || rewardSummary.mode === 'dictation'
+                      rewardSummary.mode === 'scramble'
                         ? 'scramble-levels'
                         : 'home'
                     );

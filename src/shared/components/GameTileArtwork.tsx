@@ -2,7 +2,7 @@ import React from 'react';
 import { Locale } from '../../core/types';
 
 interface Props {
-  game: 'words' | 'reading' | 'crossword' | 'math' | 'memo' | 'paw-crown' | 'tetris' | 'arkanoid' | 'dictionary' | 'coloring' | 'dressup' | 'gallery' | 'settings';
+  game: 'words' | 'reading' | 'dictation' | 'crossword' | 'math' | 'memo' | 'paw-crown' | 'tetris' | 'arkanoid' | 'dictionary' | 'coloring' | 'dressup' | 'gallery' | 'settings';
   className?: string;
   locale?: Locale;
 }
@@ -31,6 +31,17 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
         <text x="60" y="91" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="800" fontFamily="Baloo 2, sans-serif">{writingExample[1]}</text>
         <rect x="78" y="74" width="28" height="30" rx="8" fill="#34D399" stroke="#D1FAE5" strokeWidth="2" />
         <text x="92" y="95" textAnchor="middle" fill="#130D1E" fontSize="18" fontWeight="800" fontFamily="Baloo 2, sans-serif">{writingExample[2]}</text>
+      </svg>
+    );
+  }
+
+  if (game === 'dictation') {
+    return (
+      <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
+        <rect x="26" y="12" width="64" height="88" rx="10" fill="#FDF2F8" stroke="#F9A8D4" strokeWidth="4" />
+        <path d="M40 37 H76 M40 50 H76 M40 63 H65" stroke="#8B5CF6" strokeWidth="5" strokeLinecap="round" />
+        <path d="M69 84 L91 62 L101 72 L79 94 L66 98 Z" fill="#FF5CA8" stroke="#FFFFFF" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M66 98 L69 84 L79 94 Z" fill="#FACC15" />
       </svg>
     );
   }

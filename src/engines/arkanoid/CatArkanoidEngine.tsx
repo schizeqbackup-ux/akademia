@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Pause, Play, RotateCcw } from 'lucide-react';
 import { Locale } from '../../core/types';
 import { sfx } from '../../shared/utils/audio';
 
@@ -26,6 +26,7 @@ interface World {
   ended: boolean;
   won: boolean;
   awaitingLaunch: boolean;
+  endless: boolean;
 }
 
 function makeBricks(level: number): Brick[] {
@@ -35,7 +36,7 @@ function makeBricks(level: number): Brick[] {
     : []));
 }
 
-function makeWorld(level = 1, score = 0, lives = 3): World {
+function makeWorld(level = 1, score = 0, lives = 3, endless = false): World {
   return {
     ball: { x: WIDTH / 2, y: 390, vx: 145 + (level - 1) * 12, vy: -220 - (level - 1) * 12 },
     paddleX: WIDTH / 2,
@@ -47,6 +48,7 @@ function makeWorld(level = 1, score = 0, lives = 3): World {
     ended: false,
     won: false,
     awaitingLaunch: false,
+    endless,
   };
 }
 
@@ -54,18 +56,19 @@ interface Props { locale: Locale; onExit: () => void }
 
 export const CatArkanoidEngine: React.FC<Props> = ({ locale, onExit }) => {
   const text = useMemo(() => locale === 'pl'
-    ? { title: 'Koci Arkanoid', score: 'Wynik', record: 'Rekord', lives: 'Serduszka', level: 'Poziom', pause: 'Pauza', resume: 'Wznów', restart: 'Od początku', back: 'Wróć', won: 'Brawo! Plansza wyczyszczona!', ended: 'Koniec rundy. Spróbuj jeszcze raz!', hint: 'Przesuwaj palcem lub myszką · strzałki na komputerze', bonus: 'Szeroka łapka!', launch: 'Dotknij planszy, żeby wystrzelić kulkę', next: 'Następny poziom', allDone: 'Ukończyłaś wszystkie poziomy!',
+    ? { title: 'Koci Arkanoid', score: 'Wynik', record: 'Rekord', lives: 'Serduszka', level: 'Poziom', pause: 'Pauza', resume: 'Wznów', restart: 'Od początku', back: 'Wróć', won: 'Brawo! Plansza wyczyszczona!', ended: 'Koniec rundy. Spróbuj jeszcze raz!', hint: 'Przesuwaj palcem lub myszką · strzałki na komputerze', bonus: 'Szeroka łapka!', launch: 'Kliknij, żeby wypuścić kulkę', next: 'Następny poziom', allDone: 'Ukończyłaś wszystkie poziomy!', mode: 'Tryb', heartsMode: 'Serduszka', endlessMode: 'Bez końca',
       }
     : locale === 'nl'
-    ? { title: 'Katten Arkanoid', score: 'Score', record: 'Record', lives: 'Hartjes', level: 'Level', pause: 'Pauze', resume: 'Verder', restart: 'Opnieuw', back: 'Terug', won: 'Goed gedaan! Het bord is leeg!', ended: 'Ronde voorbij. Probeer het nog eens!', hint: 'Beweeg met je vinger of muis · pijltjes op de computer', bonus: 'Brede poot!', launch: 'Tik op het bord om de bal te lanceren', next: 'Volgend level', allDone: 'Je hebt alle levels gehaald!',
+    ? { title: 'Katten Arkanoid', score: 'Score', record: 'Record', lives: 'Hartjes', level: 'Level', pause: 'Pauze', resume: 'Verder', restart: 'Opnieuw', back: 'Terug', won: 'Goed gedaan! Het bord is leeg!', ended: 'Ronde voorbij. Probeer het nog eens!', hint: 'Beweeg met je vinger of muis · pijltjes op de computer', bonus: 'Brede poot!', launch: 'Tik om de bal te lanceren', next: 'Volgend level', allDone: 'Je hebt alle levels gehaald!', mode: 'Modus', heartsMode: 'Hartjes', endlessMode: 'Eindeloos',
       }
-    : { title: 'Cat Arkanoid', score: 'Score', record: 'Best', lives: 'Hearts', level: 'Level', pause: 'Pause', resume: 'Resume', restart: 'Start over', back: 'Back', won: 'Great job! The board is clear!', ended: 'Round over. Give it another try!', hint: 'Move with your finger or mouse · arrow keys on PC', bonus: 'Wide paw!', launch: 'Tap the board to launch the ball', next: 'Next level', allDone: 'You cleared every level!',
+    : { title: 'Cat Arkanoid', score: 'Score', record: 'Best', lives: 'Hearts', level: 'Level', pause: 'Pause', resume: 'Resume', restart: 'Start over', back: 'Back', won: 'Great job! The board is clear!', ended: 'Round over. Give it another try!', hint: 'Move with your finger or mouse · arrow keys on PC', bonus: 'Wide paw!', launch: 'Tap to launch the ball', next: 'Next level', allDone: 'You cleared every level!', mode: 'Mode', heartsMode: 'Hearts', endlessMode: 'Endless',
       }, [locale]);
 
   const worldRef = useRef<World>(makeWorld());
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [frame, setFrame] = useState(0);
   const [loopActive, setLoopActive] = useState(true);
+  const [endless, setEndless] = useState(false);
   const [record, setRecord] = useState(() => {
     try { return Number(window.localStorage.getItem('kocia_arkanoid_record') ?? 0) || 0; } catch { return 0; }
   });
@@ -73,11 +76,18 @@ export const CatArkanoidEngine: React.FC<Props> = ({ locale, onExit }) => {
   const paddleWidth = world.score >= 100 ? 104 : 78;
   const campaignComplete = world.ended && world.won && world.level >= LEVEL_LAYOUTS.length;
 
-  const restart = () => { worldRef.current = makeWorld(); setLoopActive(true); setFrame((value) => value + 1); sfx.pop(); };
+  const restart = () => { worldRef.current = makeWorld(1, 0, endless ? 0 : 3, endless); setLoopActive(true); setFrame((value) => value + 1); sfx.pop(); };
+  const setGameMode = (nextEndless: boolean) => {
+    setEndless(nextEndless);
+    worldRef.current = makeWorld(1, 0, nextEndless ? 0 : 3, nextEndless);
+    setLoopActive(true);
+    setFrame((value) => value + 1);
+    sfx.pop();
+  };
   const nextLevel = () => {
     const current = worldRef.current;
     if (!current.ended || !current.won || current.level >= LEVEL_LAYOUTS.length) return;
-    worldRef.current = makeWorld(current.level + 1, current.score, current.lives);
+    worldRef.current = makeWorld(current.level + 1, current.score, current.lives, current.endless);
     setLoopActive(true);
     setFrame((value) => value + 1);
     sfx.fanfare();
@@ -142,8 +152,8 @@ export const CatArkanoidEngine: React.FC<Props> = ({ locale, onExit }) => {
       }
 
       if (state.ball.y > HEIGHT + 10) {
-        state.lives -= 1;
-        if (state.lives <= 0) {
+        if (!state.endless) state.lives -= 1;
+        if (!state.endless && state.lives <= 0) {
           state.ended = true;
           state.won = false;
         } else {
@@ -192,7 +202,11 @@ export const CatArkanoidEngine: React.FC<Props> = ({ locale, onExit }) => {
         <button type="button" onClick={togglePause} aria-label={world.paused ? text.resume : text.pause} className="min-w-12 min-h-12 flex items-center justify-center rounded-xl bg-plum-800 text-white">{world.paused ? <Play /> : <Pause />}</button>
       </header>
       <p className="sm:hidden text-[11px] text-purple-200 text-center mb-2">{text.hint}</p>
-      <div className="flex items-center justify-center gap-2 sm:gap-3 text-xs sm:text-sm font-extrabold mb-2 text-white"><span className="rounded-xl bg-plum-900 px-2.5 py-1.5">{text.level}: {world.level}/{LEVEL_LAYOUTS.length}</span><span className="rounded-xl bg-plum-900 px-2.5 py-1.5">{text.score}: {world.score}</span><span className="rounded-xl bg-plum-900 px-2.5 py-1.5">{text.record}: {record}</span><span className="rounded-xl bg-plum-900 px-2.5 py-1.5 text-lg" aria-label={`${text.lives}: ${world.lives}`}>{'❤️'.repeat(Math.max(0, world.lives))}{'🤍'.repeat(Math.max(0, 3 - world.lives))}</span></div>
+      <div className="flex items-center justify-center gap-2 sm:gap-3 text-xs sm:text-sm font-extrabold mb-2 text-white"><span className="rounded-xl bg-plum-900 px-2.5 py-1.5">{text.level}: {world.level}/{LEVEL_LAYOUTS.length}</span><span className="rounded-xl bg-plum-900 px-2.5 py-1.5">{text.score}: {world.score}</span><span className="rounded-xl bg-plum-900 px-2.5 py-1.5">{text.record}: {record}</span>{!world.endless && <span className="rounded-xl bg-plum-900 px-2.5 py-1.5 text-lg" aria-label={`${text.lives}: ${world.lives}`}>{'❤️'.repeat(Math.max(0, world.lives))}{'🤍'.repeat(Math.max(0, 3 - world.lives))}</span>}</div>
+      <div className="flex justify-center gap-2 mb-2 text-[11px] sm:text-xs font-bold">
+        <button type="button" onClick={() => setGameMode(false)} aria-pressed={!endless} className={`min-h-9 px-3 rounded-xl border ${!endless ? 'bg-candy-pink border-white text-white' : 'bg-plum-900 border-white/15 text-purple-200'}`}>{text.heartsMode}</button>
+        <button type="button" onClick={() => setGameMode(true)} aria-pressed={endless} className={`min-h-9 px-3 rounded-xl border ${endless ? 'bg-candy-mint border-white text-plum-950' : 'bg-plum-900 border-white/15 text-purple-200'}`}>{text.endlessMode}</button>
+      </div>
 
       <div className="relative w-full max-w-[min(88vw,390px)] mx-auto rounded-3xl overflow-hidden border-4 border-candy-purple/70 shadow-2xl touch-none">
         <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block w-full h-auto bg-gradient-to-b from-indigo-950 via-plum-950 to-plum-900" onPointerMove={pointerMove} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); pointerMove(event); launchBall(); }}>
@@ -201,13 +215,14 @@ export const CatArkanoidEngine: React.FC<Props> = ({ locale, onExit }) => {
           <rect x={world.paddleX - paddleWidth / 2} y={PADDLE_Y} width={paddleWidth} height="17" rx="9" fill="#FF5CA8" stroke="#FFE4F2" strokeWidth="3" />
           <ellipse cx={world.paddleX} cy={PADDLE_Y + 9} rx={paddleWidth * 0.18} ry="4" fill="#FFE4F2" fillOpacity="0.85" />
           <circle cx={world.paddleX - 12} cy={PADDLE_Y + 4} r="3" fill="#FFE4F2" /><circle cx={world.paddleX - 4} cy={PADDLE_Y + 2.5} r="3" fill="#FFE4F2" /><circle cx={world.paddleX + 4} cy={PADDLE_Y + 2.5} r="3" fill="#FFE4F2" /><circle cx={world.paddleX + 12} cy={PADDLE_Y + 4} r="3" fill="#FFE4F2" />
-          <circle cx={world.ball.x} cy={world.ball.y} r="8" fill="#FDE047" stroke="#FFFFFF" strokeWidth="2" />
-          <path d={`M${world.ball.x - 2} ${world.ball.y} Q${world.ball.x} ${world.ball.y - 4} ${world.ball.x + 2} ${world.ball.y} Q${world.ball.x} ${world.ball.y + 4} ${world.ball.x - 2} ${world.ball.y}`} fill="#FF5CA8" />
-          {(world.paused || world.ended || world.awaitingLaunch) && <g><rect x="0" y="0" width={WIDTH} height={HEIGHT} fill="#160D26" fillOpacity="0.84" /><text x={WIDTH / 2} y="215" textAnchor="middle" fill="#FFFFFF" fontSize="21" fontWeight="800">{world.ended ? (world.won ? (campaignComplete ? text.allDone : text.won) : text.ended) : world.awaitingLaunch ? text.launch : text.pause}</text><text x={WIDTH / 2} y="250" textAnchor="middle" fill="#FACC15" fontSize="20">{world.ended ? (world.won ? '🐾 🐱 ✨' : '💖 💖 💖') : world.awaitingLaunch ? '👇 🟡 👆' : '⏸️'}</text></g>}
+          {(world.paused || world.ended) && <g><rect x="0" y="0" width={WIDTH} height={HEIGHT} fill="#160D26" fillOpacity="0.84" /></g>}
+          <circle cx={world.ball.x} cy={world.ball.y} r="9" fill="#FF5CA8" stroke="#FFFFFF" strokeWidth="2.5" />
+          <path d={`M${world.ball.x - 3} ${world.ball.y} Q${world.ball.x} ${world.ball.y - 5} ${world.ball.x + 3} ${world.ball.y} Q${world.ball.x} ${world.ball.y + 5} ${world.ball.x - 3} ${world.ball.y}`} fill="#FBCFE8" />
+          {(world.paused || world.ended) && <g><text x={WIDTH / 2} y="215" textAnchor="middle" fill="#FFFFFF" fontSize="21" fontWeight="800">{world.ended ? (world.won ? (campaignComplete ? text.allDone : text.won) : text.ended) : text.pause}</text><text x={WIDTH / 2} y="250" textAnchor="middle" fill="#FACC15" fontSize="20">{world.ended ? (world.won ? '🐾 🐱 ✨' : '💖 💖 💖') : '⏸️'}</text></g>}
         </svg>
-        {world.awaitingLaunch && !world.paused && <button type="button" onClick={launchBall} className="absolute bottom-5 left-1/2 -translate-x-1/2 min-h-12 px-4 rounded-xl bg-candy-gold text-plum-950 font-extrabold whitespace-nowrap"><ArrowRight className="inline w-4 h-4 mr-1" />{text.launch}</button>}
         {world.ended && <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-2">{world.won && !campaignComplete && <button type="button" onClick={nextLevel} className="min-h-12 px-5 rounded-xl bg-candy-mint text-plum-950 font-extrabold whitespace-nowrap">{text.next} ➜</button>}<button type="button" onClick={restart} className="min-h-12 px-5 rounded-xl bg-candy-purple text-white font-extrabold whitespace-nowrap">{text.restart}</button></div>}
       </div>
+      {world.awaitingLaunch && !world.paused && <button type="button" onClick={launchBall} className="min-h-12 mt-3 px-5 mx-auto rounded-xl bg-candy-gold text-plum-950 font-extrabold">{text.launch}</button>}
       {world.score >= 100 && <div className="text-center text-candy-gold font-extrabold mt-2">✨ {text.bonus}</div>}
       {!world.ended && <button type="button" onClick={restart} className="min-h-12 px-6 mx-auto mt-3 rounded-xl bg-candy-purple text-white font-extrabold flex items-center gap-2"><RotateCcw className="w-4 h-4" />{text.restart}</button>}
     </main>

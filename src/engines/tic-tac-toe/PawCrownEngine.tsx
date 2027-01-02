@@ -75,7 +75,7 @@ export const PawCrownEngine: React.FC<Props> = ({ locale, onExit, onRoundComplet
   const gameOver = Boolean(winner || isDraw);
   const result: RoundResult | null = winner ? (winner === playerMark ? 'win' : 'loss') : isDraw ? 'draw' : null;
   const markName = (mark: Mark) => mark === 'cats' ? text.cats : mark === 'princesses' ? text.princesses : '';
-  const markIcon = (mark: Mark) => mark === 'cats' ? '🐱' : mark === 'princesses' ? '👸' : '';
+  const markIcon = (mark: Mark) => mark === 'cats' ? '🐾' : mark === 'princesses' ? '👑' : '';
 
   useEffect(() => {
     if (playerTurn || gameOver) return;
@@ -132,14 +132,9 @@ export const PawCrownEngine: React.FC<Props> = ({ locale, onExit, onRoundComplet
         <button type="button" onClick={() => startNewGame()} aria-label={text.restart} className="min-w-12 min-h-12 flex items-center justify-center rounded-xl bg-plum-800 text-white"><RotateCcw className="w-5 h-5" /></button>
       </header>
 
-      <p className="text-sm font-extrabold text-purple-100 text-center mb-2">{text.choose}</p>
-      <div className="grid grid-cols-2 gap-2 max-w-md w-full mx-auto mb-4">
-        {(['cats', 'princesses'] as Side[]).map((choice) => <button key={choice} type="button" onClick={() => startNewGame(size, choice)} aria-pressed={side === choice} className={`min-h-14 rounded-2xl border-2 font-extrabold text-base sm:text-lg transition-transform active:scale-95 ${side === choice ? 'bg-candy-pink border-white text-white shadow-lg' : 'bg-plum-900 border-white/15 text-purple-100'}`}><span className="text-2xl mr-2">{markIcon(choice)}</span>{choice === 'cats' ? text.cats : text.princesses}</button>)}
-      </div>
-      <div className="flex items-center justify-center gap-2 mb-4 text-xs sm:text-sm font-bold text-white">
-        <span className="rounded-full bg-plum-900 px-3 py-1.5 border border-candy-pink/50">{markIcon(playerMark)} {markName(playerMark)}</span>
-        <span className="text-purple-200">VS</span>
-        <span className="rounded-full bg-plum-900 px-3 py-1.5 border border-candy-gold/50">{markIcon(computerMark)} {markName(computerMark)}</span>
+      <div className="flex items-center justify-center gap-2 mb-3">
+        <span className="text-xs font-bold text-purple-100 mr-1">{text.choose}</span>
+        {(['cats', 'princesses'] as Side[]).map((choice) => <button key={choice} type="button" onClick={() => startNewGame(size, choice)} aria-pressed={side === choice} className={`min-h-11 px-4 rounded-xl border-2 font-extrabold text-sm transition-transform active:scale-95 ${side === choice ? 'bg-candy-pink border-white text-white shadow-lg' : 'bg-plum-900 border-white/15 text-purple-100'}`}>{choice === 'cats' ? text.cats : text.princesses}</button>)}
       </div>
 
       <p className="text-sm font-bold text-purple-100 text-center mb-2">{text.sizes}</p>

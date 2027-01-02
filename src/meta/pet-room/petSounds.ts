@@ -72,7 +72,40 @@ function playGlide(
 }
 
 export const petSfx = {
-  /** Soft cozy cat purr (amplitude-modulated low triangle wave) */
+  /** Soft expressive cat meow (rising then falling formant glide) */
+  meow: () => {
+    const ctx = getPetCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const formant = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(490, now);
+    osc.frequency.exponentialRampToValueAtTime(790, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(440, now + 0.46);
+
+    formant.type = 'bandpass';
+    formant.frequency.setValueAtTime(1150, now);
+    formant.frequency.exponentialRampToValueAtTime(1750, now + 0.15);
+    formant.frequency.exponentialRampToValueAtTime(920, now + 0.46);
+    formant.Q.setValueAtTime(3.2, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+    osc.connect(formant);
+    formant.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.5);
+  },
+
+  /** Soft cozy cat purr (amplitude-modulated low triangle wave) */ (amplitude-modulated low triangle wave) */
   purr: () => {
     const ctx = getPetCtx();
     if (!ctx) return;

@@ -182,7 +182,8 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
       return;
     }
     if (activity !== 'idle') return;
-    petSfx.purr();
+    petSfx.meow();
+    schedule(() => petSfx.purr(), 260);
     setPose('happy');
     spawnParticles(['💖', '💕', '✨'], catPos.x, catPos.y - 14, 6);
     recordCare(2);
@@ -193,7 +194,7 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
 
   // 2. Yarn Ball Play — ball rolls & bounces, Kicia hops after it and bats it!
   const handlePlayYarn = () => {
-    if (activity === 'yarn' || activity === 'mouse' || activity === 'eat' || activity === 'litter-busy') return;
+    if (activity !== 'idle') return;
     clearScheduled();
     setActivity('yarn');
     setPose('jump');
@@ -248,7 +249,7 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
 
   // 3. Wind-Up Mouse Chase — mouse scurries zig-zag across floor, Kicia chases & catches!
   const handleChaseMouse = () => {
-    if (activity === 'yarn' || activity === 'mouse' || activity === 'eat' || activity === 'litter-busy') return;
+    if (activity !== 'idle') return;
     clearScheduled();
     setActivity('mouse');
     setPose('jump');
@@ -295,7 +296,7 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
 
   // 4. Feeding at the Bowl — Kicia walks to the bowl, eats with crunch sound, bowl empties
   const handleFeed = () => {
-    if (activity === 'yarn' || activity === 'mouse' || activity === 'eat' || activity === 'litter-busy') return;
+    if (activity !== 'idle') return;
     clearScheduled();
     setActivity('eat');
     setBowlFull(true);
@@ -335,12 +336,12 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
 
   // 5. Litter Box — Kicia walks to litter box, then Zuzia picks 💩 or 💧!
   const handleGoToLitter = () => {
-    if (activity === 'yarn' || activity === 'mouse' || activity === 'eat' || activity === 'litter-busy') return;
+    if (activity !== 'idle') return;
     clearScheduled();
     setActivity('litter-wait');
     setLitterChoice(null);
     setPose('idle');
-    sfx.pop();
+    petSfx.meow();
     moveCatTo({ x: LITTER_POS.x + 2, y: LITTER_POS.y - 9 });
   };
 
@@ -381,7 +382,7 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
     if (activity === 'sleep') {
       setActivity('idle');
       setPose('happy');
-      sfx.pop();
+      petSfx.meow();
       spawnParticles(['☀️', '✨'], BED_POS.x, BED_POS.y - 14, 5);
       schedule(() => setPose('idle'), 800);
       return;
@@ -559,14 +560,14 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
           style={{ left: `${LITTER_POS.x}%`, top: `${LITTER_POS.y}%` }}
           className="absolute -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center"
         >
-          {/* 💩 / 💧 Choice Popup when Kicia is at the litter box */}
+          {/* 💩 / 💧 Choice Popup above Kicia & litter box */}
           <AnimatePresence>
-            {activity === 'litter-wait' && (
+            {activity === 'litter-wait' && !isSleeping && (
               <motion.div
                 initial={{ opacity: 0, scale: 0.6, y: 12 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.6 }}
-                className="absolute -top-24 sm:-top-28 z-30 flex items-center gap-2.5 bg-white/95 border-3 border-candy-mint rounded-3xl px-3 py-2 shadow-2xl"
+                className="fixed sm:absolute left-4 sm:left-auto -top-36 sm:-top-44 z-40 flex items-center gap-2.5 bg-white/95 border-3 border-candy-mint rounded-3xl px-3 py-2 shadow-2xl"
               >
                 <motion.button
                   type="button"

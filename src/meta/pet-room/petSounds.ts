@@ -105,7 +105,7 @@ export const petSfx = {
     osc.stop(now + 0.5);
   },
 
-  /** Soft cozy cat purr (amplitude-modulated low triangle wave) */ (amplitude-modulated low triangle wave) */
+  /** Soft cozy cat purr (amplitude-modulated low triangle wave) */
   purr: () => {
     const ctx = getPetCtx();
     if (!ctx) return;

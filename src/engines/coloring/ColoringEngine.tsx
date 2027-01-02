@@ -54,6 +54,26 @@ const PAGES: ColoringPageDef[] = [
   { id: 'sunflower-kitty', src: '/coloring/sunflower-kitty.png', label: { pl: 'Kotek ze słonecznikiem', en: 'Sunflower Kitty', nl: 'Zonnebloemkatje' } },
   { id: 'space-kitty', src: '/coloring/space-kitty.png', label: { pl: 'Kosmiczny kotek', en: 'Space Kitty', nl: 'Ruimtekatje' } },
   { id: 'birthday-kitty', src: '/coloring/birthday-kitty.png', label: { pl: 'Urodzinowy kotek', en: 'Birthday Kitty', nl: 'Verjaardagskatje' } },
+  { id: 'heart-glasses-kitty', src: '/coloring/heart-glasses-kitty.png', label: { pl: 'Kotek w okularach serduszkach', en: 'Heart Glasses Kitty', nl: 'Katje met hartjesbril' } },
+  { id: 'party-kitty', src: '/coloring/party-kitty.png', label: { pl: 'Imprezowy kotek', en: 'Party Kitty', nl: 'Feestkatje' } },
+  { id: 'flowers-kitty', src: '/coloring/flowers-kitty.png', label: { pl: 'Kotek wśród kwiatów', en: 'Flowers Kitty', nl: 'Katje bij bloemen' } },
+  { id: 'vampire-kitty', src: '/coloring/vampire-kitty.png', label: { pl: 'Kotek wampirek', en: 'Vampire Kitty', nl: 'Vampierkatje' } },
+  { id: 'cloud-fishing-kitty', src: '/coloring/cloud-fishing-kitty.png', label: { pl: 'Kotek łowiący gwiazdki', en: 'Star Fishing Kitty', nl: 'Sterrenvissend katje' } },
+  { id: 'meadow-kitties', src: '/coloring/meadow-kitties.png', label: { pl: 'Kotki na łące', en: 'Meadow Kitties', nl: 'Katjes in de wei' } },
+  { id: 'stretching-kitty', src: '/coloring/stretching-kitty.png', label: { pl: 'Przeciągający się kotek', en: 'Stretching Kitty', nl: 'Uitrekken katje' } },
+  { id: 'kitty-selfie', src: '/coloring/kitty-selfie.png', label: { pl: 'Kocie selfie', en: 'Kitty Selfie', nl: 'Kattenselfie' } },
+  { id: 'yarn-kitty', src: '/coloring/yarn-kitty.png', label: { pl: 'Kotek z kłębkiem', en: 'Yarn Kitty', nl: 'Katje met wol' } },
+  { id: 'pet-friends', src: '/coloring/pet-friends.png', label: { pl: 'Koci przyjaciele', en: 'Pet Friends', nl: 'Dierenvriendjes' } },
+  { id: 'heart-butterfly-kitty', src: '/coloring/heart-butterfly-kitty.png', label: { pl: 'Kotek z serduszkiem i motylem', en: 'Heart & Butterfly Kitty', nl: 'Katje met hartje en vlinder' } },
+  { id: 'peeking-kitties', src: '/coloring/peeking-kitties.png', label: { pl: 'Ciekawskie kotki', en: 'Peeking Kitties', nl: 'Glurende katjes' } },
+  { id: 'caterpillar-kitty', src: '/coloring/caterpillar-kitty.png', label: { pl: 'Kotek i gąsienica', en: 'Kitty & Caterpillar', nl: 'Katje en rups' } },
+  { id: 'winking-fish-kitty', src: '/coloring/winking-fish-kitty.png', label: { pl: 'Mrugający kotek', en: 'Winking Kitty', nl: 'Knipogend katje' } },
+  { id: 'sleeping-heart-kitties', src: '/coloring/sleeping-heart-kitties.png', label: { pl: 'Kotki w serduszkach', en: 'Cuddling Kitties', nl: 'Knuffelende katjes' } },
+  { id: 'ladybug-kitty', src: '/coloring/ladybug-kitty.png', label: { pl: 'Kotek i biedronka', en: 'Kitty & Ladybug', nl: 'Katje en lieveheersbeestje' } },
+  { id: 'party-cats-banner', src: '/coloring/party-cats-banner.png', label: { pl: 'Kocia impreza', en: 'Cat Party Banner', nl: 'Kattenfeestje' } },
+  { id: 'milk-butterfly-kitty', src: '/coloring/milk-butterfly-kitty.png', label: { pl: 'Kotek z mlekiem i motylem', en: 'Milk & Butterfly Kitty', nl: 'Katje met melk en vlinder' } },
+  { id: 'fluffy-heart-kitty', src: '/coloring/fluffy-heart-kitty.png', label: { pl: 'Puchaty kotek z sercem', en: 'Fluffy Heart Kitty', nl: 'Pluizig katje met hart' } },
+  { id: 'sun-stars-kitty', src: '/coloring/sun-stars-kitty.png', label: { pl: 'Kotek ze słoneczkiem', en: 'Sunny Kitty', nl: 'Katje met zonnetje' } },
 ];
 
 const CANVAS_W = 800;
@@ -480,7 +500,8 @@ export const ColoringEngine: React.FC<Props> = ({
           <div className="w-11" />
         </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 md:gap-4 overflow-y-auto no-scrollbar pb-4 flex-1 content-start">
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-4">
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 md:gap-4 auto-rows-max">
           {PAGES.map((p) => {
             const done = completedIds.includes(p.id);
             return (
@@ -512,6 +533,7 @@ export const ColoringEngine: React.FC<Props> = ({
               </motion.button>
             );
           })}
+          </div>
         </div>
       </div>
     );

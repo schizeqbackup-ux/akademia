@@ -558,39 +558,8 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
         {/* === LITTER BOX (Bottom-Left) === */}
         <div
           style={{ left: `${LITTER_POS.x}%`, top: `${LITTER_POS.y}%` }}
-          className="absolute -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center"
+          className="absolute -translate-x-1/2 -translate-y-1/2 z-30 flex flex-col items-center"
         >
-          {/* 💩 / 💧 Choice Popup above Kicia & litter box */}
-          <AnimatePresence>
-            {activity === 'litter-wait' && !isSleeping && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.6, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.6 }}
-                className="absolute -top-24 sm:-top-28 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 bg-white/95 border-3 border-candy-mint rounded-3xl px-3 py-2 shadow-2xl"
-              >
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.88 }}
-                  onClick={() => handleLitterChoice('poop')}
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-amber-100 border-2 border-amber-400 flex items-center justify-center text-3xl sm:text-4xl shadow cursor-pointer"
-                  aria-label="Poop"
-                >
-                  💩
-                </motion.button>
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.88 }}
-                  onClick={() => handleLitterChoice('pee')}
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-sky-100 border-2 border-sky-400 flex items-center justify-center text-3xl sm:text-4xl shadow cursor-pointer"
-                  aria-label="Pee"
-                >
-                  💧
-                </motion.button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           {/* Stylized Pastel Litter Box Tray */}
           <motion.button
             type="button"
@@ -606,6 +575,41 @@ export const PetRoomScreen: React.FC<PetRoomScreenProps> = ({
             </div>
           </motion.button>
         </div>
+
+        {/* === 💩 / 💧 Choice Popup above Kicia & litter box (outside z-10/z-20 stacking context) === */}
+        <AnimatePresence>
+          {activity === 'litter-wait' && !isSleeping && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.6, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.6 }}
+              style={{
+                left: `${Math.min(72, Math.max(26, catPos.x))}%`,
+                top: `${Math.max(14, catPos.y - 26)}%`,
+              }}
+              className="absolute -translate-x-1/2 -translate-y-full z-40 flex items-center gap-2.5 bg-white/95 border-3 border-candy-mint rounded-3xl px-3 py-2 shadow-2xl"
+            >
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.88 }}
+                onClick={() => handleLitterChoice('poop')}
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-amber-100 border-2 border-amber-400 flex items-center justify-center text-3xl sm:text-4xl shadow cursor-pointer"
+                aria-label="Poop"
+              >
+                💩
+              </motion.button>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.88 }}
+                onClick={() => handleLitterChoice('pee')}
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-sky-100 border-2 border-sky-400 flex items-center justify-center text-3xl sm:text-4xl shadow cursor-pointer"
+                aria-label="Pee"
+              >
+                💧
+              </motion.button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* === FOOD BOWL (Bottom-Right) === */}
         <motion.button

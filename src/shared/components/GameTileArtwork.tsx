@@ -2,7 +2,7 @@ import React from 'react';
 import { Locale } from '../../core/types';
 
 interface Props {
-  game: 'words' | 'reading' | 'dictation' | 'crossword' | 'word-builder' | 'math' | 'memo' | 'paw-crown' | 'tetris' | 'arkanoid' | 'dictionary' | 'coloring' | 'dressup' | 'pet' | 'gallery' | 'settings';
+  game: 'words' | 'reading' | 'dictation' | 'crossword' | 'word-builder' | 'math' | 'memo' | 'paw-crown' | 'tetris' | 'arkanoid' | 'dictionary' | 'coloring' | 'dressup' | 'pet' | 'dolls' | 'gallery' | 'settings';
   className?: string;
   locale?: Locale;
 }
@@ -265,6 +265,26 @@ export const GameTileArtwork: React.FC<Props> = ({ game, className = 'w-24 h-24'
           alt=""
           draggable={false}
           className="relative w-[86%] h-[86%] object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,0.45)]"
+        />
+      </div>
+    );
+  }
+
+  if (game === 'dolls') {
+    return (
+      <div className={`relative flex items-center justify-center ${className}`} aria-hidden="true">
+        <div className="absolute inset-1 rounded-full bg-gradient-to-br from-pink-400/35 via-sky-300/30 to-violet-400/35 blur-[1px]" />
+        <img
+          src="/dolls/oliwia.png"
+          alt=""
+          draggable={false}
+          className="relative w-[56%] h-[82%] object-contain -mr-3 drop-shadow-[0_4px_5px_rgba(0,0,0,0.4)]"
+        />
+        <img
+          src="/dolls/kruszynka.png"
+          alt=""
+          draggable={false}
+          className="relative w-[56%] h-[82%] object-contain -ml-3 drop-shadow-[0_4px_5px_rgba(0,0,0,0.4)]"
         />
       </div>
     );

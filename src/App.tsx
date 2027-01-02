@@ -70,6 +70,7 @@ import { DictionaryScreen } from './engines/dictionary/DictionaryScreen';
 import { ColoringEngine } from './engines/coloring/ColoringEngine';
 import { DressUpStudio } from './engines/dressup/DressUpStudio';
 import { PetRoomScreen } from './meta/pet-room/PetRoomScreen';
+import { DollsRoomScreen } from './meta/dolls-room/DollsRoomScreen';
 import { CatAlbumScreen } from './meta/cat-album/CatAlbumScreen';
 import { FashionShopScreen } from './meta/fashion-shop/FashionShopScreen';
 import { ChildProfile } from './meta/child-profile/ChildProfile';
@@ -95,6 +96,7 @@ type Screen =
   | 'coloring'
   | 'dressup'
   | 'pet-room'
+  | 'dolls-room'
   | 'cat-album'
   | 'fashion-shop'
   | 'child-profile'
@@ -110,6 +112,7 @@ function screenToModule(screen: Screen): TrackedModuleId | null {
   if (screen === 'coloring') return 'coloring';
   if (screen === 'dressup') return 'dressup';
   if (screen === 'pet-room') return 'pet';
+  if (screen === 'dolls-room') return 'pet';
   if (screen === 'cat-album') return 'cat-album';
   if (screen === 'fashion-shop') return 'fashion-shop';
   if (screen === 'child-profile') return 'child-profile';
@@ -851,6 +854,19 @@ export default function App() {
                 whileTap={{ scale: 0.95 }}
                 onClick={() => {
                   sfx.pop();
+                  navigateTo('dolls-room');
+                }}
+                className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-sky-300/75 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
+              >
+                <GameTileArtwork game="dolls" className="w-20 h-20 sm:w-24 sm:h-24" />
+                <span className="text-sm md:text-base font-bold text-white leading-tight text-center">{t.tileDollsRoom}</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  sfx.pop();
                   navigateTo('gallery');
                 }}
                 className="bg-gradient-to-b from-plum-800 to-plum-900 border-2 border-sky-400/60 rounded-[2rem] p-3.5 min-h-[138px] md:min-h-[168px] flex flex-col items-center justify-center gap-1.5 shadow-xl"
@@ -1167,6 +1183,29 @@ export default function App() {
               if (claimDailyBonus) {
                 updated = applyRewards(updated, 20, 10);
                 updated = { ...updated, petRewardClaimedAt: Date.now() };
+              }
+              updateProfile(updated);
+            }}
+            onExit={() => {
+              sfx.back();
+              navigateTo('home');
+            }}
+          />
+        )}
+
+        {screen === 'dolls-room' && (
+          <DollsRoomScreen
+            locale={locale}
+            friendshipPoints={profile.dollsFriendshipPoints ?? 0}
+            rewardClaimedAt={profile.dollsRewardClaimedAt ?? 0}
+            onRecordPlay={(pointsGain, claimDailyBonus) => {
+              let updated: PlayerProfile = {
+                ...profile,
+                dollsFriendshipPoints: (profile.dollsFriendshipPoints ?? 0) + pointsGain,
+              };
+              if (claimDailyBonus) {
+                updated = applyRewards(updated, 20, 10);
+                updated = { ...updated, dollsRewardClaimedAt: Date.now() };
               }
               updateProfile(updated);
             }}

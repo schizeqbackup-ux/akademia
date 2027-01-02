@@ -385,6 +385,8 @@ export interface PlayerProfile {
   unlockedItemFinishes?: Record<string, ItemFinish[]>;
   claimedAchievements?: string[];
   petRewardClaimedAt: number;
+  dollsFriendshipPoints?: number;
+  dollsRewardClaimedAt?: number;
   boostersOpened: number;
   crosswordsCompleted: number;
   mathRoundsCompleted: number;
